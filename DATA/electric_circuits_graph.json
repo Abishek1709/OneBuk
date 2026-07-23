@@ -1,0 +1,223 @@
+{
+  "Science": {
+    "Electric Circuits": [
+
+      {
+        "id": "EC_01",
+        "name": "Electric Charge",
+        "subject": "Science",
+        "chapter": "Electric Circuits",
+        "concept_type": "theory",
+        "difficulty": 1,
+        "estimated_time": 25,
+        "dependencies": [],
+        "core_principle": {
+          "scientific_definition": "Electric charge is an intrinsic property of subatomic particles responsible for electromagnetic interaction.",
+          "conceptual_explanation": "Matter is made of atoms containing protons (positive charge) and electrons (negative charge). Transfer of electrons between objects creates charge imbalance.",
+          "laws_involved": [
+            "Law of conservation of charge",
+            "Like charges repel and unlike charges attract"
+          ],
+          "why_it_matters": "All electric phenomena including current and circuits originate from charge behavior."
+        },
+        "misconceptions": [
+          {
+            "id": "MC_EC01_01",
+            "belief": "Charge and current are the same.",
+            "why_students_think_this": "Both involve electricity.",
+            "correction_logic": "Charge is a property; current is flow of charge.",
+            "linked_future_concept": "EC_02"
+          }
+        ],
+        "formula": {
+          "primary": "I = Q / t",
+          "derived_forms": ["Q = I × t", "t = Q / I"],
+          "variables": [
+            {"symbol": "I", "meaning": "Current", "unit": "Ampere"},
+            {"symbol": "Q", "meaning": "Charge", "unit": "Coulomb"},
+            {"symbol": "t", "meaning": "Time", "unit": "Second"}
+          ],
+          "units": ["Coulomb (C)"]
+        },
+        "experimental_link": {
+          "experiment_name": "Electroscope Demonstration",
+          "materials_required": ["Metal rod", "Foil leaves", "Glass jar"],
+          "what_student_observes": "Leaves repel when charged.",
+          "concept_validated": "Like charges repel."
+        }
+      },
+
+      {
+        "id": "EC_02",
+        "name": "Electric Current",
+        "subject": "Science",
+        "chapter": "Electric Circuits",
+        "concept_type": "theory",
+        "difficulty": 2,
+        "estimated_time": 35,
+        "dependencies": ["EC_01"],
+        "core_principle": {
+          "scientific_definition": "Electric current is the rate of flow of electric charge through a conductor.",
+          "conceptual_explanation": "When voltage is applied, free electrons drift in a specific direction causing current.",
+          "laws_involved": ["I = Q / t"],
+          "why_it_matters": "Devices function because of controlled current flow."
+        },
+        "misconceptions": [
+          {
+            "id": "MC_EC02_01",
+            "belief": "Current gets used up.",
+            "why_students_think_this": "Brightness seems to reduce.",
+            "correction_logic": "Energy is used, not current.",
+            "linked_future_concept": "EC_06"
+          }
+        ],
+        "formula": {
+          "primary": "I = Q / t",
+          "derived_forms": ["Q = I × t"],
+          "variables": [
+            {"symbol": "I", "meaning": "Current", "unit": "Ampere"}
+          ],
+          "units": ["Ampere (A)"]
+        },
+        "experimental_link": {
+          "experiment_name": "Closed Circuit Observation",
+          "materials_required": ["Battery", "Bulb", "Switch"],
+          "what_student_observes": "Bulb glows only when circuit is closed.",
+          "concept_validated": "Current requires closed path."
+        }
+      },
+
+      {
+        "id": "EC_03",
+        "name": "Electric Potential Difference",
+        "subject": "Science",
+        "chapter": "Electric Circuits",
+        "concept_type": "theory",
+        "difficulty": 3,
+        "estimated_time": 40,
+        "dependencies": ["EC_01", "EC_02"],
+        "core_principle": {
+          "scientific_definition": "Potential difference is work done per unit charge.",
+          "conceptual_explanation": "Battery creates energy difference pushing charges.",
+          "laws_involved": ["V = W / Q"],
+          "why_it_matters": "Voltage drives current."
+        },
+        "misconceptions": [
+          {
+            "id": "MC_EC03_01",
+            "belief": "Voltage flows in wire.",
+            "why_students_think_this": "Confused with current.",
+            "correction_logic": "Voltage is energy difference, not flow.",
+            "linked_future_concept": "EC_05"
+          }
+        ],
+        "formula": {
+          "primary": "V = W / Q",
+          "derived_forms": ["W = V × Q"],
+          "variables": [
+            {"symbol": "V", "meaning": "Voltage", "unit": "Volt"}
+          ],
+          "units": ["Volt (V)"]
+        },
+        "experimental_link": {
+          "experiment_name": "Voltmeter Reading",
+          "materials_required": ["Battery", "Voltmeter"],
+          "what_student_observes": "Voltmeter shows potential difference across terminals.",
+          "concept_validated": "Voltage measured in parallel."
+        }
+      },
+
+      {
+        "id": "EC_04",
+        "name": "Resistance",
+        "difficulty": 3,
+        "dependencies": ["EC_02"],
+        "core_principle": {
+          "scientific_definition": "Resistance is opposition to current.",
+          "conceptual_explanation": "Electron collisions reduce flow.",
+          "laws_involved": ["R = V / I"],
+          "why_it_matters": "Controls current magnitude."
+        }
+      },
+
+      {
+        "id": "EC_05",
+        "name": "Ohm's Law",
+        "difficulty": 4,
+        "dependencies": ["EC_02", "EC_03", "EC_04"],
+        "core_principle": {
+          "scientific_definition": "V is directly proportional to I.",
+          "conceptual_explanation": "Higher voltage → higher current (constant temp).",
+          "laws_involved": ["V = IR"],
+          "why_it_matters": "Foundation of circuit analysis."
+        }
+      },
+
+      {
+        "id": "EC_06",
+        "name": "Series Circuit",
+        "difficulty": 4,
+        "dependencies": ["EC_05"],
+        "core_principle": {
+          "scientific_definition": "Components connected in single path.",
+          "conceptual_explanation": "Same current flows through all components.",
+          "laws_involved": ["R_total = R1 + R2 + ..."],
+          "why_it_matters": "Understanding total resistance behavior."
+        }
+      },
+
+      {
+        "id": "EC_07",
+        "name": "Parallel Circuit",
+        "difficulty": 4,
+        "dependencies": ["EC_05"],
+        "core_principle": {
+          "scientific_definition": "Components connected across common nodes.",
+          "conceptual_explanation": "Voltage same across branches.",
+          "laws_involved": ["1/R = 1/R1 + 1/R2 + ..."],
+          "why_it_matters": "Used in household wiring."
+        }
+      },
+
+      {
+        "id": "EC_08",
+        "name": "Electric Power",
+        "difficulty": 4,
+        "dependencies": ["EC_05"],
+        "core_principle": {
+          "scientific_definition": "Rate of electrical energy consumption.",
+          "conceptual_explanation": "Power indicates how fast energy is used.",
+          "laws_involved": ["P = VI", "P = I²R", "P = V²/R"],
+          "why_it_matters": "Determines appliance rating."
+        }
+      },
+
+      {
+        "id": "EC_09",
+        "name": "Heating Effect of Current",
+        "difficulty": 3,
+        "dependencies": ["EC_08"],
+        "core_principle": {
+          "scientific_definition": "Electrical energy converts into heat.",
+          "conceptual_explanation": "Collisions produce thermal energy.",
+          "laws_involved": ["H = I²Rt"],
+          "why_it_matters": "Used in heaters and fuses."
+        }
+      },
+
+      {
+        "id": "EC_10",
+        "name": "Safety Devices (Fuse & MCB)",
+        "difficulty": 3,
+        "dependencies": ["EC_09"],
+        "core_principle": {
+          "scientific_definition": "Devices that prevent excess current.",
+          "conceptual_explanation": "Fuse melts when current exceeds safe limit.",
+          "laws_involved": ["Based on heating effect"],
+          "why_it_matters": "Prevents fire and damage."
+        }
+      }
+
+    ]
+  }
+}

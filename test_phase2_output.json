@@ -1,0 +1,47 @@
+{
+  "concepts": {
+    "Dynamic_Subject": {
+      "Chapter_BIO_TEST": [
+        {
+          "id": "photosynthesis",
+          "name": "Photosynthesis",
+          "subject": "Dynamic_Subject",
+          "chapter": "Chapter_BIO_TEST",
+          "difficulty": 2,
+          "core_principle": {
+            "scientific_definition": "Chemical reaction: 6CO2 + 6H2O -> Glucose + 6O2"
+          },
+          "concept_type": "theory",
+          "confidence": 0.9,
+          "support_count": 2,
+          "formula": {
+            "primary": "6CO2 + 6H2O + light -> C6H12O6 + 6O2"
+          }
+        },
+        {
+          "id": "chlorophyll",
+          "name": "Chlorophyll",
+          "subject": "Dynamic_Subject",
+          "chapter": "Chapter_BIO_TEST",
+          "difficulty": 1,
+          "core_principle": {
+            "scientific_definition": "Green pigment that absorbs light"
+          },
+          "concept_type": "theory",
+          "confidence": 0.9,
+          "support_count": 1
+        }
+      ]
+    }
+  },
+  "dependencies": {
+    "photosynthesis": [
+      "chlorophyll"
+    ]
+  },
+  "formulas": {
+    "photosynthesis": {
+      "primary": "6CO2 + 6H2O + light -> C6H12O6 + 6O2"
+    }
+  }
+}

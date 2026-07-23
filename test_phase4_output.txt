@@ -1,0 +1,28 @@
+============================================================
+  PHASE 4 TEST RESULTS
+============================================================
+
+QUERY: Show me the formula for Ohm's Law.
+----------------------------------------
+[1.010] FORMULA_BLOCK - 11 CHAPTER > 11.4 OHM’S LA 11.4 OHM’S LA 11.4 OHM’S LA 11.4 OHM’S LA 11.4 OHM’S LAW > Example 11.3 -> According to Ohm’s law,  60 V = = 15 4 A V R I = Ω.
+[0.965] FORMULA_BLOCK - 11 CHAPTER > 11.4 OHM’S LA 11.4 OHM’S LA 11.4 OHM’S LA 11.4 OHM’S LA 11.4 OHM’S LAW > Example 11.3 -> R1 ρ = l A = 4Ω
+[0.963] FORMULA_BLOCK - 11 CHAPTER > 11.4 OHM’S LA 11.4 OHM’S LA 11.4 OHM’S LA 11.4 OHM’S LA 11.4 OHM’S LAW > Example 11.3 -> R2 ρ /2 = 2 l A   ρ = 1 4
+
+QUERY: I need an example of calculating electrical power.
+----------------------------------------
+[0.913] FORMULA_BLOCK - 11 CHAPTER > 11.8 ELECTRIC POWER 11.8 ELECTRIC POWER 11.8 ELECTRIC POWER 11.8 ELECTRIC POWER 11.8 ELECTRIC POWER > Q U E S T I O N S -> � The commercial unit of electrical energy is kilowatt hour (kWh). 1 kW h = 3,600,000 J = 3.6 × 106 J.
+[0.891] FORMULA_BLOCK - 11 CHAPTER > 11.8 ELECTRIC POWER 11.8 ELECTRIC POWER 11.8 ELECTRIC POWER 11.8 ELECTRIC POWER 11.8 ELECTRIC POWER > Q U E S T I O N S -> 96 kW h × Rs 3.00 per kW h = Rs 288.00
+[0.883] FORMULA_BLOCK - 11 CHAPTER > 11.8 ELECTRIC POWER 11.8 ELECTRIC POWER 11.8 ELECTRIC POWER 11.8 ELECTRIC POWER 11.8 ELECTRIC POWER > More to Know! -> 1 W = 1 volt × 1 ampere = 1 V A (11.23)
+
+QUERY: What is resistivity?
+----------------------------------------
+[0.798] ACTIVITY - 11 CHAPTER > 11.4 OHM’S LA 11.4 OHM’S LA 11.4 OHM’S LA 11.4 OHM’S LA 11.4 OHM’S LAW > Activity 11.3 Activity 11.3 Activity 11.3 Activity 11.3 Activity 11.3 -> where ρ (rho) is a constant of proportionality and is called the electrical resistivity of the material of the conduc...
+[0.728] FORMULA_BLOCK - 11 CHAPTER > 11.4 OHM’S LA 11.4 OHM’S LA 11.4 OHM’S LA 11.4 OHM’S LA 11.4 OHM’S LAW > Example 11.3 -> ρ = 1.84 × 10–6 Ω m The resistivity of the metal at 20°C is 1.84 × 10–6 Ω m. From Table 11.2, we see that this is the...
+[0.666] ACTIVITY - 11 CHAPTER > 11.4 OHM’S LA 11.4 OHM’S LA 11.4 OHM’S LA 11.4 OHM’S LA 11.4 OHM’S LAW > Example 11.3 -> Material Resistivity (Ω m)
+
+QUERY: Please explain how resistors are connected in a series circuit.
+----------------------------------------
+[0.856] FORMULA_BLOCK - 11 CHAPTER > 11.4 OHM’S LA 11.4 OHM’S LA 11.4 OHM’S LA 11.4 OHM’S LA 11.4 OHM’S LAW > Q U E S T I O N S -> R = V/I = 6 V/ 0.25 A = 24 Ω. This is the total resistance of the series circuit; it is equal to the sum of the two r...
+[0.737] THEORY - 11 CHAPTER > 11.4 OHM’S LA 11.4 OHM’S LA 11.4 OHM’S LA 11.4 OHM’S LA 11.4 OHM’S LAW > Activity 11.4 Activity 11.4 Activity 11.4 Activity 11.4 Activity 11.4 -> What happens to the value of current when a number of resistors are connected in series in a circuit? What would be t...
+[0.709] ACTIVITY - 11 CHAPTER > 11.4 OHM’S LA 11.4 OHM’S LA 11.4 OHM’S LA 11.4 OHM’S LA 11.4 OHM’S LAW > Activity 11.5 Activity 11.5 Activity 11.5 Activity 11.5 Activity 11.5 -> Rs = R1 +R2 + R3 (11.14) We can conclude that when several resistors are joined in series, the resistance of the comb...
+

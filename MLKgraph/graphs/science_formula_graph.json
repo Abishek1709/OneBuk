@@ -1,0 +1,67 @@
+{
+  "EC_01": {
+    "primary": "Q = I × t",
+    "derived": [
+      "I = Q / t",
+      "t = Q / I"
+    ]
+  },
+  "EC_02": {
+    "primary": "I = Q / t",
+    "derived": [
+      "Q = I × t",
+      "t = Q / I"
+    ]
+  },
+  "EC_03": {
+    "primary": "V = W / Q",
+    "derived": [
+      "W = V × Q",
+      "Q = W / V"
+    ]
+  },
+  "EC_04": {
+    "primary": "R = ρ(l / A)",
+    "derived": [
+      "ρ = RA / l",
+      "l = RA / ρ",
+      "A = ρl / R"
+    ]
+  },
+  "EC_05": {
+    "primary": "V = IR",
+    "derived": [
+      "I = V / R",
+      "R = V / I"
+    ]
+  },
+  "EC_06": {
+    "primary": "Rs = R1 + R2 + R3",
+    "derived": []
+  },
+  "EC_07": {
+    "primary": "1/Rp = 1/R1 + 1/R2 + 1/R3",
+    "derived": [
+      "Rp = (R1 * R2) / (R1 + R2) [for two resistors]"
+    ]
+  },
+  "EC_08": {
+    "primary": "P = VI",
+    "derived": [
+      "P = I²R",
+      "P = V²/R"
+    ]
+  },
+  "EC_09": {
+    "primary": "H = VIt",
+    "derived": [
+      "H = I²Rt [Joule's Law]"
+    ]
+  },
+  "EC_10": {
+    "primary": "P = VI [Fuse Rating]",
+    "derived": [
+      "I = P / V"
+    ]
+  }
+}

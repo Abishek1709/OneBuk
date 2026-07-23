@@ -1,0 +1,142 @@
+{
+  "EC_01": {
+    "experiment_name": "Electroscope Demonstration",
+    "materials_required": [
+      "Metal rod",
+      "Aluminium foil leaves",
+      "Glass jar",
+      "Plastic comb"
+    ],
+    "procedure_summary": "Rub the plastic comb on dry hair and bring it near the metal rod connected to foil leaves.",
+    "what_student_observes": "Foil leaves repel and spread apart.",
+    "concept_validated": "Like charges repel and electric charge can be transferred.",
+    "real_world_connection": "Static electricity observed when rubbing a balloon on hair."
+  },
+
+  "EC_02": {
+    "experiment_name": "Closed Circuit Bulb Experiment",
+    "materials_required": [
+      "Battery",
+      "Bulb",
+      "Connecting wires",
+      "Switch"
+    ],
+    "procedure_summary": "Connect the battery, bulb and switch in a circuit. Close and open the switch.",
+    "what_student_observes": "Bulb glows only when the switch is closed.",
+    "concept_validated": "Electric current flows only in a closed circuit.",
+    "real_world_connection": "Household switches control current flow in circuits."
+  },
+
+  "EC_03": {
+    "experiment_name": "Voltmeter Measurement",
+    "materials_required": [
+      "Battery",
+      "Voltmeter",
+      "Connecting wires"
+    ],
+    "procedure_summary": "Connect the voltmeter across the battery terminals.",
+    "what_student_observes": "The voltmeter shows a reading indicating potential difference.",
+    "concept_validated": "Voltage is the potential difference between two points.",
+    "real_world_connection": "Voltage ratings on batteries and power supplies."
+  },
+
+  "EC_04": {
+    "experiment_name": "Effect of Wire Length on Resistance",
+    "materials_required": [
+      "Nichrome wire",
+      "Battery",
+      "Ammeter",
+      "Switch",
+      "Connecting wires"
+    ],
+    "procedure_summary": "Change the length of the wire in the circuit and measure current.",
+    "what_student_observes": "Current decreases as wire length increases.",
+    "concept_validated": "Resistance increases with length of conductor.",
+    "real_world_connection": "Long transmission wires cause energy losses."
+  },
+
+  "EC_05": {
+    "experiment_name": "Verification of Ohm's Law",
+    "materials_required": [
+      "Battery",
+      "Resistor",
+      "Ammeter",
+      "Voltmeter",
+      "Switch",
+      "Connecting wires"
+    ],
+    "procedure_summary": "Vary the voltage and measure the current for a fixed resistor.",
+    "what_student_observes": "Current increases proportionally with voltage.",
+    "concept_validated": "Voltage is directly proportional to current when resistance is constant.",
+    "real_world_connection": "Used to design electronic circuits."
+  },
+
+  "EC_06": {
+    "experiment_name": "Series Circuit with Multiple Bulbs",
+    "materials_required": [
+      "Battery",
+      "Two bulbs",
+      "Switch",
+      "Connecting wires"
+    ],
+    "procedure_summary": "Connect two bulbs in series with a battery.",
+    "what_student_observes": "Both bulbs glow dimmer compared to a single bulb.",
+    "concept_validated": "Total resistance increases in series circuits.",
+    "real_world_connection": "Old decorative lights connected in series."
+  },
+
+  "EC_07": {
+    "experiment_name": "Parallel Circuit Demonstration",
+    "materials_required": [
+      "Battery",
+      "Two bulbs",
+      "Switch",
+      "Connecting wires"
+    ],
+    "procedure_summary": "Connect two bulbs in parallel across the battery.",
+    "what_student_observes": "Both bulbs glow with full brightness.",
+    "concept_validated": "Voltage remains the same across parallel branches.",
+    "real_world_connection": "Household electrical wiring uses parallel circuits."
+  },
+
+  "EC_08": {
+    "experiment_name": "Power Consumption Observation",
+    "materials_required": [
+      "Bulb",
+      "Battery",
+      "Ammeter",
+      "Voltmeter"
+    ],
+    "procedure_summary": "Measure voltage and current and calculate power using P = VI.",
+    "what_student_observes": "Higher current results in higher power consumption.",
+    "concept_validated": "Electric power depends on both voltage and current.",
+    "real_world_connection": "Power ratings printed on appliances (e.g., 100W bulb)."
+  },
+
+  "EC_09": {
+    "experiment_name": "Heating Effect of Current",
+    "materials_required": [
+      "Nichrome wire",
+      "Battery",
+      "Switch"
+    ],
+    "procedure_summary": "Pass current through nichrome wire.",
+    "what_student_observes": "Wire becomes hot when current flows.",
+    "concept_validated": "Electrical energy converts into heat energy.",
+    "real_world_connection": "Used in electric heaters, irons and toasters."
+  },
+
+  "EC_10": {
+    "experiment_name": "Fuse Protection Demonstration",
+    "materials_required": [
+      "Fuse wire",
+      "Battery",
+      "Bulb",
+      "Switch"
+    ],
+    "procedure_summary": "Increase current in the circuit until the fuse melts.",
+    "what_student_observes": "Fuse wire melts and breaks the circuit.",
+    "concept_validated": "Fuse protects circuits by breaking connection during excess current.",
+    "real_world_connection": "Fuse and MCB used in household distribution boards."
+  }
+}

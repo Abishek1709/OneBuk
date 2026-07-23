@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IAECLS | Project Genesis</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body class="genesis-theme">
+
+    <!-- ═══════════════════════════════════════ -->
+    <!-- SCREEN 1: UPLOAD + LOGIN               -->
+    <!-- ═══════════════════════════════════════ -->
+    <div id="login-screen" class="screen active" style="display: flex; justify-content: center; align-items: center;">
+        <div class="glass-panel glow-border identity-panel" style="width: 100%; max-width: 450px;">
+            <div class="genesis-logo">
+                <span class="logo-icon">⚡</span>
+                <h1>GENESIS</h1>
+            </div>
+            <p class="text-dim subtitle">CO-LEARNING SCIENCE TERMINAL</p>
+            
+            <div class="input-group">
+                <input type="text" id="student-name" placeholder="Enter your name..." autocomplete="off">
+            </div>
+            <button id="btn-login" class="genesis-btn btn-full">START SESSION</button>
+            
+            <div class="explorer-section">
+                <p class="text-dim section-label">SELECT PREVIOUS EXPLORER</p>
+                <div id="student-list" class="student-list"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════ -->
+    <!-- SCREEN 2: MAIN GENESIS WORKSPACE       -->
+    <!-- ═══════════════════════════════════════ -->
+    <div id="dashboard-screen" class="screen genesis-lab-root" style="display: none;">
+        
+        <!-- LEFT: INTELLIGENCE TERMINAL -->
+        <aside class="intel-terminal">
+            <div class="intel-header">
+                <span>Knowledge Intel</span>
+                <button id="btn-new-upload" class="btn-icon" title="Upload new PDF">
+                    <i class="fa-solid fa-plus"></i>
+                </button>
+            </div>
+            
+            <div class="intel-section">
+                <div class="section-bar">
+                    <span id="sidebar-label" class="section-label">SELECT RESEARCH PATH</span>
+                    <button id="btn-reset-lab" class="btn-icon" title="Reset Lab Context" style="display: none;">
+                        <i class="fa-solid fa-rotate"></i>
+                    </button>
+                </div>
+                <!-- UNIFIED FEED: This will show either Chapter List OR Discovery Feed -->
+                <div id="intel-sidebar-feed" class="discovery-feed"></div>
+            </div>
+
+            <div class="intel-footer">
+                <div class="glass-panel sensor-panel">
+                    <div class="sensor-row">
+                        <span class="sensor-label">PHYSICAL SENSORS</span>
+                        <span id="hw-status-badge" class="sensor-badge">WAITING...</span>
+                    </div>
+                    <div class="explorer-info">Explorer: <span id="display-name" class="text-primary">...</span></div>
+                    <div class="score-display">Score: <span id="display-score" class="text-accent">0</span> EXP</div>
+                </div>
+                
+                <!-- Developer Tools -->
+                <div class="glass-panel" style="margin-top: 10px; padding: 10px; border-color: rgba(6, 182, 212, 0.2);">
+                    <p class="text-dim" style="font-size: 0.7rem; text-transform: uppercase; margin-bottom: 5px;">Journey & Inspectors</p>
+                    <div style="display: flex; gap: 5px; flex-direction: column;">
+                        <a href="/brain_map" target="_blank" class="genesis-btn btn-accent" style="font-size: 0.75rem; padding: 6px; text-align: center; font-weight: 700; color: #fff;">
+                            🗺️ MY JOURNEY MAP
+                        </a>
+                        <a href="/knowledge_inspector" target="_blank" class="genesis-btn btn-ghost" style="font-size: 0.7rem; padding: 5px;">
+                            <i class="fas fa-project-diagram"></i> KNOWLEDGE GRAPH
+                        </a>
+                        <a href="/rag_inspector" target="_blank" class="genesis-btn btn-ghost" style="font-size: 0.7rem; padding: 5px;">
+                            <i class="fas fa-search"></i> RAG CHUNKS
+                        </a>
+                    </div>
+                </div>
+
+                <button id="btn-logout" class="btn-ghost btn-full" style="margin-top: 10px;">TERMINATE SESSION</button>
+            </div>
+        </aside>
+
+        <!-- CENTER: LEARNING WORKSPACE -->
+        <main class="lab-workspace">
+            <!-- Session Progress Bar -->
+            <div id="session-progress" class="session-progress" style="display:none;">
+                <div class="progress-info">
+                    <span id="progress-label" class="text-dim">Step 1 of 4</span>
+                    <span id="progress-score" class="text-accent">+0</span>
+                </div>
+                <div class="progress-bar-track">
+                    <div id="session-progress-fill" class="progress-bar-fill"></div>
+                </div>
+            </div>
+
+            <!-- CONCEPT HEADER -->
+            <header class="lab-header">
+                <div>
+                    <h2 id="workspace-title" class="workspace-title">Welcome to Genesis Lab</h2>
+                    <p id="workspace-subtitle" class="text-dim">Start a session to begin your learning journey</p>
+                </div>
+                <button id="btn-start-session" class="genesis-btn">BEGIN SESSION</button>
+            </header>
+
+            <!-- MCQ WORKSPACE (shown during question mode) -->
+            <div id="mcq-workspace" class="workspace-panel" style="display:none;">
+                <!-- Concept Brief -->
+                <div id="concept-brief" class="concept-brief glass-panel" style="display:none;">
+                    <div class="concept-tag">📖 CONCEPT</div>
+                    <p id="concept-definition"></p>
+                    <p id="concept-formula" class="formula-text"></p>
+                </div>
+
+                <!-- Question Card -->
+                <div class="question-card glass-panel glow-border">
+                    <div class="question-header">
+                        <span id="q-difficulty" class="difficulty-badge">L1</span>
+                        <span id="q-node-name" class="text-dim"></span>
+                    </div>
+                    <p id="q-text" class="question-text">Loading question...</p>
+                    
+                    <div id="q-options" class="options-grid">
+                        <button class="option-btn" data-option="A"><span class="option-letter">A</span><span class="option-text"></span></button>
+                        <button class="option-btn" data-option="B"><span class="option-letter">B</span><span class="option-text"></span></button>
+                        <button class="option-btn" data-option="C"><span class="option-letter">C</span><span class="option-text"></span></button>
+                        <button class="option-btn" data-option="D"><span class="option-letter">D</span><span class="option-text"></span></button>
+                    </div>
+                </div>
+
+                <!-- Feedback Panel (shown after answer) -->
+                <div id="feedback-panel" class="feedback-panel glass-panel" style="display:none;">
+                    <div id="feedback-icon" class="feedback-icon"></div>
+                    <p id="feedback-text" class="feedback-text"></p>
+                    <p id="feedback-explanation" class="text-dim"></p>
+                    <button id="btn-next-step" class="genesis-btn">NEXT STEP →</button>
+                </div>
+            </div>
+
+            <!-- SIMULATION WORKSPACE (shown during sim mode) -->
+            <div id="sim-workspace" class="workspace-panel" style="display:none;">
+                <div class="sim-header glass-panel">
+                    <div class="sim-meters">
+                        <div class="meter">
+                            <span class="meter-label">TARGET</span>
+                            <span id="sim-target" class="meter-value text-accent">-- </span>
+                        </div>
+                        <div class="meter">
+                            <span class="meter-label">ACTUAL</span>
+                            <span id="sim-actual" class="meter-value text-primary">0.00</span>
+                        </div>
+                    </div>
+                    <p id="sim-description" class="text-dim"></p>
+                </div>
+
+                <div id="lab-canvas" class="holographic-grid">
+                    <div class="grid-slot" data-index="0"></div>
+                    <div class="grid-slot" data-index="1"></div>
+                    <div class="grid-slot" data-index="2"></div>
+                    <div class="grid-slot" data-index="3"></div>
+                    <div class="grid-slot" data-index="4"></div>
+                    <div class="grid-slot" data-index="5"></div>
+                    <div class="grid-slot" data-index="6"></div>
+                    <div class="grid-slot" data-index="7"></div>
+                    <div class="grid-slot" data-index="8"></div>
+                </div>
+
+                <div class="sim-footer">
+                    <div id="comp-inventory" class="comp-inventory"></div>
+                    <button id="btn-run-experiment" class="genesis-btn btn-accent">RUN EXPERIMENT</button>
+                </div>
+            </div>
+
+            <!-- ═══════════════════════════════════════ -->
+            <!-- V2: ACTIVITY WORKSPACE (Phase 3)       -->
+            <!-- ═══════════════════════════════════════ -->
+            <div id="activity-workspace" class="workspace-panel" style="display:none;">
+                <div class="activity-header glass-panel glow-border">
+                    <div class="activity-type-badge">
+                        <span id="activity-icon" class="activity-icon">🔍</span>
+                        <span id="activity-type-label" class="activity-type-label">MYSTERY</span>
+                    </div>
+                    <h3 id="activity-title" class="activity-title">Loading activity...</h3>
+                    <p id="activity-story" class="activity-story text-dim"></p>
+                </div>
+
+                <!-- Dynamic activity content area -->
+                <div id="activity-content" class="activity-content">
+                    <!-- Populated by JS based on activity type -->
+                </div>
+
+                <div class="activity-footer">
+                    <p id="activity-hint" class="activity-hint text-dim" style="display:none;"></p>
+                    <div class="activity-actions">
+                        <button id="btn-show-hint" class="genesis-btn btn-ghost">💡 HINT</button>
+                        <button id="btn-submit-activity" class="genesis-btn btn-accent">SUBMIT ANSWER</button>
+                    </div>
+                </div>
+
+                <!-- Activity Feedback -->
+                <div id="activity-feedback" class="activity-feedback glass-panel" style="display:none;">
+                    <div id="activity-feedback-icon" class="feedback-icon"></div>
+                    <p id="activity-feedback-text" class="feedback-text"></p>
+                    <p id="activity-feedback-score" class="text-accent"></p>
+                    <button id="btn-activity-next" class="genesis-btn">CONTINUE →</button>
+                </div>
+            </div>
+
+            <!-- ═══════════════════════════════════════ -->
+            <!-- V2: EVALUATION WORKSPACE (Phase 5)     -->
+            <!-- ═══════════════════════════════════════ -->
+            <div id="eval-workspace" class="workspace-panel" style="display:none;">
+                <div class="eval-header glass-panel">
+                    <div class="eval-badge">📊 MASTERY EVALUATION</div>
+                    <p id="eval-progress" class="text-dim">Question 1 of 3</p>
+                    <div class="eval-progress-track">
+                        <div id="eval-progress-fill" class="progress-bar-fill"></div>
+                    </div>
+                </div>
+
+                <div id="eval-question-area" class="eval-question-area">
+                    <div class="eval-bloom-badge">
+                        <span id="eval-bloom-level">ANALYZE</span>
+                    </div>
+                    <p id="eval-question-text" class="question-text"></p>
+
+                    <!-- MCQ options (shown for MCQ type) -->
+                    <div id="eval-mcq-options" class="options-grid" style="display:none;">
+                        <button class="option-btn eval-opt" data-option="A"><span class="option-letter">A</span><span class="option-text"></span></button>
+                        <button class="option-btn eval-opt" data-option="B"><span class="option-letter">B</span><span class="option-text"></span></button>
+                        <button class="option-btn eval-opt" data-option="C"><span class="option-letter">C</span><span class="option-text"></span></button>
+                        <button class="option-btn eval-opt" data-option="D"><span class="option-letter">D</span><span class="option-text"></span></button>
+                    </div>
+
+                    <!-- Free text input (shown for FREE_TEXT type) -->
+                    <div id="eval-freetext-area" class="eval-freetext-area" style="display:none;">
+                        <textarea id="eval-freetext-input" class="eval-textarea" placeholder="Type your answer here... Be detailed and specific." rows="4"></textarea>
+                        <button id="btn-submit-eval-text" class="genesis-btn btn-accent">SUBMIT ANSWER</button>
+                    </div>
+                </div>
+
+                <!-- Eval feedback per question -->
+                <div id="eval-feedback" class="eval-feedback glass-panel" style="display:none;">
+                    <div class="eval-score-display">
+                        <span id="eval-score-value" class="eval-score-value">75</span>
+                        <span class="eval-score-label">/100</span>
+                    </div>
+                    <p id="eval-feedback-text" class="feedback-text"></p>
+                    <div id="eval-gaps" class="eval-gaps"></div>
+                    <button id="btn-eval-next" class="genesis-btn">NEXT QUESTION →</button>
+                </div>
+
+                <!-- Final Report -->
+                <div id="eval-report" class="eval-report glass-panel glow-border" style="display:none;">
+                    <h3 class="text-primary">📊 MASTERY REPORT</h3>
+                    <p id="eval-report-text" class="eval-report-text"></p>
+                    <div class="mastery-bars">
+                        <div class="mastery-bar-item">
+                            <span class="mastery-bar-label">Theory</span>
+                            <div class="mastery-bar-track"><div id="mastery-bar-theory" class="mastery-bar-fill bar-theory"></div></div>
+                            <span id="mastery-val-theory" class="mastery-bar-val">+0</span>
+                        </div>
+                        <div class="mastery-bar-item">
+                            <span class="mastery-bar-label">Applied</span>
+                            <div class="mastery-bar-track"><div id="mastery-bar-applied" class="mastery-bar-fill bar-applied"></div></div>
+                            <span id="mastery-val-applied" class="mastery-bar-val">+0</span>
+                        </div>
+                        <div class="mastery-bar-item">
+                            <span class="mastery-bar-label">Experimental</span>
+                            <div class="mastery-bar-track"><div id="mastery-bar-experimental" class="mastery-bar-fill bar-experimental"></div></div>
+                            <span id="mastery-val-experimental" class="mastery-bar-val">+0</span>
+                        </div>
+                        <div class="mastery-bar-item">
+                            <span class="mastery-bar-label">Synthesis</span>
+                            <div class="mastery-bar-track"><div id="mastery-bar-synthesis" class="mastery-bar-fill bar-synthesis"></div></div>
+                            <span id="mastery-val-synthesis" class="mastery-bar-val">+0</span>
+                        </div>
+                    </div>
+                    <div id="eval-recommendations" class="eval-recommendations"></div>
+                    <button id="btn-eval-finish" class="genesis-btn btn-accent btn-full">COMPLETE SESSION</button>
+                </div>
+            </div>
+
+            <!-- PLAN BUILDER STATE (default) -->
+            <div id="plan-workspace" class="workspace-panel welcome-state">
+                <div class="welcome-graphic">
+                    <div class="orbit-ring"><div class="orbit-dot"></div></div>
+                    <span class="welcome-icon">🧬</span>
+                </div>
+                <h3>Architect Your Learning</h3>
+
+                <!-- Upload Section inside Plan Workspace -->
+                <div id="upload-panel" class="upload-panel glass-panel" style="margin-top: 1rem; width: 100%; max-width: 500px;">
+                    <p class="text-dim">Drop a textbook to detect lessons:</p>
+                    <div class="dropzone" id="dropzone">
+                        <input type="file" id="pdf-input" accept="application/pdf" style="display: none;">
+                        <div class="upload-icon">📄</div>
+                        <p>Drop PDF textbook here</p>
+                    </div>
+
+                    <div id="upload-progress" style="display: none;">
+                        <p class="text-dim">Synthesizing textbook...</p>
+                        <div class="progress-bar"><div id="progress-fill" class="progress-bar-fill w-0 transition-width"></div></div>
+                        <p id="upload-status" class="text-sm mt-1 text-primary">Extracting chapters...</p>
+                    </div>
+
+                    <div class="upload-result" id="upload-result" style="display: none;"></div>
+
+                    <div class="llm-status-box" id="llm-status-box" style="margin-top: 10px;">
+                        <span class="status-dot" id="llm-dot"></span>
+                        <span id="llm-status-text" class="text-dim">Checking AI engine...</span>
+                    </div>
+
+                    <!-- Previously Processed Books UI -->
+                    <div id="processed-books-section" style="margin-top: 2rem; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 1rem; display: none;">
+                        <p class="text-dim text-sm" style="margin-bottom: 0.5rem;">OR LOAD A PROCESSED TEXTBOOK:</p>
+                        <div id="processed-books-list" style="display: flex; flex-direction: column; gap: 0.5rem;"></div>
+                    </div>
+                </div>
+
+                <div id="builder-container" style="display:none; width:100%; align-items:center; flex-direction:column; margin-top:2rem;">
+                    <p class="text-dim">Drag and drop mapped lessons here to build today's focus sequence</p>
+                    
+                    <div id="path-builder-zone" class="dropzone builder-zone">
+                        <p class="builder-empty-text">Drop topics here to synthesize your path...</p>
+                    </div>
+                    
+                    <button id="btn-generate-path" class="genesis-btn btn-accent" style="display:none; margin-top:20px;">GENERATE LEARNING LABS</button>
+                </div>
+            </div>
+
+            <!-- SESSION COMPLETE -->
+            <div id="complete-workspace" class="workspace-panel" style="display:none;">
+                <div class="complete-card glass-panel glow-border">
+                    <div class="complete-icon">🏁</div>
+                    <h2>Session Complete!</h2>
+                    <div class="complete-stats">
+                        <div class="stat"><span class="stat-value" id="stat-correct">0</span><span class="stat-label">Correct</span></div>
+                        <div class="stat"><span class="stat-value" id="stat-total">0</span><span class="stat-label">Total</span></div>
+                        <div class="stat"><span class="stat-value" id="stat-score">0</span><span class="stat-label">EXP Gained</span></div>
+                    </div>
+                    <button id="btn-new-session" class="genesis-btn">START NEW SESSION</button>
+                </div>
+            </div>
+            <div id="mastery-dashboard" class="workspace-panel" style="display:none;">
+                <div class="glass-panel glow-border mastery-card" style="padding: 2rem;">
+                    <h3 class="text-primary" style="margin-bottom: 1.5rem;">KNOWLEDGE MASTERY PROFILE</h3>
+                    
+                    <div class="mastery-grid" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; margin-bottom: 2rem;">
+                        <div class="mastery-stat">
+                            <span class="stat-label">THEory</span>
+                            <div class="stat-progress-ring"><span id="mastery-theory">0%</span></div>
+                        </div>
+                        <div class="mastery-stat">
+                            <span class="stat-label">APPLIED</span>
+                            <div class="stat-progress-ring"><span id="mastery-applied">0%</span></div>
+                        </div>
+                        <div class="mastery-stat">
+                            <span class="stat-label">EXPERIMENT</span>
+                            <div class="stat-progress-ring"><span id="mastery-experiment">0%</span></div>
+                        </div>
+                    </div>
+
+                    <div id="mastery-node-details" class="discovery-feed" style="max-height: 300px; overflow-y: auto;">
+                        <!-- Per-node mastery details -->
+                    </div>
+
+                    <button id="btn-back-to-lab" class="genesis-btn" style="margin-top: 1.5rem;">CONTINUE RESEARCH</button>
+                </div>
+            </div>
+        </main>
+
+        <!-- RIGHT: COMPANION HUB -->
+        <aside class="companion-hub">
+            <div class="companion-header">
+                <span>Companion Stream</span>
+                <span id="companion-mood" class="mood-badge">🤝 Syncing...</span>
+            </div>
+            
+            <div id="chat-scroller" class="chat-scroller">
+                <div class="chat-bubble bubble-ai">
+                    System initialized. I'm your co-learner — I don't know everything yet, but we'll figure it out together! Upload a textbook to start. 🧪
+                </div>
+            </div>
+
+            <div class="companion-input">
+                <div class="input-row">
+                    <input type="text" id="chat-input" placeholder="Discuss with companion..." autocomplete="off">
+                    <button id="btn-send-chat" class="btn-send">
+                        <i class="fa-solid fa-paper-plane"></i>
+                    </button>
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <!-- ═══════════════════════════════════════ -->
+    <!-- V2: DISCOVERY OVERLAY (Phase 1)        -->
+    <!-- ═══════════════════════════════════════ -->
+    <div id="discovery-overlay" class="overlay" style="display:none;">
+        <div class="cursor-aura" id="discovery-aura"></div>
+        <div class="glass-panel discovery-card" id="discovery-card">
+            <div class="scanline"></div>
+            
+            <!-- Phase indicator -->
+            <div class="phase-indicator" id="phase-indicator">
+                <div class="phase-dot phase-active" data-phase="1"><span>1</span><small>DISCOVER</small></div>
+                <div class="phase-line"></div>
+                <div class="phase-dot" data-phase="2"><span>2</span><small>PROBE</small></div>
+                <div class="phase-line"></div>
+                <div class="phase-dot" data-phase="3"><span>3</span><small>ACTIVITY</small></div>
+                <div class="phase-line"></div>
+                <div class="phase-dot" data-phase="4"><span>4</span><small>SIMULATE</small></div>
+                <div class="phase-line"></div>
+                <div class="phase-dot" data-phase="5"><span>5</span><small>EVALUATE</small></div>
+            </div>
+
+            <div class="discovery-header" style="text-align: center; position: relative; z-index: 2;">
+                <h3 id="discovery-phase-title" class="text-primary">AI ARCHITECT — DISCOVERY</h3>
+                <p id="discovery-phase-subtitle" class="text-dim text-sm">I'm getting to know you and your goals...</p>
+            </div>
+            
+            <div id="discovery-chat-scroller" class="chat-scroller" style="background: rgba(0,0,0,0.4); border-radius: 8px; height: 300px; border: 1px solid var(--border); position: relative; z-index: 2;">
+                <!-- Discovery questions will appear here -->
+            </div>
+
+            <!-- Typing indicator -->
+            <div id="discovery-typing" class="typing-indicator" style="display:none;">
+                <span class="typing-dot"></span>
+                <span class="typing-dot"></span>
+                <span class="typing-dot"></span>
+                <span class="typing-text">AI is thinking...</span>
+            </div>
+
+            <div class="discovery-input-row" style="display: flex; gap: 0.5rem; position: relative; z-index: 2; margin-top: 1rem;">
+                <input type="text" id="discovery-input" placeholder="Share your thoughts..." class="input-field" style="flex: 1;">
+                <button id="btn-send-discovery" class="btn-send"><i class="fa-solid fa-paper-plane"></i></button>
+            </div>
+            
+            <div id="discovery-progress-box" style="display: none; position: relative; z-index: 2;">
+                <div id="discovery-log-stream" class="log-stream">Initializing synthesis...</div>
+                <div class="progress-bar-track"><div id="discovery-progress-fill" class="progress-bar-fill"></div></div>
+            </div>
+            
+            <button id="btn-finalize-discovery" class="genesis-btn btn-accent" style="display: none; position: relative; z-index: 2; margin-top: 1rem;">START LEARNING JOURNEY →</button>
+        </div>
+    </div>
+
+    <!-- LEGACY: CONVERSATIONAL ALIGNMENT OVERLAY (kept for compat) -->
+    <div id="alignment-overlay" class="overlay" style="display:none;">
+        <div class="cursor-aura" id="alignment-aura"></div>
+        <div class="glass-panel alignment-card" id="alignment-card">
+            <div class="scanline"></div>
+            <div class="alignment-header" style="text-align: center; position: relative; z-index: 2;">
+                <h3 class="text-primary">AI ARCHITECT</h3>
+                <p class="text-dim text-sm">Aligning your goals with the textbook...</p>
+            </div>
+            <div id="alignment-chat-scroller" class="chat-scroller" style="background: rgba(0,0,0,0.4); border-radius: 8px; height: 300px; border: 1px solid var(--border); position: relative; z-index: 2;"></div>
+            <div class="alignment-input-row" style="display: flex; gap: 0.5rem; position: relative; z-index: 2; margin-top: 1rem;">
+                <input type="text" id="alignment-input" placeholder="Answer the Architect..." class="input-field" style="flex: 1;">
+                <button id="btn-send-alignment" class="btn-send"><i class="fa-solid fa-paper-plane"></i></button>
+            </div>
+            <div id="alignment-progress-box" style="display: none; position: relative; z-index: 2;">
+                <div id="alignment-log-stream" class="log-stream">Initializing synthesis...</div>
+                <div class="progress-bar-track"><div id="alignment-progress-fill" class="progress-bar-fill"></div></div>
+            </div>
+            <button id="btn-finalize-alignment" class="genesis-btn btn-accent" style="display: none; position: relative; z-index: 2; margin-top: 1rem;">FINALIZE PATH</button>
+        </div>
+    </div>
+
+    <!-- PREDICTION OVERLAY -->
+    <div id="prediction-layer" class="overlay" style="display:none;">
+        <div class="glass-panel glow-border overlay-card">
+            <h3 class="text-primary">SHARED THEORY</h3>
+            <p class="text-dim">Before we run the experiment, what is our hypothesized value?</p>
+            <input type="number" id="input-prediction" placeholder="Enter prediction..." class="input-field">
+            <button id="btn-submit-prediction" class="genesis-btn btn-full">VALIDATE HYPOTHESIS</button>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

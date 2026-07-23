@@ -1,0 +1,177 @@
+/* OneBuk Premium Aesthetics — Gemma Dark Theme */
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono&display=swap');
+
+:root {
+  --bg-deep: #050505;
+  --bg-surface: #0f0f12;
+  --accent-neon: #ffaa00; /* Gemma Orange */
+  --accent-glow: rgba(255, 170, 0, 0.15);
+  --text-primary: #f8f8f2;
+  --text-secondary: #a0a0a5;
+  --glass-bg: rgba(20, 20, 25, 0.7);
+  --glass-border: rgba(255, 255, 255, 0.08);
+  --success: #00ff88;
+  --error: #ff4444;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Outfit', sans-serif;
+  background-color: var(--bg-deep);
+  color: var(--text-primary);
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+.app-container {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.main-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Glassmorphism Utility */
+.glass-panel {
+  background: var(--glass-bg);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--glass-border);
+  border-radius: 16px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+}
+
+/* Navbar */
+.navbar {
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 2rem;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--glass-border);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.nav-logo {
+  font-weight: 700;
+  font-size: 1.5rem;
+  letter-spacing: -0.5px;
+  color: var(--accent-neon);
+  text-decoration: none;
+}
+
+/* Buttons */
+.btn-primary {
+  background: var(--accent-neon);
+  color: #000;
+  font-weight: 600;
+  padding: 0.75rem 1.5rem;
+  border-radius: 12px;
+  border: none;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.95rem;
+}
+
+.btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 0 20px var(--accent-glow);
+}
+
+.btn-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+/* Graph Container */
+.graph-wrapper {
+  flex: 1;
+  position: relative;
+  background: radial-gradient(circle at 50% 50%, #15151a 0%, #050505 100%);
+}
+
+/* Chat Layout */
+.learning-layout {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr;
+  height: calc(100vh - 64px);
+  overflow: hidden;
+}
+
+.learning-layout > div {
+  min-height: 0;
+  min-width: 0;
+  overflow-y: auto;
+  height: 100%;
+}
+
+.learning-layout > div:last-child {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.chat-container {
+  background: var(--bg-surface);
+  display: flex;
+  flex-direction: column;
+}
+
+/* Pulse dot animation for streaming indicator */
+.pulse-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent-neon);
+  animation: pulse 1.2s infinite ease-in-out;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 0.3; transform: scale(0.8); }
+  50% { opacity: 1; transform: scale(1.2); }
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+  width: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255,255,255,0.1);
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255,255,255,0.2);
+}
+
+/* Typography */
+h1, h2, h3 { letter-spacing: -0.5px; }
+code { font-family: 'JetBrains Mono', monospace; background: #222; padding: 2px 6px; border-radius: 4px; font-size: 0.9em; }
+
+/* Input focus styles */
+input:focus {
+  border-color: var(--accent-neon) !important;
+  box-shadow: 0 0 0 2px var(--accent-glow);
+}
+
+/* Link hover */
+a:hover {
+  opacity: 0.85;
+}

@@ -1,0 +1,218 @@
+.formula-explorer, .formula-drill {
+  padding: 2rem;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.formula-header, .drill-header {
+  text-align: center;
+  margin-bottom: 2rem;
+}
+
+.formula-layout {
+  display: flex;
+  gap: 2rem;
+  height: calc(100vh - 200px);
+}
+
+.formula-list {
+  width: 300px;
+  background: var(--bg-card, #fff);
+  border-radius: 8px;
+  padding: 1rem;
+  overflow-y: auto;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+}
+
+.formula-item {
+  padding: 1rem;
+  border: 1px solid #eee;
+  border-radius: 6px;
+  margin-bottom: 0.5rem;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.formula-item:hover {
+  background: #f8fafc;
+}
+
+.formula-item.active {
+  border-color: #3b82f6;
+  background: #eff6ff;
+}
+
+.formula-label {
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+  font-size: 0.9rem;
+}
+
+.formula-code {
+  font-family: monospace;
+  background: #e2e8f0;
+  padding: 0.2rem 0.4rem;
+  border-radius: 4px;
+  font-size: 0.85rem;
+  display: inline-block;
+}
+
+.formula-details {
+  flex: 1;
+  background: var(--bg-card, #fff);
+  border-radius: 8px;
+  padding: 2rem;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+  overflow-y: auto;
+}
+
+.empty-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  color: #64748b;
+  font-style: italic;
+}
+
+.hero-formula {
+  font-family: monospace;
+  font-size: 2rem;
+  text-align: center;
+  padding: 2rem;
+  background: #f8fafc;
+  border-radius: 8px;
+  margin: 1.5rem 0;
+  border: 1px solid #e2e8f0;
+}
+
+.definition {
+  font-size: 1.1rem;
+  line-height: 1.6;
+  margin-bottom: 2rem;
+}
+
+.context-section {
+  background: #f1f5f9;
+  padding: 1.5rem;
+  border-radius: 8px;
+  margin-bottom: 1.5rem;
+}
+
+.context-section h3 {
+  margin-top: 0;
+  color: #0f172a;
+}
+
+.context-section.warning {
+  background: #fef2f2;
+  border-left: 4px solid #ef4444;
+}
+
+.variables-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.variables-table th, .variables-table td {
+  padding: 0.75rem;
+  text-align: left;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.variables-table th {
+  background: #e2e8f0;
+  font-weight: 600;
+}
+
+/* Drill styles */
+.drill-card {
+  background: var(--bg-card, #fff);
+  border-radius: 12px;
+  padding: 2rem;
+  max-width: 800px;
+  margin: 0 auto;
+  box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+}
+
+.scenario-box {
+  background: #eff6ff;
+  padding: 1.5rem;
+  border-radius: 8px;
+  margin-bottom: 2rem;
+  border-left: 4px solid #3b82f6;
+}
+
+.scenario-box h3 {
+  margin-top: 0;
+  color: #1e3a8a;
+}
+
+.question-text {
+  text-align: center;
+  margin-bottom: 2rem;
+  font-size: 1.25rem;
+}
+
+.options-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+
+.drill-option {
+  padding: 1.5rem;
+  background: #f8fafc;
+  border: 2px solid #e2e8f0;
+  border-radius: 8px;
+  cursor: pointer;
+  text-align: center;
+  transition: all 0.2s;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.drill-option:hover:not(:disabled) {
+  border-color: #94a3b8;
+  background: #f1f5f9;
+}
+
+.opt-formula {
+  font-family: monospace;
+  font-size: 1.25rem;
+  font-weight: bold;
+}
+
+.opt-label {
+  font-size: 0.875rem;
+  color: #64748b;
+}
+
+.drill-option.correct {
+  background: #dcfce7;
+  border-color: #22c55e;
+}
+
+.drill-option.incorrect {
+  background: #fef2f2;
+  border-color: #ef4444;
+}
+
+.result-box {
+  padding: 1.5rem;
+  border-radius: 8px;
+  text-align: center;
+}
+
+.result-box.correct {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.result-box.incorrect {
+  background: #fef2f2;
+  color: #991b1b;
+}

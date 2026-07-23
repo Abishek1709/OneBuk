@@ -1,0 +1,1484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Your Learning Journey</title>
+    <meta name="description" content="Student-centered knowledge graph with personalized pathway tracking.">
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-base:      #07090f;
+            --bg-surface:   #0e1220;
+            --bg-card:      #151c2e;
+            --bg-hover:     #1c2540;
+            --text-primary: #eef2ff;
+            --text-secondary:#7c8fba;
+            --text-muted:   #3a4d6b;
+            --color-green:  #1fdb96;
+            --color-amber:  #f5a822;
+            --color-blue:   #4d9eff;
+            --color-red:    #f04f6a;
+            --color-purple: #b57bff;
+            --border:       rgba(255,255,255,0.06);
+            --border-md:    rgba(255,255,255,0.11);
+            --font:         'Sora', -apple-system, sans-serif;
+            --ease:         cubic-bezier(0.4,0,0.2,1);
+            --sheet-h:      380px;
+        }
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: var(--font);
+            background: var(--bg-base);
+            color: var(--text-primary);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* ══════════════════════════════════
+           HEADER — slim, student-centric
+        ══════════════════════════════════ */
+        header {
+            height: 56px;
+            padding: 0 22px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--border);
+            background: var(--bg-surface);
+            position: relative;
+            z-index: 20;
+            flex-shrink: 0;
+            gap: 16px;
+        }
+        .hdr-brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+        .hdr-logo {
+            width: 30px; height: 30px; border-radius: 8px;
+            background: linear-gradient(135deg, #4d9eff, #1fdb96);
+            flex-shrink: 0;
+        }
+        .header-title {
+            font-size: 0.95rem;
+            font-weight: 700;
+            background: linear-gradient(90deg, #4d9eff, #1fdb96);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .header-subtitle {
+            font-size: 0.72rem;
+            color: var(--text-secondary);
+            margin-top: 1px;
+        }
+
+        /* Floating progress pill — top right */
+        #progress-pill {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: rgba(255,255,255,0.04);
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            padding: 6px 14px 6px 10px;
+            font-size: 0.78rem;
+            font-weight: 600;
+        }
+        .pill-streak {
+            color: var(--color-amber);
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .pill-divider { width: 1px; height: 14px; background: var(--border); }
+        .pill-progress {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text-secondary);
+        }
+        .mini-bar {
+            width: 80px;
+            height: 5px;
+            background: rgba(255,255,255,0.08);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+        .mini-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--color-blue), var(--color-green));
+            width: 0%;
+            transition: width 0.8s var(--ease);
+        }
+        .pill-pct { color: var(--text-primary); }
+
+        .nav-back {
+            padding: 6px 14px;
+            background: transparent;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text-secondary);
+            font-family: var(--font);
+            font-size: 0.78rem;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            transition: all 0.2s var(--ease);
+        }
+        .nav-back:hover { color: var(--text-primary); border-color: rgba(255,255,255,0.2); }
+
+        /* ══════════════════════════════════
+           ACSE NUDGE CHIPS — below header
+        ══════════════════════════════════ */
+        #acse-strip {
+            display: none;
+            flex-wrap: wrap;
+            gap: 8px;
+            padding: 8px 24px;
+            background: rgba(245, 166, 35, 0.06);
+            border-bottom: 1px solid rgba(245,166,35,0.15);
+            flex-shrink: 0;
+            animation: slideDown 0.3s var(--ease);
+        }
+        .acse-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(245,166,35,0.1);
+            border: 1px solid rgba(245,166,35,0.25);
+            border-radius: 999px;
+            padding: 4px 12px;
+            font-size: 0.73rem;
+            font-weight: 600;
+            color: #fde68a;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .acse-chip:hover { background: rgba(245,166,35,0.2); transform: translateY(-1px); }
+        .acse-chip-dismiss {
+            background: none;
+            border: none;
+            color: rgba(253,230,138,0.5);
+            cursor: pointer;
+            font-size: 0.85rem;
+            line-height: 1;
+        }
+        @keyframes slideDown {
+            from { transform: translateY(-100%); opacity: 0; }
+            to   { transform: translateY(0); opacity: 1; }
+        }
+
+        /* ══════════════════════════════════
+           TAB BAR
+        ══════════════════════════════════ */
+        #tab-bar {
+            display: flex;
+            gap: 4px;
+            padding: 10px 24px 0;
+            border-bottom: 1px solid var(--border);
+            background: var(--bg-surface);
+            flex-shrink: 0;
+            z-index: 10;
+        }
+        .tab-btn {
+            padding: 8px 18px;
+            border: none;
+            border-bottom: 2px solid transparent;
+            background: none;
+            color: var(--text-muted);
+            font-family: var(--font);
+            font-size: 0.82rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s var(--ease);
+            margin-bottom: -1px;
+        }
+        .tab-btn.active {
+            color: var(--text-primary);
+            border-bottom-color: var(--color-blue);
+        }
+        .tab-btn:hover:not(.active) { color: var(--text-secondary); }
+
+        /* ══════════════════════════════════
+           MAIN CANVAS AREA
+        ══════════════════════════════════ */
+        #main-area {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Sub-views */
+        .sub-view { display: none; width: 100%; height: 100%; overflow-y: auto; }
+        .sub-view.active { display: block; }
+
+        /* ─── Concept Map ─── */
+        #concept-map {
+            background: radial-gradient(ellipse at 50% 60%, rgba(77,158,255,0.04) 0%, var(--bg-base) 70%);
+            position: relative;
+            width: 100%;
+            height: 100%;
+        }
+        #brain-map-svg { width: 100%; height: 100%; min-height: calc(100vh - 120px); display: block; }
+
+        /* Graph nodes & links */
+        .node text {
+            fill: var(--text-primary);
+            font-family: var(--font);
+            font-size: 11px;
+            font-weight: 600;
+            pointer-events: none;
+            opacity: 0.85;
+            transition: opacity 0.2s;
+        }
+        .node:hover text { opacity: 1; }
+        .node circle.main-circle {
+            stroke: var(--bg-base);
+            stroke-width: 2.5px;
+            cursor: pointer;
+            transition: filter 0.2s, transform 0.2s, stroke-width 0.2s;
+        }
+        .node:hover circle.main-circle {
+            stroke-width: 3.5px;
+            filter: brightness(1.3) drop-shadow(0 0 6px currentColor);
+        }
+        .node circle.ring {
+            fill: none;
+            stroke-width: 2px;
+            pointer-events: none;
+        }
+        .node circle.pulse-ring {
+            fill: none;
+            stroke-width: 1.5px;
+            pointer-events: none;
+            animation: pulseRing 2s infinite ease-out;
+        }
+        @keyframes pulseRing {
+            0%   { opacity: 0.8; }
+            100% { r: 40px; opacity: 0; }
+        }
+        .link {
+            stroke: rgba(255,255,255,0.06);
+            stroke-width: 1.5px;
+        }
+        .link.risk {
+            stroke: rgba(245,166,35,0.5);
+            stroke-dasharray: 5,4;
+            stroke-width: 2px;
+            animation: dashMove 1.2s linear infinite;
+        }
+        @keyframes dashMove { to { stroke-dashoffset: -18; } }
+
+        /* Legend */
+        .graph-legend {
+            position: absolute;
+            bottom: 24px;
+            left: 24px;
+            background: rgba(19,28,46,0.85);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 12px 16px;
+            font-size: 0.72rem;
+            color: var(--text-secondary);
+            line-height: 2;
+            pointer-events: none;
+        }
+        .legend-dot {
+            display: inline-block;
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            margin-right: 7px;
+            vertical-align: middle;
+        }
+
+        /* Graph hint pill */
+        .graph-hint {
+            position: absolute;
+            top: 18px;
+            right: 24px;
+            background: rgba(19,28,46,0.85);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            padding: 5px 14px;
+            font-size: 0.72rem;
+            color: var(--text-muted);
+            pointer-events: none;
+        }
+        .fit-map-btn {
+            position: absolute;
+            bottom: 24px;
+            right: 24px;
+            background: rgba(77, 158, 255, 0.15);
+            border: 1px solid rgba(77, 158, 255, 0.4);
+            color: #4d9eff;
+            border-radius: 999px;
+            padding: 8px 16px;
+            font-family: var(--font);
+            font-size: 0.78rem;
+            font-weight: 700;
+            cursor: pointer;
+            backdrop-filter: blur(12px);
+            transition: all 0.2s var(--ease);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+            z-index: 10;
+        }
+        .fit-map-btn:hover {
+            background: var(--color-blue);
+            color: #fff;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(77, 158, 255, 0.4);
+        }
+
+        /* ─── My Path View ─── */
+        #my-path {
+            background: var(--bg-base);
+        }
+        #path-inner {
+            max-width: 720px;
+            margin: 0 auto;
+            padding: 36px 24px 120px;
+        }
+        .view-heading {
+            font-size: 1.4rem;
+            font-weight: 800;
+            margin-bottom: 6px;
+            background: linear-gradient(90deg, #4d9eff, #b57bff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .view-subheading {
+            font-size: 0.82rem;
+            color: var(--text-secondary);
+            margin-bottom: 28px;
+        }
+
+        /* Chapter accordion */
+        .chapter-block {
+            margin-bottom: 16px;
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            overflow: hidden;
+        }
+        .chapter-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 20px;
+            background: var(--bg-card);
+            cursor: pointer;
+            transition: background 0.2s;
+            user-select: none;
+        }
+        .chapter-header:hover { background: var(--bg-hover); }
+        .chapter-title-group { display: flex; align-items: center; gap: 10px; }
+        .chapter-emoji { font-size: 1.15rem; }
+        .chapter-name { font-weight: 700; font-size: 0.95rem; }
+        .chapter-meta { font-size: 0.72rem; color: var(--text-muted); margin-top: 2px; }
+        .chapter-mini-bar {
+            width: 70px; height: 5px;
+            background: rgba(255,255,255,0.07);
+            border-radius: 3px;
+            overflow: hidden;
+            margin-top: 4px;
+        }
+        .chapter-mini-fill { height: 100%; border-radius: 3px; transition: width 0.6s var(--ease); }
+        .chapter-chevron {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            transition: transform 0.3s var(--ease);
+        }
+        .chapter-block.open .chapter-chevron { transform: rotate(180deg); }
+        .chapter-concepts {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.4s var(--ease);
+            background: var(--bg-base);
+        }
+        .chapter-block.open .chapter-concepts { max-height: 1200px; }
+        .concept-row {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 14px 20px;
+            border-top: 1px solid var(--border);
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+        .concept-row:hover { background: rgba(255,255,255,0.02); }
+        .concept-status-dot {
+            width: 12px; height: 12px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+        .concept-row-name { font-weight: 600; font-size: 0.88rem; flex: 1; }
+        .concept-row-meta { font-size: 0.73rem; color: var(--text-muted); }
+        .concept-row-badge {
+            padding: 2px 9px;
+            border-radius: 999px;
+            font-size: 0.67rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+        .badge-mastered { background: rgba(34,211,160,0.12); color: var(--color-green); }
+        .badge-active   { background: rgba(245,166,35,0.12);  color: var(--color-amber); }
+        .badge-locked   { background: rgba(74,96,128,0.18);   color: var(--text-muted); }
+
+        /* ─── What's Next View ─── */
+        #whats-next { background: var(--bg-base); }
+        #next-inner {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 36px 24px 120px;
+        }
+        .next-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 16px;
+            margin-top: 24px;
+        }
+        .next-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 22px;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            transition: all 0.25s var(--ease);
+            position: relative;
+            overflow: hidden;
+        }
+        .next-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 3px;
+            background: var(--card-accent, var(--color-blue));
+            opacity: 0.8;
+        }
+        .next-card:hover {
+            transform: translateY(-4px);
+            border-color: rgba(255,255,255,0.15);
+            box-shadow: 0 12px 32px rgba(0,0,0,0.4);
+        }
+        .next-card-priority {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.68rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .next-card-name { font-size: 1rem; font-weight: 700; line-height: 1.3; }
+        .next-card-desc {
+            font-size: 0.78rem;
+            color: var(--text-secondary);
+            line-height: 1.5;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        .next-card-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: auto;
+        }
+        .next-card-time {
+            font-size: 0.73rem;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .next-card-cta {
+            padding: 7px 16px;
+            border-radius: 8px;
+            border: none;
+            font-family: var(--font);
+            font-size: 0.78rem;
+            font-weight: 700;
+            cursor: pointer;
+            background: var(--color-blue);
+            color: #fff;
+            transition: filter 0.2s;
+        }
+        .next-card-cta:hover { filter: brightness(1.15); }
+
+        /* ══════════════════════════════════
+           BOTTOM SHEET — concept detail
+        ══════════════════════════════════ */
+        #sheet-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.55);
+            z-index: 50;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s var(--ease);
+        }
+        #sheet-overlay.visible {
+            opacity: 1;
+            pointer-events: all;
+        }
+        #bottom-sheet {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: var(--bg-card);
+            border-top: 1px solid rgba(255,255,255,0.1);
+            border-radius: 22px 22px 0 0;
+            z-index: 60;
+            max-height: var(--sheet-h);
+            transform: translateY(100%);
+            transition: transform 0.38s var(--ease);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        #bottom-sheet.open {
+            transform: translateY(0);
+        }
+        .sheet-handle {
+            width: 38px;
+            height: 4px;
+            background: rgba(255,255,255,0.15);
+            border-radius: 2px;
+            margin: 14px auto 4px;
+            flex-shrink: 0;
+        }
+        .sheet-body {
+            padding: 0 24px 28px;
+            overflow-y: auto;
+            flex: 1;
+        }
+        .sheet-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            margin-bottom: 16px;
+        }
+        .sheet-title { font-size: 1.25rem; font-weight: 800; line-height: 1.2; }
+        .sheet-badge {
+            padding: 3px 10px;
+            border-radius: 999px;
+            font-size: 0.68rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            flex-shrink: 0;
+            margin-left: 12px;
+            margin-top: 3px;
+        }
+        .sheet-desc {
+            font-size: 0.83rem;
+            color: var(--text-secondary);
+            line-height: 1.55;
+            margin-bottom: 18px;
+        }
+
+        /* Mastery ring + stats row */
+        .sheet-stats {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        .mastery-ring-wrap {
+            position: relative;
+            width: 68px;
+            height: 68px;
+            flex-shrink: 0;
+        }
+        .mastery-ring-wrap svg { width: 68px; height: 68px; }
+        .mastery-pct-text {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.85rem;
+            font-weight: 800;
+        }
+        .sheet-stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            flex: 1;
+        }
+        .stat-box {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 10px 12px;
+        }
+        .stat-box-label { font-size: 0.67rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 3px; }
+        .stat-box-val { font-size: 0.88rem; font-weight: 700; }
+
+        /* Sheet CTA */
+        .sheet-cta-row { display: flex; gap: 10px; }
+        .sheet-cta {
+            flex: 1;
+            padding: 13px;
+            border: none;
+            border-radius: 12px;
+            font-family: var(--font);
+            font-size: 0.88rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s var(--ease);
+        }
+        .sheet-cta.primary { background: var(--color-green); color: #05200e; }
+        .sheet-cta.primary:hover { filter: brightness(1.1); transform: translateY(-1px); }
+        .sheet-cta.secondary { background: rgba(255,255,255,0.06); color: var(--text-primary); border: 1px solid var(--border); }
+        .sheet-cta.secondary:hover { background: rgba(255,255,255,0.1); }
+        .sheet-cta.locked { background: var(--color-red); color: #fff; }
+
+        /* ══════════════════════════════════
+           SESSION START MODAL
+        ══════════════════════════════════ */
+        #session-modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(5,10,20,0.88);
+            backdrop-filter: blur(16px);
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: fadeIn 0.4s var(--ease);
+        }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        .modal-card {
+            background: var(--bg-card);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 24px;
+            padding: 40px 36px 32px;
+            max-width: 440px;
+            width: 90%;
+            box-shadow: 0 40px 80px rgba(0,0,0,0.6);
+            animation: slideUp 0.4s var(--ease);
+        }
+        @keyframes slideUp { from { transform: translateY(24px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        .modal-greeting {
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: var(--color-blue);
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            margin-bottom: 8px;
+        }
+        .modal-title {
+            font-size: 1.55rem;
+            font-weight: 800;
+            line-height: 1.25;
+            margin-bottom: 6px;
+        }
+        .modal-subtitle {
+            font-size: 0.83rem;
+            color: var(--text-secondary);
+            margin-bottom: 26px;
+            line-height: 1.5;
+        }
+        .modal-focus-label {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            margin-bottom: 10px;
+        }
+        .focus-options {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 24px;
+        }
+        .focus-option {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 13px 16px;
+            background: var(--bg-surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s var(--ease);
+            font-size: 0.88rem;
+        }
+        .focus-option:hover, .focus-option.selected {
+            border-color: var(--color-blue);
+            background: rgba(79,158,255,0.08);
+        }
+        .focus-option .opt-icon { font-size: 1.2rem; }
+        .focus-option .opt-label { font-weight: 600; }
+        .focus-option .opt-meta { font-size: 0.73rem; color: var(--text-muted); margin-top: 2px; }
+        .modal-start-btn {
+            width: 100%;
+            padding: 15px;
+            border: none;
+            border-radius: 12px;
+            background: linear-gradient(135deg, var(--color-blue), var(--color-green));
+            color: #fff;
+            font-family: var(--font);
+            font-size: 0.92rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.25s var(--ease);
+            letter-spacing: 0.2px;
+        }
+        .modal-start-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(77,158,255,0.3);
+        }
+        .modal-skip {
+            text-align: center;
+            margin-top: 14px;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+        .modal-skip:hover { color: var(--text-secondary); }
+    </style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════
+     SESSION START MODAL
+═══════════════════════════════════════════ -->
+<div id="session-modal">
+    <div class="modal-card">
+        <div class="modal-greeting">Good to see you! 👋</div>
+        <div class="modal-title" id="modal-heading">What are you working on today?</div>
+        <div class="modal-subtitle" id="modal-sub">Pick a focus and let's make progress together.</div>
+
+        <div class="modal-focus-label">Choose your goal</div>
+        <div class="focus-options" id="focus-options">
+            <div class="focus-option selected" data-focus="next" onclick="selectFocus(this)">
+                <div class="opt-icon">🚀</div>
+                <div>
+                    <div class="opt-label">Keep making progress</div>
+                    <div class="opt-meta">Jump to your next unlocked concept</div>
+                </div>
+            </div>
+            <div class="focus-option" data-focus="review" onclick="selectFocus(this)">
+                <div class="opt-icon">🔄</div>
+                <div>
+                    <div class="opt-label">Review something I know</div>
+                    <div class="opt-meta">Strengthen mastery of past concepts</div>
+                </div>
+            </div>
+            <div class="focus-option" data-focus="explore" onclick="selectFocus(this)">
+                <div class="opt-icon">🗺️</div>
+                <div>
+                    <div class="opt-label">Explore the full map</div>
+                    <div class="opt-meta">See all concepts and connections</div>
+                </div>
+            </div>
+        </div>
+
+        <button class="modal-start-btn" onclick="startSession()">Start Session →</button>
+        <div class="modal-skip" onclick="dismissModal()">Skip for now</div>
+    </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     HEADER
+═══════════════════════════════════════════ -->
+<header>
+    <div class="hdr-brand">
+        <div class="hdr-logo"></div>
+        <div>
+            <div class="header-title" id="header-title">Your Learning Journey</div>
+            <div class="header-subtitle" id="header-subtitle">Electric Circuits · Science</div>
+        </div>
+    </div>
+
+    <div id="progress-pill">
+        <div class="pill-streak">🔥 <span id="streak-val">0</span> day streak</div>
+        <div class="pill-divider"></div>
+        <div class="pill-progress">
+            <div class="mini-bar"><div class="mini-fill" id="mini-fill"></div></div>
+            <span class="pill-pct" id="pill-pct">0%</span>
+        </div>
+    </div>
+
+    <a href="/" class="nav-back">← Dashboard</a>
+</header>
+
+<!-- ═══════════════════════════════════════════
+     ACSE NUDGE CHIPS
+═══════════════════════════════════════════ -->
+<div id="acse-strip"></div>
+
+<!-- ═══════════════════════════════════════════
+     TAB BAR
+═══════════════════════════════════════════ -->
+<div id="tab-bar">
+    <button class="tab-btn active" id="tab-concept-map" onclick="switchView('concept-map', this)">🗺 Map</button>
+    <button class="tab-btn" id="tab-my-path" onclick="switchView('my-path', this)">📍 My Path</button>
+    <button class="tab-btn" id="tab-whats-next" onclick="switchView('whats-next', this)">⚡ What's Next</button>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     MAIN AREA
+═══════════════════════════════════════════ -->
+<div id="main-area">
+
+    <!-- 1 · Concept Map -->
+    <div id="concept-map" class="sub-view active">
+        <svg id="brain-map-svg"></svg>
+        <div class="graph-legend">
+            <div><span class="legend-dot" style="background:var(--color-green)"></span>Mastered (&ge;80%)</div>
+            <div><span class="legend-dot" style="background:var(--color-amber)"></span>In Progress (40–79%)</div>
+            <div><span class="legend-dot" style="background:var(--text-muted)"></span>Not Started (&lt;40%)</div>
+        </div>
+        <div class="graph-hint">Tap a node to dive in · Scroll to zoom · Drag to explore</div>
+        <button id="btn-fit-map" class="fit-map-btn" onclick="autoFitZoom()">🎯 Center Map</button>
+    </div>
+
+    <!-- 2 · My Path -->
+    <div id="my-path" class="sub-view">
+        <div id="path-inner">
+            <div class="view-heading">Your Step-by-Step Path</div>
+            <div class="view-subheading" id="path-subhead">Topics grouped by chapter, in learning order.</div>
+            <div id="chapter-list"><!-- generated --></div>
+        </div>
+    </div>
+
+    <!-- 3 · What's Next -->
+    <div id="whats-next" class="sub-view">
+        <div id="next-inner">
+            <div class="view-heading">What To Do Next</div>
+            <div class="view-subheading">Ranked by impact on your progress. Tap any card to begin.</div>
+            <div class="next-grid" id="next-cards"><!-- generated --></div>
+        </div>
+    </div>
+
+</div>
+
+<!-- ═══════════════════════════════════════════
+     BOTTOM SHEET
+═══════════════════════════════════════════ -->
+<div id="sheet-overlay" onclick="closeSheet()"></div>
+<div id="bottom-sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-body">
+        <div class="sheet-header">
+            <div class="sheet-title" id="sheet-title">—</div>
+            <span class="sheet-badge" id="sheet-badge">—</span>
+        </div>
+        <div class="sheet-desc" id="sheet-desc">—</div>
+
+        <div class="sheet-stats">
+            <div class="mastery-ring-wrap">
+                <svg viewBox="0 0 68 68">
+                    <circle cx="34" cy="34" r="28" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="7"/>
+                    <circle id="sheet-ring" cx="34" cy="34" r="28"
+                            fill="none" stroke="var(--color-blue)" stroke-width="7"
+                            stroke-linecap="round"
+                            stroke-dasharray="175.9"
+                            stroke-dashoffset="175.9"
+                            transform="rotate(-90 34 34)"
+                            style="transition: stroke-dashoffset 0.7s cubic-bezier(0.4,0,0.2,1); "/>
+                </svg>
+                <div class="mastery-pct-text" id="sheet-pct">0%</div>
+            </div>
+            <div class="sheet-stats-grid">
+                <div class="stat-box">
+                    <div class="stat-box-label">Est. Time</div>
+                    <div class="stat-box-val" id="sheet-time">—</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-box-label">Difficulty</div>
+                    <div class="stat-box-val" id="sheet-diff">—</div>
+                </div>
+                <div class="stat-box" style="grid-column:1/-1;">
+                    <div class="stat-box-label">Prerequisites</div>
+                    <div class="stat-box-val" id="sheet-prereqs" style="font-size:0.78rem; font-weight:600;">None</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="sheet-cta-row" id="sheet-cta-row">
+            <!-- populated by JS -->
+        </div>
+    </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════════════════
+let globalData   = null;
+let selectedNode = null;
+let sessionFocus = 'next';
+let currentView  = 'concept-map';
+
+// D3 graph refs
+const svg        = d3.select('#brain-map-svg');
+const gContainer = svg.append('g');
+let link, node;
+let hasAutoFitted = false;
+
+const simulation = d3.forceSimulation()
+    .force('link', d3.forceLink().id(d => d.id).distance(195))
+    .force('charge', d3.forceManyBody().strength(-750))
+    .force('collision', d3.forceCollide().radius(d => nodeRadius(d) + 26));
+
+const zoomBehavior = d3.zoom().scaleExtent([0.15, 5]).on('zoom', e => gContainer.attr('transform', e.transform));
+svg.call(zoomBehavior);
+
+function autoFitZoom() {
+    if (!globalData || !globalData.nodes || globalData.nodes.length === 0) return;
+    const svgEl = document.getElementById('brain-map-svg');
+    const width = svgEl.clientWidth || 900;
+    const height = svgEl.clientHeight || 600;
+    
+    let minX = d3.min(globalData.nodes, d => d.x);
+    let maxX = d3.max(globalData.nodes, d => d.x);
+    let minY = d3.min(globalData.nodes, d => d.y);
+    let maxY = d3.max(globalData.nodes, d => d.y);
+    
+    if (minX === undefined || maxX === undefined || minY === undefined || maxY === undefined) return;
+    
+    const dx = maxX - minX;
+    const dy = maxY - minY;
+    const x = (minX + maxX) / 2;
+    const y = (minY + maxY) / 2;
+    
+    const scale = Math.min(width / (dx + 180), height / (dy + 180), 1.2);
+    
+    svg.transition().duration(750).call(
+        zoomBehavior.transform,
+        d3.zoomIdentity.translate(width / 2 - scale * x, height / 2 - scale * y).scale(scale)
+    );
+}
+
+// Arrow marker
+svg.append('defs').append('marker')
+    .attr('id', 'arrow').attr('viewBox', '0 -5 10 10')
+    .attr('refX', 24).attr('refY', 0)
+    .attr('markerWidth', 5).attr('markerHeight', 5)
+    .attr('orient', 'auto')
+    .append('path').attr('d', 'M0,-5L10,0L0,5')
+    .attr('fill', 'rgba(255,255,255,0.12)');
+
+function nodeRadius(d) { return Math.max(13, (d.importance || 0.5) * 24); }
+
+function masteryColor(score) {
+    if (score >= 0.8) return 'var(--color-green)';
+    if (score >= 0.4) return 'var(--color-amber)';
+    return 'var(--text-muted)';
+}
+
+function statusLabel(score) {
+    if (score >= 0.8) return 'Mastered';
+    if (score >= 0.4) return 'In Progress';
+    return 'Not Started';
+}
+function badgeClass(score) {
+    if (score >= 0.8) return 'badge-mastered';
+    if (score >= 0.4) return 'badge-active';
+    return 'badge-locked';
+}
+function diffLabel(n) {
+    return ['','⭐ Intro','⭐⭐ Easy','⭐⭐⭐ Medium','⭐⭐⭐⭐ Hard','⭐⭐⭐⭐⭐ Expert'][n] || '—';
+}
+
+// ═══════════════════════════════════════════════════════════
+//  SESSION MODAL
+// ═══════════════════════════════════════════════════════════
+function selectFocus(el) {
+    document.querySelectorAll('.focus-option').forEach(o => o.classList.remove('selected'));
+    el.classList.add('selected');
+    sessionFocus = el.dataset.focus;
+}
+
+function startSession() {
+    dismissModal();
+    if (sessionFocus === 'next')    switchView('whats-next', document.getElementById('tab-whats-next'));
+    if (sessionFocus === 'review')  switchView('my-path',   document.getElementById('tab-my-path'));
+    if (sessionFocus === 'explore') switchView('concept-map', document.getElementById('tab-concept-map'));
+}
+
+function dismissModal() {
+    const m = document.getElementById('session-modal');
+    m.style.opacity = '0';
+    m.style.transition = 'opacity 0.3s';
+    setTimeout(() => m.remove(), 300);
+    // re-centre simulation after modal gone
+    setTimeout(() => {
+        const rect = document.getElementById('brain-map-svg').getBoundingClientRect();
+        simulation.force('center', d3.forceCenter(rect.width / 2, rect.height / 2));
+        simulation.alpha(0.2).restart();
+    }, 350);
+}
+
+// ═══════════════════════════════════════════════════════════
+//  TABS
+// ═══════════════════════════════════════════════════════════
+function switchView(viewId, btn) {
+    document.querySelectorAll('.sub-view').forEach(v => v.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(viewId).classList.add('active');
+    if (btn) btn.classList.add('active');
+    currentView = viewId;
+    if (viewId === 'concept-map') simulation.alpha(0.2).restart();
+}
+
+// ═══════════════════════════════════════════════════════════
+//  ACSE NUDGE CHIPS
+// ═══════════════════════════════════════════════════════════
+function renderAcseChips(alerts) {
+    const strip = document.getElementById('acse-strip');
+    if (!alerts || alerts.length === 0) { strip.style.display = 'none'; return; }
+    strip.innerHTML = '';
+    alerts.slice(0, 4).forEach(a => {
+        const chip = document.createElement('div');
+        chip.className = 'acse-chip';
+        chip.innerHTML = `💡 ${a.recommended_action}
+            <button class="acse-chip-dismiss" onclick="this.parentElement.remove(); if(!document.querySelector('.acse-chip')) document.getElementById('acse-strip').style.display='none';">×</button>`;
+        strip.appendChild(chip);
+    });
+    strip.style.display = 'flex';
+}
+
+// ═══════════════════════════════════════════════════════════
+//  MY PATH — CHAPTER ACCORDION
+// ═══════════════════════════════════════════════════════════
+const CHAPTER_EMOJIS = {
+    'Electric Circuits': '⚡',
+    'Optics': '🔭',
+    'Mechanics': '⚙️',
+    'Thermodynamics': '🌡️',
+    'Magnetism': '🧲',
+};
+
+function renderMyPath(steps) {
+    const container = document.getElementById('chapter-list');
+    container.innerHTML = '';
+
+    // Group by chapter
+    const byChapter = {};
+    steps.forEach(s => {
+        const ch = s.chapter || 'General';
+        if (!byChapter[ch]) byChapter[ch] = [];
+        byChapter[ch].push(s);
+    });
+
+    // Progress summary
+    const total    = steps.length;
+    const mastered = steps.filter(s => s.bkt_score >= 0.8).length;
+    document.getElementById('path-subhead').textContent =
+        `${mastered} of ${total} concepts mastered · ${total - mastered} still ahead`;
+
+    let firstOpen = true;
+    Object.entries(byChapter).forEach(([chName, concepts]) => {
+        const chMastered = concepts.filter(c => c.bkt_score >= 0.8).length;
+        const pct        = Math.round((chMastered / concepts.length) * 100);
+        const chFill     = pct >= 80 ? 'var(--color-green)' : pct >= 40 ? 'var(--color-amber)' : 'var(--text-muted)';
+        const emoji      = CHAPTER_EMOJIS[chName] || '📚';
+
+        const block = document.createElement('div');
+        block.className = 'chapter-block' + (firstOpen ? ' open' : '');
+        firstOpen = false;
+
+        block.innerHTML = `
+            <div class="chapter-header" onclick="toggleChapter(this.parentElement)">
+                <div class="chapter-title-group">
+                    <span class="chapter-emoji">${emoji}</span>
+                    <div>
+                        <div class="chapter-name">${chName}</div>
+                        <div class="chapter-meta">${chMastered}/${concepts.length} mastered</div>
+                        <div class="chapter-mini-bar">
+                            <div class="chapter-mini-fill" style="width:${pct}%; background:${chFill};"></div>
+                        </div>
+                    </div>
+                </div>
+                <span class="chapter-chevron">▼</span>
+            </div>
+            <div class="chapter-concepts" id="ch-${chName.replace(/\s/g,'_')}"></div>
+        `;
+
+        const conceptsDiv = block.querySelector('.chapter-concepts');
+        concepts.forEach(c => {
+            const score = c.bkt_score || 0;
+            const dotColor = masteryColor(score);
+            const badge    = statusLabel(score);
+            const badgeCls = badgeClass(score);
+
+            const row = document.createElement('div');
+            row.className = 'concept-row';
+            row.innerHTML = `
+                <div class="concept-status-dot" style="background:${dotColor}; box-shadow:0 0 6px ${dotColor}40;"></div>
+                <div>
+                    <div class="concept-row-name">${c.name}</div>
+                    <div class="concept-row-meta">~${c.estimated_time || '?'} min · Difficulty ${c.difficulty || '?'}</div>
+                </div>
+                <span class="concept-row-badge ${badgeCls}">${badge}</span>
+            `;
+            row.onclick = () => openSheet(c);
+            conceptsDiv.appendChild(row);
+        });
+
+        container.appendChild(block);
+    });
+}
+
+function toggleChapter(block) {
+    block.classList.toggle('open');
+}
+
+// ═══════════════════════════════════════════════════════════
+//  WHAT'S NEXT CARDS
+// ═══════════════════════════════════════════════════════════
+const CARD_ACCENTS = [
+    'var(--color-blue)', 'var(--color-green)', 'var(--color-purple)',
+    'var(--color-amber)', '#f472b6'
+];
+
+function renderWhatsNext(cards) {
+    const grid = document.getElementById('next-cards');
+    grid.innerHTML = '';
+    if (!cards || cards.length === 0) {
+        grid.innerHTML = `<div style="color:var(--text-muted);font-size:0.85rem;padding:20px 0;">No recommendations right now — great job!</div>`;
+        return;
+    }
+    cards.forEach((card, i) => {
+        const score   = card.bkt_score || 0;
+        const accent  = CARD_ACCENTS[i % CARD_ACCENTS.length];
+        const priority = i === 0 ? { label: '🔥 Top priority', color: 'var(--color-amber)' }
+                       : i === 1 ? { label: '⚡ High impact',  color: 'var(--color-blue)'  }
+                       :           { label: '📌 Recommended',  color: 'var(--text-secondary)' };
+
+        const el = document.createElement('div');
+        el.className = 'next-card';
+        el.style.setProperty('--card-accent', accent);
+        el.innerHTML = `
+            <div class="next-card-priority" style="color:${priority.color}">${priority.label}</div>
+            <div class="next-card-name">${card.name}</div>
+            <div class="next-card-desc">${card.definition}</div>
+            <div class="next-card-footer">
+                <div class="next-card-time">⏱ ~${card.estimated_time || '?'} min</div>
+                <button class="next-card-cta" style="background:${accent}">Start →</button>
+            </div>
+        `;
+        el.onclick = () => openSheet(card);
+        grid.appendChild(el);
+    });
+}
+
+// ═══════════════════════════════════════════════════════════
+//  BOTTOM SHEET
+// ═══════════════════════════════════════════════════════════
+function openSheet(d) {
+    selectedNode = d;
+    const score = d.bkt_score || 0;
+    const pct   = Math.round(score * 100);
+
+    document.getElementById('sheet-title').textContent  = d.name;
+    document.getElementById('sheet-desc').textContent   = d.definition || '—';
+    document.getElementById('sheet-pct').textContent    = pct + '%';
+    document.getElementById('sheet-time').textContent   = d.estimated_time ? d.estimated_time + ' min' : '—';
+    document.getElementById('sheet-diff').textContent   = diffLabel(d.difficulty);
+
+    // Badge
+    const badge = document.getElementById('sheet-badge');
+    badge.textContent  = statusLabel(score);
+    badge.className    = 'sheet-badge ' + badgeClass(score);
+
+    // SVG ring
+    const circ = 2 * Math.PI * 28; // ≈ 175.9
+    const offset = circ - (pct / 100) * circ;
+    const ringColor = pct >= 80 ? 'var(--color-green)' : pct >= 40 ? 'var(--color-amber)' : 'var(--text-muted)';
+    const ring = document.getElementById('sheet-ring');
+    ring.style.strokeDashoffset = offset;
+    ring.style.stroke = ringColor;
+
+    // Prerequisites
+    let prereqs = 'None';
+    if (globalData && d.id) {
+        const pre = globalData.edges
+            .filter(e => (e.target.id || e.target) === d.id)
+            .map(e => {
+                const src = e.source.name || e.source;
+                const n   = globalData.nodes.find(n => n.id === src || n.name === src);
+                return n ? n.name : src;
+            });
+        if (pre.length) prereqs = pre.join(' · ');
+    }
+    document.getElementById('sheet-prereqs').textContent = prereqs;
+
+    // Instructor Mode Flag Check
+    const urlParams = new URLSearchParams(window.location.search);
+    const isInstructor = urlParams.get('mode') === 'instructor';
+
+    // CTA
+    const ctaRow = document.getElementById('sheet-cta-row');
+    if (d.status === 'LOCKED') {
+        ctaRow.innerHTML = `
+            <button class="sheet-cta locked" onclick="alert('Unlock prerequisites first: ${prereqs}')">🔒 Unlock Prerequisites First</button>`;
+    } else if (pct >= 80) {
+        ctaRow.innerHTML = `
+            <button class="sheet-cta secondary" onclick="goLearn()">📖 Review Again</button>
+            <button class="sheet-cta primary" onclick="goLearn()">✓ Keep Going</button>`;
+    } else {
+        ctaRow.innerHTML = `
+            <button class="sheet-cta secondary" onclick="closeSheet()">Maybe Later</button>
+            <button class="sheet-cta primary" onclick="goLearn()">📚 Start Learning →</button>`;
+    }
+
+    if (isInstructor) {
+        // Change sheet max height and add stimulation launch option
+        document.getElementById('bottom-sheet').style.setProperty('--sheet-h', '520px');
+        ctaRow.innerHTML += `
+            <button class="sheet-cta secondary" style="background:rgba(192,132,252,0.15); border: 1px solid rgba(192,132,252,0.3); color:#e9d5ff;" onclick="launchNeuralSandbox('${d.name}')">⚡ Stimulate Node</button>
+        `;
+    } else {
+        document.getElementById('bottom-sheet').style.setProperty('--sheet-h', '380px');
+    }
+
+    // Show
+    document.getElementById('bottom-sheet').classList.add('open');
+    document.getElementById('sheet-overlay').classList.add('visible');
+}
+
+// Sandbox window simulator for instructor
+function launchNeuralSandbox(conceptName) {
+    const check = confirm(`Run offline PID controller simulation against "${conceptName}" biomarkers? (This calls /api/stimulation/run directly in a dev sandbox)`);
+    if (!check) return;
+    
+    fetch('/api/stimulation/run', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            model: 'izhikevich',
+            controller: 'pid',
+            duration_ms: 600,
+            dt_ms: 0.05,
+            baseline_current: 12.0,
+            target_setpoint: 0.5,
+            concept: conceptName
+        })
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.status === 'success') {
+            alert(`Simulation completed successfully!\nSpike count: ${data.spike_count}\nSafety Check: ${data.safety.failures === 0 ? 'Passed (Safe)' : 'Warning (Hazard)'}`);
+        } else {
+            alert('Error running simulation: ' + (data.error || 'Unknown error'));
+        }
+    })
+    .catch(err => {
+        alert('Network error executing simulation: ' + err.message);
+    });
+}
+
+function closeSheet() {
+    document.getElementById('bottom-sheet').classList.remove('open');
+    document.getElementById('sheet-overlay').classList.remove('visible');
+}
+
+function goLearn() {
+    window.location.href = '/';
+}
+
+// ═══════════════════════════════════════════════════════════
+//  D3 GRAPH
+// ═══════════════════════════════════════════════════════════
+link = gContainer.append('g').attr('class', 'links').selectAll('.link');
+node = gContainer.append('g').attr('class', 'nodes').selectAll('.node');
+
+function buildGraph(data) {
+    const nodes    = data.nodes;
+    const edges    = data.edges;
+    const riskSet  = new Set((data.acse_alerts || []).map(a => a.concept));
+
+    // Links
+    link = link.data(edges, d => (d.source.id || d.source) + '→' + (d.target.id || d.target));
+    link.exit().remove();
+    const linkE = link.enter().append('line').attr('marker-end', 'url(#arrow)');
+    link = linkE.merge(link);
+    link.attr('class', d => {
+        const tId = d.target.id || d.target;
+        const tn  = nodes.find(n => n.id === tId);
+        return (tn && (riskSet.has(tn.id) || riskSet.has(tn.name))) ? 'link risk' : 'link';
+    });
+
+    // Nodes
+    node = node.data(nodes, d => d.id);
+    node.exit().remove();
+
+    const nodeE = node.enter().append('g')
+        .attr('class', 'node')
+        .call(d3.drag()
+            .on('start', (e, d) => { if (!e.active) simulation.alphaTarget(0.3).restart(); d.fx = d.x; d.fy = d.y; })
+            .on('drag',  (e, d) => { d.fx = e.x; d.fy = e.y; })
+            .on('end',   (e, d) => { if (!e.active) simulation.alphaTarget(0); d.fx = null; d.fy = null; }))
+        .on('click', (e, d) => { e.stopPropagation(); openSheet(d); });
+
+    // Outer glow ring
+    nodeE.append('circle')
+        .attr('class', 'ring')
+        .attr('r', d => nodeRadius(d) + 6)
+        .style('stroke', d => masteryColor(d.bkt_score))
+        .style('opacity', d => d.bkt_score >= 0.8 ? 0.3 : 0.1);
+
+    // Pulse for active nodes
+    nodeE.filter(d => d.is_active || (d.bkt_score >= 0.4 && d.bkt_score < 0.8))
+        .append('circle')
+        .attr('class', 'pulse-ring')
+        .attr('r', d => nodeRadius(d) + 8)
+        .style('stroke', d => masteryColor(d.bkt_score));
+
+    // Main fill circle
+    nodeE.append('circle')
+        .attr('class', 'main-circle')
+        .attr('r', nodeRadius)
+        .style('fill', d => masteryColor(d.bkt_score));
+
+    // Node emoji / label
+    nodeE.append('text')
+        .attr('text-anchor', 'middle')
+        .attr('dy', d => nodeRadius(d) + 14)
+        .text(d => d.name);
+
+    node = nodeE.merge(node);
+
+    node.select('circle.main-circle')
+        .attr('r', nodeRadius)
+        .style('fill', d => masteryColor(d.bkt_score));
+    node.select('circle.ring')
+        .attr('r', d => nodeRadius(d) + 6)
+        .style('stroke', d => masteryColor(d.bkt_score));
+
+    // Force layout
+    const svgEl  = document.getElementById('brain-map-svg');
+    const w = svgEl.clientWidth  || 900;
+    const h = svgEl.clientHeight || 600;
+    simulation.force('center', d3.forceCenter(w / 2, h / 2));
+    
+    let ticks = 0;
+    simulation.nodes(nodes).on('tick', () => {
+        nodes.forEach(d => {
+            const r = nodeRadius(d);
+            // Constrain within map limits to prevent elements drifting out of sight
+            d.x = Math.max(r + 30, Math.min(w - r - 30, d.x));
+            d.y = Math.max(r + 30, Math.min(h - r - 30, d.y));
+        });
+        
+        link.attr('x1', d => d.source.x).attr('y1', d => d.source.y)
+            .attr('x2', d => d.target.x).attr('y2', d => d.target.y);
+        node.attr('transform', d => `translate(${d.x},${d.y})`);
+        
+        ticks++;
+        if (ticks > 45 && !hasAutoFitted) {
+            hasAutoFitted = true;
+            autoFitZoom();
+        }
+    });
+    simulation.force('link').links(edges);
+    simulation.alpha(0.5).restart();
+}
+
+// ═══════════════════════════════════════════════════════════
+//  HEADER PERSONALISATION
+// ═══════════════════════════════════════════════════════════
+function updateHeader(data) {
+    const stats  = data.session_stats || {};
+    const pct    = stats.progress_pct || 0;
+    const streak = stats.streak || 0;
+    const left   = (data.nodes || []).filter(n => n.bkt_score < 0.8).length;
+
+    document.getElementById('streak-val').textContent = streak;
+    document.getElementById('mini-fill').style.width  = pct + '%';
+    document.getElementById('pill-pct').textContent   = pct + '%';
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const isInstructor = urlParams.get('mode') === 'instructor';
+
+    if (isInstructor) {
+        document.getElementById('header-title').textContent = 'Instructor Concept Sandbox';
+        document.getElementById('header-subtitle').textContent = 'Live neural stimulation active · Simulation diagnostics ready';
+        // Add a visual indicator badge to the header if not present
+        if (!document.getElementById('instructor-indicator')) {
+            const span = document.createElement('span');
+            span.id = 'instructor-indicator';
+            span.style.background = 'rgba(192, 132, 252, 0.2)';
+            span.style.border = '1px solid rgba(192, 132, 252, 0.4)';
+            span.style.color = '#c084fc';
+            span.style.fontSize = '0.68rem';
+            span.style.fontWeight = '800';
+            span.style.padding = '3px 8px';
+            span.style.borderRadius = '6px';
+            span.style.marginLeft = '12px';
+            span.style.textTransform = 'uppercase';
+            span.style.letterSpacing = '0.5px';
+            span.textContent = 'Instructor Mode';
+            document.querySelector('.hdr-brand').appendChild(span);
+        }
+    } else {
+        // Motivational subtitle
+        document.getElementById('header-subtitle').textContent =
+            left > 0 ? `You're ${left} concept${left > 1 ? 's' : ''} away from completing this chapter!`
+                     : '🎉 Chapter complete! Review to keep it locked in.';
+    }
+}
+
+// ═══════════════════════════════════════════════════════════
+//  DATA FETCH
+// ═══════════════════════════════════════════════════════════
+async function fetchData() {
+    try {
+        const r    = await fetch('/api/brain_map_data');
+        const data = await r.json();
+        
+        // Reset autoFit zoom flag if the nodes array changed size
+        if (!globalData || !globalData.nodes || globalData.nodes.length !== data.nodes.length) {
+            hasAutoFitted = false;
+        }
+        
+        globalData = data;
+
+        updateHeader(data);
+        renderAcseChips(data.acse_alerts);
+        renderMyPath(data.my_path || []);
+        renderWhatsNext(data.whats_next || []);
+        buildGraph(data);
+    } catch (e) {
+        console.error('Failed to load graph data:', e);
+    }
+}
+
+fetchData();
+setInterval(fetchData, 8000);
+
+// Auto-dismiss start modal if instructor mode is enabled
+window.addEventListener('DOMContentLoaded', () => {
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('mode') === 'instructor') {
+        const m = document.getElementById('session-modal');
+        if (m) m.remove();
+        
+        // Update nav back-link to maintain instructor context if clicked
+        const nav = document.querySelector('.nav-back');
+        if (nav) nav.href = '/?mode=instructor';
+    }
+});
+</script>
+</body>
+</html>

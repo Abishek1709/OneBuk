@@ -1,0 +1,32 @@
+{
+  "version": "1.0",
+  "challenges": [
+    {
+      "id": "CH001",
+      "concept_id": "newtons_second_law",
+      "type": "calculation",
+      "question": "A 5 kg box is pushed with a net force of 20 N. What is its acceleration?",
+      "hints": ["Use F = ma"],
+      "solution": "4",
+      "explanation": "a = F/m = 20/5 = 4 m/s²."
+    },
+    {
+      "id": "CH002",
+      "concept_id": "conservation_of_energy",
+      "type": "calculation",
+      "question": "A 2 kg ball is dropped from 10 m. What is its speed just before impact? (g=10)",
+      "hints": ["mgh = ½mv²"],
+      "solution": "14.14",
+      "explanation": "v = √(2gh) = √200 ≈ 14.14 m/s."
+    },
+    {
+      "id": "CH003",
+      "concept_id": "projectile_motion",
+      "type": "mcq",
+      "question": "A ball is thrown horizontally from a cliff. Does it hit before or after a ball dropped vertically?",
+      "options": ["Before", "After", "Same time"],
+      "solution": "Same time",
+      "explanation": "Horizontal and vertical motions are independent."
+    }
+  ]
+}

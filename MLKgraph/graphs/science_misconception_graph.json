@@ -1,0 +1,171 @@
+{
+  "EC_01": [
+    {
+      "id": "MC_EC01_01",
+      "belief": "Charge and current are the same.",
+      "why_students_think_this": "Both are associated with electricity.",
+      "correction_logic": "Charge is a property of particles; current is the flow of charge.",
+      "linked_future_concept": "EC_02"
+    },
+    {
+      "id": "MC_EC01_02",
+      "belief": "Charge can be created or destroyed.",
+      "why_students_think_this": "Students observe charging and discharging processes.",
+      "correction_logic": "Total electric charge is conserved according to the law of conservation of charge.",
+      "linked_future_concept": "EC_02"
+    }
+  ],
+
+  "EC_02": [
+    {
+      "id": "MC_EC02_01",
+      "belief": "Current gets used up in a circuit.",
+      "why_students_think_this": "Bulbs dim after passing through components.",
+      "correction_logic": "Energy is used in components, but current remains the same in a series path.",
+      "linked_future_concept": "EC_06"
+    },
+    {
+      "id": "MC_EC02_02",
+      "belief": "Current flows instantly everywhere in a circuit.",
+      "why_students_think_this": "The bulb lights immediately when switch is closed.",
+      "correction_logic": "Electrons move slowly, but the electric field propagates quickly.",
+      "linked_future_concept": "EC_03"
+    }
+  ],
+
+  "EC_03": [
+    {
+      "id": "MC_EC03_01",
+      "belief": "Voltage flows through wires.",
+      "why_students_think_this": "Students confuse voltage with current.",
+      "correction_logic": "Voltage is potential difference (energy per charge), not a flowing quantity.",
+      "linked_future_concept": "EC_05"
+    },
+    {
+      "id": "MC_EC03_02",
+      "belief": "Voltage is the same as current.",
+      "why_students_think_this": "Both are measured in circuits.",
+      "correction_logic": "Voltage drives current; they represent different physical quantities.",
+      "linked_future_concept": "EC_05"
+    }
+  ],
+
+  "EC_04": [
+    {
+      "id": "MC_EC04_01",
+      "belief": "Resistance blocks current completely.",
+      "why_students_think_this": "Students interpret resistance as an obstacle.",
+      "correction_logic": "Resistance only reduces current flow, it does not necessarily stop it.",
+      "linked_future_concept": "EC_05"
+    },
+    {
+      "id": "MC_EC04_02",
+      "belief": "Thicker wires have higher resistance.",
+      "why_students_think_this": "Students assume more material means more opposition.",
+      "correction_logic": "Thicker wires actually have lower resistance because they allow more charge carriers.",
+      "linked_future_concept": "EC_06"
+    }
+  ],
+
+  "EC_05": [
+    {
+      "id": "MC_EC05_01",
+      "belief": "Ohm's law applies to all electrical devices.",
+      "why_students_think_this": "Students memorize the formula V = IR.",
+      "correction_logic": "Ohm's law applies only to ohmic conductors at constant temperature.",
+      "linked_future_concept": "EC_08"
+    },
+    {
+      "id": "MC_EC05_02",
+      "belief": "Increasing voltage always increases resistance.",
+      "why_students_think_this": "Students misinterpret the equation R = V/I.",
+      "correction_logic": "Resistance is a property of the material and usually remains constant.",
+      "linked_future_concept": "EC_08"
+    }
+  ],
+
+  "EC_06": [
+    {
+      "id": "MC_EC06_01",
+      "belief": "Current splits in a series circuit.",
+      "why_students_think_this": "Students confuse series with parallel circuits.",
+      "correction_logic": "In a series circuit the same current flows through every component.",
+      "linked_future_concept": "EC_07"
+    },
+    {
+      "id": "MC_EC06_02",
+      "belief": "Removing one component in series does not affect the circuit.",
+      "why_students_think_this": "Students think components operate independently.",
+      "correction_logic": "Breaking a series path stops current everywhere in the circuit.",
+      "linked_future_concept": "EC_07"
+    }
+  ],
+
+  "EC_07": [
+    {
+      "id": "MC_EC07_01",
+      "belief": "Current is the same in all branches of a parallel circuit.",
+      "why_students_think_this": "Students apply series rules incorrectly.",
+      "correction_logic": "Voltage is the same in parallel branches; current divides based on resistance.",
+      "linked_future_concept": "EC_08"
+    },
+    {
+      "id": "MC_EC07_02",
+      "belief": "Adding more branches increases total resistance.",
+      "why_students_think_this": "Students assume more components always increase resistance.",
+      "correction_logic": "Parallel connections decrease total resistance.",
+      "linked_future_concept": "EC_08"
+    }
+  ],
+
+  "EC_08": [
+    {
+      "id": "MC_EC08_01",
+      "belief": "Power and energy are the same.",
+      "why_students_think_this": "Both are related to electricity usage.",
+      "correction_logic": "Power is the rate at which energy is consumed.",
+      "linked_future_concept": "EC_09"
+    },
+    {
+      "id": "MC_EC08_02",
+      "belief": "High voltage always means high power.",
+      "why_students_think_this": "Students focus only on voltage value.",
+      "correction_logic": "Power depends on both voltage and current.",
+      "linked_future_concept": "EC_09"
+    }
+  ],
+
+  "EC_09": [
+    {
+      "id": "MC_EC09_01",
+      "belief": "Heat is produced because current is lost.",
+      "why_students_think_this": "Students observe heating in wires.",
+      "correction_logic": "Heat is produced due to collisions of electrons with atoms.",
+      "linked_future_concept": "EC_10"
+    },
+    {
+      "id": "MC_EC09_02",
+      "belief": "Heating effect occurs only in heaters.",
+      "why_students_think_this": "Students associate heating only with appliances.",
+      "correction_logic": "Heating occurs in all resistive components carrying current.",
+      "linked_future_concept": "EC_10"
+    }
+  ],
+
+  "EC_10": [
+    {
+      "id": "MC_EC10_01",
+      "belief": "Fuse protects appliances from voltage.",
+      "why_students_think_this": "Students confuse voltage and current protection.",
+      "correction_logic": "A fuse protects circuits from excessive current.",
+      "linked_future_concept": null
+    },
+    {
+      "id": "MC_EC10_02",
+      "belief": "MCB and fuse work the same way.",
+      "why_students_think_this": "Both stop current during faults.",
+      "correction_logic": "Fuse melts once while MCB trips and can be reset.",
+      "linked_future_concept": null
+    }
+  ]
+}

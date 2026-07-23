@@ -1,0 +1,5 @@
+Line 1138 (['F10']): F10. frontend/src/store/useStore.js  (TECHNICAL_SPEC §13)
+Line 1139 (['F11']): F11. All pages:   WelcomePage, DiagnosticPage, GraphPage, LearningPage,
+Line 1141 (['F12']): F12. IngestPage                      (PDF_PIPELINE §13)
+Line 1142 (['F13']): F13. All components: ConceptGraph, ChatInterface, AgentSelector, MasteryBar,
+Line 1145 (['F14']): F14. SimulationCanvas               (TECHNICAL_SPEC §27 — full replacement)

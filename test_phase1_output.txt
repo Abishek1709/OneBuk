@@ -1,0 +1,92 @@
+============================================================
+  PHASE 1 TEST RESULTS
+============================================================
+Status: success
+Pages: 24
+Blocks: 349
+
+--- BOOK PROFILE ---
+  ACTIVITY                 :  27.5%
+  EXERCISE_QUESTIONS       :  16.3%
+  FORMULA_BLOCK            :  14.0%
+  FOOTNOTE                 :  13.5%
+  HEADING                  :   7.7%
+  THEORY                   :   7.4%
+  SOLVED_EXAMPLE           :   5.4%
+  FIGURE_CAPTION           :   4.0%
+  SUMMARY                  :   4.0%
+
+--- TOC TREE (flat) ---
+    [SECTION] Electricity (pp. 1-1)
+    [CHAPTER] 11 CHAPTER (pp. 1-24)
+      [EXERCISE_QUESTIONS] Q U E S T I O N S (pp. 2-2)
+      [SOLVED_EXAMPLE] Example 11.2 How much work is done in moving a charge of 2 C across two points having a potential difference 12 V? (pp. 3-3)
+      [EXERCISE_QUESTIONS] Q U E S T I O N S (pp. 4-4)
+      [SECTION] 11.3 CIRCUIT DIAGRAM 11.3 CIRCUIT DIAGRAM 11.3 CIRCUIT DIAGRAM 11.3 CIRCUIT DIAGRAM 11.3 CIRCUIT DIAGRAM (pp. 4-4)
+      [SECTION] 11.4 OHM’S LA 11.4 OHM’S LA 11.4 OHM’S LA 11.4 OHM’S LA 11.4 OHM’S LAW (pp. 5-20)
+        [ACTIVITY] Activity 11.1 Activity 11.1 Activity 11.1 Activity 11.1 Activity 11.1 (pp. 5-5)
+        [ACTIVITY] Activity 11.2 Activity 11.2 Activity 11.2 Activity 11.2 Activity 11.2 (pp. 6-6)
+        [ACTIVITY] Activity 11.3 Activity 11.3 Activity 11.3 Activity 11.3 Activity 11.3 (pp. 7-8)
+        [SOLVED_EXAMPLE] Example 11.3 (pp. 9-10)
+        [EXERCISE_QUESTIONS] Q U E S T I O N S (pp. 11-11)
+        [ACTIVITY] Activity 11.4 Activity 11.4 Activity 11.4 Activity 11.4 Activity 11.4 (pp. 12-12)
+        [SUBSECTION] 11.6.1 Resistors in Series (pp. 12-12)
+        [ACTIVITY] Activity 11.5 Activity 11.5 Activity 11.5 Activity 11.5 Activity 11.5 (pp. 13-14)
+        [EXERCISE_QUESTIONS] Q U E S T I O N S (pp. 15-15)
+        [SUBSECTION] 11.6.2 Resistors in Parallel (pp. 15-15)
+        [ACTIVITY] Activity 11.6 Activity 11.6 Activity 11.6 Activity 11.6 Activity 11.6 (pp. 15-17)
+        [EXERCISE_QUESTIONS] Q U E S T I O N S (pp. 18-19)
+        [SUBSECTION] 11.7.1 Practical Applications of Heating Effect of Electric Current (pp. 20-20)
+        [EXERCISE_QUESTIONS] Q U E S T I O N S (pp. 20-20)
+      [SECTION] 11.8 ELECTRIC POWER 11.8 ELECTRIC POWER 11.8 ELECTRIC POWER 11.8 ELECTRIC POWER 11.8 ELECTRIC POWER (pp. 21-24)
+        [SUBSECTION] More to Know! (pp. 21-21)
+        [SOLVED_EXAMPLE] Example 11.12 An electric bulb is connected to a 220 V generator. The current is 0.50 A. What is the power of the bulb? (pp. 21-21)
+        [SOLVED_EXAMPLE] Example 11.13 (pp. 21-21)
+        [EXERCISE_QUESTIONS] Q U E S T I O N S (pp. 22-22)
+        [SUMMARY] What you have learnt (pp. 22-22)
+        [EXERCISE_QUESTIONS] E X E R C I S E S (pp. 23-24)
+
+--- FIRST 40 BLOCKS ---
+  seq=  0 [HEADING               ] p 1 | Electricity | subtype=SECTION
+  seq=  1 [THEORY                ] p 1 | 1
+  seq=  2 [THEORY                ] p 1 | lectricity has an important place in modern society. It is a controlla
+  seq=  3 [THEORY                ] p 1 | 11.1 ELECTRIC CURRENT AND CIRCUIT 11.1 ELECTRIC CURRENT AND CIRCUIT 11
+  seq=  4 [THEORY                ] p 1 | We are familiar with air current and water current. We know that flowi
+  seq=  5 [FOOTNOTE              ] p 1 | Reprint 2025-26
+  seq=  6 [FOOTNOTE              ] p 2 | Science 172
+  seq=  7 [THEORY                ] p 2 | If a net charge Q, flows across any cross-section of a conductor in ti
+  seq=  8 [THEORY                ] p 2 | I Q t = (11.1)
+  seq=  9 [THEORY                ] p 2 | The SI unit of electric charge is coulomb (C), which is equivalent to 
+  seq= 10 [FIGURE_CAPTION        ] p 2 | Figure 11.1 Figure 11.1 Figure 11.1 Figure 11.1 Figure 11.1 A schemati
+  seq= 11 [HEADING               ] p 2 | Q U E S T I O N S | subtype=EXERCISE_QUESTIONS
+  seq= 12 [EXERCISE_QUESTIONS    ] p 2 | Example 11.1 A current of 0.5 A is drawn by a filament of an electric 
+  seq= 13 [FORMULA_BLOCK         ] p 2 | Solution We are given, I = 0.5 A; t = 10 min = 600 s. From Eq. (11.1),
+  seq= 14 [EXERCISE_QUESTIONS    ] p 2 | 1. What does an electric circuit mean?
+  seq= 15 [EXERCISE_QUESTIONS    ] p 2 | 2. Define the unit of current.
+  seq= 16 [EXERCISE_QUESTIONS    ] p 2 | 3. Calculate the number of electrons constituting one coulomb of charg
+  seq= 17 [FOOTNOTE              ] p 2 | Reprint 2025-26
+  seq= 18 [FOOTNOTE              ] p 3 | Electricity 173
+  seq= 19 [EXERCISE_QUESTIONS    ] p 3 | 11.2 ELECTRIC POTENTIAL AND POTENTIAL DIFFERENCE 11.2 ELECTRIC POTENTI
+  seq= 20 [EXERCISE_QUESTIONS    ] p 3 | What makes the electric charge to flow? Let us consider the analogy of
+  seq= 21 [EXERCISE_QUESTIONS    ] p 3 | Therefore, 1 volt =  1 joule 1 coulomb
+  seq= 22 [EXERCISE_QUESTIONS    ] p 3 | (11.3)
+  seq= 23 [FORMULA_BLOCK         ] p 3 | 1 V = 1 J C–1
+  seq= 24 [EXERCISE_QUESTIONS    ] p 3 | The potential difference is measured by means of an instrument called 
+  seq= 25 [HEADING               ] p 3 | Example 11.2 How much work is done in moving a charge of 2 C across tw | subtype=SOLVED_EXAMPLE
+  seq= 26 [SOLVED_EXAMPLE        ] p 3 | Solution The amount of charge Q, that flows between two points at pote
+  seq= 27 [FOOTNOTE              ] p 3 | Reprint 2025-26
+  seq= 28 [FOOTNOTE              ] p 4 | Science 174
+  seq= 29 [FORMULA_BLOCK         ] p 4 | W = VQ
+  seq= 30 [FORMULA_BLOCK         ] p 4 | = 12 V × 2 C
+  seq= 31 [SOLVED_EXAMPLE        ] p 4 | = 24 J.
+  seq= 32 [HEADING               ] p 4 | Q U E S T I O N S | subtype=EXERCISE_QUESTIONS
+  seq= 33 [HEADING               ] p 4 | 11.3 CIRCUIT DIAGRAM 11.3 CIRCUIT DIAGRAM 11.3 CIRCUIT DIAGRAM 11.3 CI | subtype=SECTION
+  seq= 34 [THEORY                ] p 4 | We know that an electric circuit, as shown in Fig. 11.1, comprises a c
+  seq= 35 [FIGURE_CAPTION        ] p 4 | Table 11.1 Symbols of some commonly used components in circuit diagram
+  seq= 36 [THEORY                ] p 4 | Sl. Components Symbols No.
+  seq= 37 [THEORY                ] p 4 | 1 An electric cell
+  seq= 38 [THEORY                ] p 4 | 2 A battery or a combination of cells
+  seq= 39 [THEORY                ] p 4 | 3 Plug key or switch (open)
+
+--- IMAGES ---
+  Total images: 0

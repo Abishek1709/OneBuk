@@ -1,0 +1,1171 @@
+2026-04-22 11:54:53,102 - [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on http://127.0.0.1:5000
+2026-04-22 11:54:53,102 - [33mPress CTRL+C to quit[0m
+2026-04-22 11:54:53,105 -  * Restarting with stat
+2026-04-22 11:55:02,733 -  * Debugger is active!
+2026-04-22 11:55:02,740 -  * Debugger PIN: 524-017-130
+2026-04-22 11:55:37,656 - 127.0.0.1 - - [22/Apr/2026 11:55:37] "GET /ss_agent HTTP/1.1" 200 -
+2026-04-22 11:55:37,911 - 127.0.0.1 - - [22/Apr/2026 11:55:37] "[33mGET /favicon.ico HTTP/1.1[0m" 404 -
+2026-04-22 11:55:41,855 - 127.0.0.1 - - [22/Apr/2026 11:55:41] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 11:55:47,130 - 127.0.0.1 - - [22/Apr/2026 11:55:47] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 11:55:51,814 - 127.0.0.1 - - [22/Apr/2026 11:55:51] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 11:55:57,156 - 127.0.0.1 - - [22/Apr/2026 11:55:57] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 11:56:01,816 - 127.0.0.1 - - [22/Apr/2026 11:56:01] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 11:56:07,352 - 127.0.0.1 - - [22/Apr/2026 11:56:07] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 11:56:12,043 - 127.0.0.1 - - [22/Apr/2026 11:56:12] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 11:56:13,123 - 127.0.0.1 - - [22/Apr/2026 11:56:13] "GET /ss_agent HTTP/1.1" 200 -
+2026-04-22 11:56:17,293 - 127.0.0.1 - - [22/Apr/2026 11:56:17] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 11:56:22,209 - 127.0.0.1 - - [22/Apr/2026 11:56:22] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 11:56:23,028 - 127.0.0.1 - - [22/Apr/2026 11:56:23] "GET /ss_agent HTTP/1.1" 200 -
+2026-04-22 11:56:27,357 - 127.0.0.1 - - [22/Apr/2026 11:56:27] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 11:56:29,917 - 127.0.0.1 - - [22/Apr/2026 11:56:29] "GET / HTTP/1.1" 200 -
+2026-04-22 11:56:30,816 - 127.0.0.1 - - [22/Apr/2026 11:56:30] "GET /static/css/style.css HTTP/1.1" 200 -
+2026-04-22 11:56:31,148 - 127.0.0.1 - - [22/Apr/2026 11:56:31] "GET /static/js/main.js HTTP/1.1" 200 -
+2026-04-22 11:56:31,507 - 127.0.0.1 - - [22/Apr/2026 11:56:31] "GET /api/llm_status HTTP/1.1" 200 -
+2026-04-22 11:56:31,507 - 127.0.0.1 - - [22/Apr/2026 11:56:31] "GET /api/students HTTP/1.1" 200 -
+2026-04-22 11:56:32,380 - 127.0.0.1 - - [22/Apr/2026 11:56:32] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 11:56:34,032 - 127.0.0.1 - - [22/Apr/2026 11:56:34] "POST /api/login HTTP/1.1" 200 -
+2026-04-22 11:56:35,030 - 127.0.0.1 - - [22/Apr/2026 11:56:35] "GET /api/processed_books HTTP/1.1" 200 -
+2026-04-22 11:56:40,021 - 127.0.0.1 - - [22/Apr/2026 11:56:40] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 11:56:44,358 - 127.0.0.1 - - [22/Apr/2026 11:56:44] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 11:56:49,411 - 127.0.0.1 - - [22/Apr/2026 11:56:49] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 11:56:55,336 - 127.0.0.1 - - [22/Apr/2026 11:56:55] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 11:56:55,345 - 127.0.0.1 - - [22/Apr/2026 11:56:55] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 11:56:57,303 - 127.0.0.1 - - [22/Apr/2026 11:56:57] "POST /api/upload_pdf HTTP/1.1" 200 -
+2026-04-22 11:56:57,676 - 127.0.0.1 - - [22/Apr/2026 11:56:57] "GET /api/processed_books HTTP/1.1" 200 -
+2026-04-22 11:57:00,059 - 127.0.0.1 - - [22/Apr/2026 11:57:00] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 11:57:04,355 - 127.0.0.1 - - [22/Apr/2026 11:57:04] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 11:57:09,048 - 127.0.0.1 - - [22/Apr/2026 11:57:09] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 11:57:14,382 - 127.0.0.1 - - [22/Apr/2026 11:57:14] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 11:57:14,421 - 127.0.0.1 - - [22/Apr/2026 11:57:14] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 11:57:16,256 - 127.0.0.1 - - [22/Apr/2026 11:57:16] "GET /knowledge_inspector HTTP/1.1" 200 -
+2026-04-22 11:57:16,750 - 127.0.0.1 - - [22/Apr/2026 11:57:16] "GET /api/dynamic_graph HTTP/1.1" 200 -
+2026-04-22 11:57:19,499 - 127.0.0.1 - - [22/Apr/2026 11:57:19] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 11:57:20,857 - 127.0.0.1 - - [22/Apr/2026 11:57:20] "[33mGET /rag_inspector HTTP/1.1[0m" 404 -
+2026-04-22 11:57:24,043 - 127.0.0.1 - - [22/Apr/2026 11:57:24] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 11:57:28,376 - 127.0.0.1 - - [22/Apr/2026 11:57:28] "POST /api/discovery/start HTTP/1.1" 200 -
+2026-04-22 11:57:29,044 - 127.0.0.1 - - [22/Apr/2026 11:57:29] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 11:57:34,375 - 127.0.0.1 - - [22/Apr/2026 11:57:34] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 11:57:34,398 - 127.0.0.1 - - [22/Apr/2026 11:57:34] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 11:57:39,044 - 127.0.0.1 - - [22/Apr/2026 11:57:39] "GET /ss_agent HTTP/1.1" 200 -
+2026-04-22 11:57:43,370 - 127.0.0.1 - - [22/Apr/2026 11:57:43] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 11:57:48,399 - 127.0.0.1 - - [22/Apr/2026 11:57:48] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 11:57:53,084 - 127.0.0.1 - - [22/Apr/2026 11:57:53] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 11:57:58,412 - 127.0.0.1 - - [22/Apr/2026 11:57:58] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 11:58:03,101 - 127.0.0.1 - - [22/Apr/2026 11:58:03] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 11:58:08,438 - 127.0.0.1 - - [22/Apr/2026 11:58:08] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 11:58:13,101 - 127.0.0.1 - - [22/Apr/2026 11:58:13] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 11:58:18,421 - 127.0.0.1 - - [22/Apr/2026 11:58:18] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 11:58:22,112 - LLM Call Error: HTTPConnectionPool(host='localhost', port=8080): Max retries exceeded with url: /completion (Caused by NewConnectionError("HTTPConnection(host='localhost', port=8080): Failed to establish a new connection: [WinError 10061] No connection could be made because the target machine actively refused it"))
+2026-04-22 11:58:22,155 - 127.0.0.1 - - [22/Apr/2026 11:58:22] "POST /ss_agent/classify HTTP/1.1" 200 -
+2026-04-22 11:58:22,555 - 127.0.0.1 - - [22/Apr/2026 11:58:22] "GET /ss_agent/history/d48b060d-7f61-4329-a7f3-09af9f0de93a HTTP/1.1" 200 -
+2026-04-22 11:58:23,405 - 127.0.0.1 - - [22/Apr/2026 11:58:23] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 11:58:28,575 - 127.0.0.1 - - [22/Apr/2026 11:58:28] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 11:58:33,118 - 127.0.0.1 - - [22/Apr/2026 11:58:33] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 11:58:38,415 - 127.0.0.1 - - [22/Apr/2026 11:58:38] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 11:58:43,120 - 127.0.0.1 - - [22/Apr/2026 11:58:43] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 11:58:48,416 - 127.0.0.1 - - [22/Apr/2026 11:58:48] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 11:58:54,055 - 127.0.0.1 - - [22/Apr/2026 11:58:54] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 11:58:59,349 - 127.0.0.1 - - [22/Apr/2026 11:58:59] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 11:59:04,039 - 127.0.0.1 - - [22/Apr/2026 11:59:04] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 11:59:09,339 - 127.0.0.1 - - [22/Apr/2026 11:59:09] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 11:59:14,054 - 127.0.0.1 - - [22/Apr/2026 11:59:14] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 11:59:19,357 - 127.0.0.1 - - [22/Apr/2026 11:59:19] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 11:59:24,054 - 127.0.0.1 - - [22/Apr/2026 11:59:24] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 11:59:29,392 - 127.0.0.1 - - [22/Apr/2026 11:59:29] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 11:59:34,056 - 127.0.0.1 - - [22/Apr/2026 11:59:34] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 11:59:39,368 - 127.0.0.1 - - [22/Apr/2026 11:59:39] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 11:59:44,071 - 127.0.0.1 - - [22/Apr/2026 11:59:44] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 11:59:49,355 - 127.0.0.1 - - [22/Apr/2026 11:59:49] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 12:00:26,046 - 127.0.0.1 - - [22/Apr/2026 12:00:26] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 12:00:52,318 -  * Detected change in 'c:\\Users\\abish\\OneDrive\\Desktop\\Offline_Ai\\ss_agent\\ss_agent.py', reloading
+2026-04-22 12:00:55,903 -  * Restarting with stat
+2026-04-22 12:01:08,682 -  * Debugger is active!
+2026-04-22 12:01:08,682 -  * Debugger PIN: 524-017-130
+2026-04-22 12:01:10,492 -  * Detected change in 'c:\\Users\\abish\\OneDrive\\Desktop\\Offline_Ai\\ss_agent\\llm_client.py', reloading
+2026-04-22 12:01:11,265 -  * Restarting with stat
+2026-04-22 12:01:19,710 -  * Debugger is active!
+2026-04-22 12:01:19,714 -  * Debugger PIN: 524-017-130
+2026-04-22 12:01:21,379 -  * Detected change in 'c:\\Users\\abish\\OneDrive\\Desktop\\Offline_Ai\\engine\\conversational_orchestrator.py', reloading
+2026-04-22 12:01:22,254 -  * Restarting with stat
+2026-04-22 12:01:30,897 -  * Debugger is active!
+2026-04-22 12:01:30,902 -  * Debugger PIN: 524-017-130
+2026-04-22 12:01:35,213 - 127.0.0.1 - - [22/Apr/2026 12:01:35] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 12:02:12,790 - 127.0.0.1 - - [22/Apr/2026 12:02:12] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 12:02:17,132 - 127.0.0.1 - - [22/Apr/2026 12:02:17] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 12:02:18,419 - 127.0.0.1 - - [22/Apr/2026 12:02:18] "GET /ss_agent HTTP/1.1" 200 -
+2026-04-22 12:02:21,158 - 127.0.0.1 - - [22/Apr/2026 12:02:21] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 12:02:22,842 - 127.0.0.1 - - [22/Apr/2026 12:02:22] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 12:02:25,662 - 127.0.0.1 - - [22/Apr/2026 12:02:25] "GET / HTTP/1.1" 200 -
+2026-04-22 12:02:26,400 - 127.0.0.1 - - [22/Apr/2026 12:02:26] "[36mGET /static/css/style.css HTTP/1.1[0m" 304 -
+2026-04-22 12:02:26,404 - 127.0.0.1 - - [22/Apr/2026 12:02:26] "[36mGET /static/js/main.js HTTP/1.1[0m" 304 -
+2026-04-22 12:02:26,762 - 127.0.0.1 - - [22/Apr/2026 12:02:26] "GET /api/llm_status HTTP/1.1" 200 -
+2026-04-22 12:02:26,771 - 127.0.0.1 - - [22/Apr/2026 12:02:26] "GET /api/students HTTP/1.1" 200 -
+2026-04-22 12:02:27,500 - 127.0.0.1 - - [22/Apr/2026 12:02:27] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 12:02:29,585 - 127.0.0.1 - - [22/Apr/2026 12:02:29] "POST /api/login HTTP/1.1" 200 -
+2026-04-22 12:02:30,052 - 127.0.0.1 - - [22/Apr/2026 12:02:30] "GET /api/processed_books HTTP/1.1" 200 -
+2026-04-22 12:02:34,935 - 127.0.0.1 - - [22/Apr/2026 12:02:34] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 12:02:40,044 - 127.0.0.1 - - [22/Apr/2026 12:02:40] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 12:02:44,946 - 127.0.0.1 - - [22/Apr/2026 12:02:44] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 12:02:49,924 - 127.0.0.1 - - [22/Apr/2026 12:02:49] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 12:02:49,988 - 127.0.0.1 - - [22/Apr/2026 12:02:49] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 12:02:54,927 - 127.0.0.1 - - [22/Apr/2026 12:02:54] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 12:02:59,963 - 127.0.0.1 - - [22/Apr/2026 12:02:59] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 12:03:04,998 - 127.0.0.1 - - [22/Apr/2026 12:03:04] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 12:03:06,003 - 127.0.0.1 - - [22/Apr/2026 12:03:06] "POST /api/upload_pdf HTTP/1.1" 200 -
+2026-04-22 12:03:08,144 - 127.0.0.1 - - [22/Apr/2026 12:03:08] "GET /api/processed_books HTTP/1.1" 200 -
+2026-04-22 12:03:09,604 - 127.0.0.1 - - [22/Apr/2026 12:03:09] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 12:03:09,917 - 127.0.0.1 - - [22/Apr/2026 12:03:09] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 12:03:14,935 - 127.0.0.1 - - [22/Apr/2026 12:03:14] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 12:03:19,603 - 127.0.0.1 - - [22/Apr/2026 12:03:19] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 12:03:25,207 - 127.0.0.1 - - [22/Apr/2026 12:03:25] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 12:03:34,939 - 127.0.0.1 - - [22/Apr/2026 12:03:34] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 12:03:34,956 - 127.0.0.1 - - [22/Apr/2026 12:03:34] "POST /api/discovery/start HTTP/1.1" 200 -
+2026-04-22 12:03:35,173 - 127.0.0.1 - - [22/Apr/2026 12:03:35] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 12:03:35,428 - 127.0.0.1 - - [22/Apr/2026 12:03:35] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 12:03:39,917 - 127.0.0.1 - - [22/Apr/2026 12:03:39] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 12:03:44,606 - 127.0.0.1 - - [22/Apr/2026 12:03:44] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 12:03:49,908 - 127.0.0.1 - - [22/Apr/2026 12:03:49] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 12:03:49,926 - 127.0.0.1 - - [22/Apr/2026 12:03:49] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 12:03:54,603 - 127.0.0.1 - - [22/Apr/2026 12:03:54] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 12:03:59,918 - 127.0.0.1 - - [22/Apr/2026 12:03:59] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 12:04:04,600 - 127.0.0.1 - - [22/Apr/2026 12:04:04] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 12:04:10,356 - 127.0.0.1 - - [22/Apr/2026 12:04:10] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 12:04:10,362 - 127.0.0.1 - - [22/Apr/2026 12:04:10] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 12:04:15,036 - 127.0.0.1 - - [22/Apr/2026 12:04:15] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 12:04:20,344 - 127.0.0.1 - - [22/Apr/2026 12:04:20] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 12:04:25,146 - 127.0.0.1 - - [22/Apr/2026 12:04:25] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 12:04:30,379 - 127.0.0.1 - - [22/Apr/2026 12:04:30] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 12:04:30,384 - 127.0.0.1 - - [22/Apr/2026 12:04:30] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 12:04:35,028 - 127.0.0.1 - - [22/Apr/2026 12:04:35] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 12:04:40,347 - 127.0.0.1 - - [22/Apr/2026 12:04:40] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 12:04:45,026 - 127.0.0.1 - - [22/Apr/2026 12:04:45] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 12:04:50,351 - 127.0.0.1 - - [22/Apr/2026 12:04:50] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 12:04:50,353 - 127.0.0.1 - - [22/Apr/2026 12:04:50] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 12:04:55,031 - 127.0.0.1 - - [22/Apr/2026 12:04:55] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 12:05:00,351 - 127.0.0.1 - - [22/Apr/2026 12:05:00] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 12:05:05,036 - 127.0.0.1 - - [22/Apr/2026 12:05:05] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 12:05:22,351 - 127.0.0.1 - - [22/Apr/2026 12:05:22] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 12:05:22,353 - 127.0.0.1 - - [22/Apr/2026 12:05:22] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 12:06:22,049 - 127.0.0.1 - - [22/Apr/2026 12:06:22] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 12:06:22,358 - 127.0.0.1 - - [22/Apr/2026 12:06:22] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 12:07:22,344 - 127.0.0.1 - - [22/Apr/2026 12:07:22] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 12:07:22,350 - 127.0.0.1 - - [22/Apr/2026 12:07:22] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 12:08:22,041 - 127.0.0.1 - - [22/Apr/2026 12:08:22] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 12:08:22,368 - 127.0.0.1 - - [22/Apr/2026 12:08:22] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 12:09:22,047 - 127.0.0.1 - - [22/Apr/2026 12:09:22] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 12:09:22,360 - 127.0.0.1 - - [22/Apr/2026 12:09:22] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 12:10:22,045 - 127.0.0.1 - - [22/Apr/2026 12:10:22] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 12:10:22,365 - 127.0.0.1 - - [22/Apr/2026 12:10:22] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 12:11:22,363 - 127.0.0.1 - - [22/Apr/2026 12:11:22] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 12:11:22,364 - 127.0.0.1 - - [22/Apr/2026 12:11:22] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 12:12:22,060 - 127.0.0.1 - - [22/Apr/2026 12:12:22] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 12:12:22,390 - 127.0.0.1 - - [22/Apr/2026 12:12:22] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 12:13:22,108 - 127.0.0.1 - - [22/Apr/2026 12:13:22] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 12:13:22,429 - 127.0.0.1 - - [22/Apr/2026 12:13:22] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 12:14:22,369 - 127.0.0.1 - - [22/Apr/2026 12:14:22] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 12:14:22,372 - 127.0.0.1 - - [22/Apr/2026 12:14:22] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 12:15:22,056 - 127.0.0.1 - - [22/Apr/2026 12:15:22] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 12:15:22,380 - 127.0.0.1 - - [22/Apr/2026 12:15:22] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 12:16:22,058 - 127.0.0.1 - - [22/Apr/2026 12:16:22] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 12:16:22,369 - 127.0.0.1 - - [22/Apr/2026 12:16:22] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 12:17:22,055 - 127.0.0.1 - - [22/Apr/2026 12:17:22] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 12:17:22,367 - 127.0.0.1 - - [22/Apr/2026 12:17:22] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 12:17:23,511 - 127.0.0.1 - - [22/Apr/2026 12:17:23] "GET /ss_agent HTTP/1.1" 200 -
+2026-04-22 12:17:27,565 - 127.0.0.1 - - [22/Apr/2026 12:17:27] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 12:17:32,559 - 127.0.0.1 - - [22/Apr/2026 12:17:32] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 12:17:37,879 - 127.0.0.1 - - [22/Apr/2026 12:17:37] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 12:17:42,576 - 127.0.0.1 - - [22/Apr/2026 12:17:42] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 12:17:46,406 - LLM Call Error: HTTPConnectionPool(host='localhost', port=8080): Max retries exceeded with url: /completion (Caused by NewConnectionError("HTTPConnection(host='localhost', port=8080): Failed to establish a new connection: [WinError 10061] No connection could be made because the target machine actively refused it"))
+2026-04-22 12:17:46,413 - 127.0.0.1 - - [22/Apr/2026 12:17:46] "POST /ss_agent/classify HTTP/1.1" 200 -
+2026-04-22 12:17:46,754 - 127.0.0.1 - - [22/Apr/2026 12:17:46] "GET /ss_agent/history/6b1d1831-0092-452d-8fe8-ed7537f85ded HTTP/1.1" 200 -
+2026-04-22 12:17:47,872 - 127.0.0.1 - - [22/Apr/2026 12:17:47] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 12:17:52,871 - 127.0.0.1 - - [22/Apr/2026 12:17:52] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 12:17:57,566 - 127.0.0.1 - - [22/Apr/2026 12:17:57] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 12:18:03,551 - 127.0.0.1 - - [22/Apr/2026 12:18:03] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 12:18:08,070 - 127.0.0.1 - - [22/Apr/2026 12:18:08] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 12:18:13,376 - 127.0.0.1 - - [22/Apr/2026 12:18:13] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 12:18:18,059 - 127.0.0.1 - - [22/Apr/2026 12:18:18] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 12:18:22,046 - 127.0.0.1 - - [22/Apr/2026 12:18:22] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 12:18:22,379 - 127.0.0.1 - - [22/Apr/2026 12:18:22] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 12:18:23,388 - 127.0.0.1 - - [22/Apr/2026 12:18:23] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 12:18:28,383 - 127.0.0.1 - - [22/Apr/2026 12:18:28] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 12:18:33,068 - 127.0.0.1 - - [22/Apr/2026 12:18:33] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 12:18:38,381 - 127.0.0.1 - - [22/Apr/2026 12:18:38] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 12:18:43,063 - 127.0.0.1 - - [22/Apr/2026 12:18:43] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 12:18:48,373 - 127.0.0.1 - - [22/Apr/2026 12:18:48] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 12:18:53,068 - 127.0.0.1 - - [22/Apr/2026 12:18:53] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 12:18:58,377 - 127.0.0.1 - - [22/Apr/2026 12:18:58] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 12:19:22,381 - 127.0.0.1 - - [22/Apr/2026 12:19:22] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 12:19:22,385 - 127.0.0.1 - - [22/Apr/2026 12:19:22] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 12:19:26,086 - 127.0.0.1 - - [22/Apr/2026 12:19:26] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 12:20:22,359 - 127.0.0.1 - - [22/Apr/2026 12:20:22] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 12:20:22,370 - 127.0.0.1 - - [22/Apr/2026 12:20:22] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 12:20:26,390 - 127.0.0.1 - - [22/Apr/2026 12:20:26] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 12:21:22,377 - 127.0.0.1 - - [22/Apr/2026 12:21:22] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 12:21:22,379 - 127.0.0.1 - - [22/Apr/2026 12:21:22] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 12:21:26,064 - 127.0.0.1 - - [22/Apr/2026 12:21:26] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 12:22:22,409 - 127.0.0.1 - - [22/Apr/2026 12:22:22] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 12:22:22,414 - 127.0.0.1 - - [22/Apr/2026 12:22:22] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 12:22:26,429 - 127.0.0.1 - - [22/Apr/2026 12:22:26] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 12:22:30,460 - 127.0.0.1 - - [22/Apr/2026 12:22:30] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 12:22:34,822 - 127.0.0.1 - - [22/Apr/2026 12:22:34] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 12:22:38,842 - 127.0.0.1 - - [22/Apr/2026 12:22:38] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 12:22:43,408 - 127.0.0.1 - - [22/Apr/2026 12:22:43] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 12:22:48,075 - 127.0.0.1 - - [22/Apr/2026 12:22:48] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 12:22:53,397 - 127.0.0.1 - - [22/Apr/2026 12:22:53] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 12:22:58,087 - 127.0.0.1 - - [22/Apr/2026 12:22:58] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 12:23:03,406 - 127.0.0.1 - - [22/Apr/2026 12:23:03] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 12:23:08,083 - 127.0.0.1 - - [22/Apr/2026 12:23:08] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 12:23:13,412 - 127.0.0.1 - - [22/Apr/2026 12:23:13] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 12:23:18,059 - 127.0.0.1 - - [22/Apr/2026 12:23:18] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 12:23:22,075 - 127.0.0.1 - - [22/Apr/2026 12:23:22] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 12:23:22,386 - 127.0.0.1 - - [22/Apr/2026 12:23:22] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 12:23:23,383 - 127.0.0.1 - - [22/Apr/2026 12:23:23] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 12:23:28,395 - 127.0.0.1 - - [22/Apr/2026 12:23:28] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 12:24:22,060 - 127.0.0.1 - - [22/Apr/2026 12:24:22] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 12:24:22,387 - 127.0.0.1 - - [22/Apr/2026 12:24:22] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 12:24:26,385 - 127.0.0.1 - - [22/Apr/2026 12:24:26] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 12:25:22,373 - 127.0.0.1 - - [22/Apr/2026 12:25:22] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 12:25:22,402 - 127.0.0.1 - - [22/Apr/2026 12:25:22] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 12:25:26,416 - 127.0.0.1 - - [22/Apr/2026 12:25:26] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 12:26:22,392 - 127.0.0.1 - - [22/Apr/2026 12:26:22] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 12:26:22,434 - 127.0.0.1 - - [22/Apr/2026 12:26:22] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 12:26:26,085 - 127.0.0.1 - - [22/Apr/2026 12:26:26] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 12:27:22,389 - 127.0.0.1 - - [22/Apr/2026 12:27:22] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 12:27:22,423 - 127.0.0.1 - - [22/Apr/2026 12:27:22] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 12:27:26,430 - 127.0.0.1 - - [22/Apr/2026 12:27:26] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 12:28:22,075 - 127.0.0.1 - - [22/Apr/2026 12:28:22] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 12:28:22,424 - 127.0.0.1 - - [22/Apr/2026 12:28:22] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 12:28:26,433 - 127.0.0.1 - - [22/Apr/2026 12:28:26] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 12:29:22,393 - 127.0.0.1 - - [22/Apr/2026 12:29:22] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 12:29:22,453 - 127.0.0.1 - - [22/Apr/2026 12:29:22] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 12:29:26,089 - 127.0.0.1 - - [22/Apr/2026 12:29:26] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 12:30:22,403 - 127.0.0.1 - - [22/Apr/2026 12:30:22] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 12:30:22,460 - 127.0.0.1 - - [22/Apr/2026 12:30:22] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 12:30:26,460 - 127.0.0.1 - - [22/Apr/2026 12:30:26] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 12:31:22,406 - 127.0.0.1 - - [22/Apr/2026 12:31:22] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 12:31:22,440 - 127.0.0.1 - - [22/Apr/2026 12:31:22] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 12:31:26,094 - 127.0.0.1 - - [22/Apr/2026 12:31:26] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 12:32:22,370 - 127.0.0.1 - - [22/Apr/2026 12:32:22] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 12:32:22,383 - 127.0.0.1 - - [22/Apr/2026 12:32:22] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 12:32:26,381 - 127.0.0.1 - - [22/Apr/2026 12:32:26] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 12:33:22,394 - 127.0.0.1 - - [22/Apr/2026 12:33:22] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 12:33:22,401 - 127.0.0.1 - - [22/Apr/2026 12:33:22] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 12:33:26,091 - 127.0.0.1 - - [22/Apr/2026 12:33:26] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 12:34:22,398 - 127.0.0.1 - - [22/Apr/2026 12:34:22] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 12:34:22,413 - 127.0.0.1 - - [22/Apr/2026 12:34:22] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 12:34:26,416 - 127.0.0.1 - - [22/Apr/2026 12:34:26] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 12:35:22,376 - 127.0.0.1 - - [22/Apr/2026 12:35:22] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 12:35:22,385 - 127.0.0.1 - - [22/Apr/2026 12:35:22] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 12:35:26,093 - 127.0.0.1 - - [22/Apr/2026 12:35:26] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 12:36:22,399 - 127.0.0.1 - - [22/Apr/2026 12:36:22] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 12:36:22,438 - 127.0.0.1 - - [22/Apr/2026 12:36:22] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 12:36:26,430 - 127.0.0.1 - - [22/Apr/2026 12:36:26] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 12:37:22,065 - 127.0.0.1 - - [22/Apr/2026 12:37:22] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 12:37:22,420 - 127.0.0.1 - - [22/Apr/2026 12:37:22] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 12:37:26,424 - 127.0.0.1 - - [22/Apr/2026 12:37:26] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 12:38:22,390 - 127.0.0.1 - - [22/Apr/2026 12:38:22] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 12:38:22,397 - 127.0.0.1 - - [22/Apr/2026 12:38:22] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 12:38:26,100 - 127.0.0.1 - - [22/Apr/2026 12:38:26] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 12:39:22,394 - 127.0.0.1 - - [22/Apr/2026 12:39:22] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 12:39:22,398 - 127.0.0.1 - - [22/Apr/2026 12:39:22] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 12:39:26,399 - 127.0.0.1 - - [22/Apr/2026 12:39:26] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 12:40:22,079 - 127.0.0.1 - - [22/Apr/2026 12:40:22] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 12:40:22,394 - 127.0.0.1 - - [22/Apr/2026 12:40:22] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 12:40:26,414 - 127.0.0.1 - - [22/Apr/2026 12:40:26] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 12:41:22,392 - 127.0.0.1 - - [22/Apr/2026 12:41:22] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 12:41:22,402 - 127.0.0.1 - - [22/Apr/2026 12:41:22] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 12:41:26,410 - 127.0.0.1 - - [22/Apr/2026 12:41:26] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 12:42:22,068 - 127.0.0.1 - - [22/Apr/2026 12:42:22] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 12:42:22,405 - 127.0.0.1 - - [22/Apr/2026 12:42:22] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 12:42:26,409 - 127.0.0.1 - - [22/Apr/2026 12:42:26] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 12:43:22,402 - 127.0.0.1 - - [22/Apr/2026 12:43:22] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 12:43:22,410 - 127.0.0.1 - - [22/Apr/2026 12:43:22] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 12:43:26,421 - 127.0.0.1 - - [22/Apr/2026 12:43:26] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 12:44:22,386 - 127.0.0.1 - - [22/Apr/2026 12:44:22] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 12:44:22,405 - 127.0.0.1 - - [22/Apr/2026 12:44:22] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 12:44:26,091 - 127.0.0.1 - - [22/Apr/2026 12:44:26] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 12:45:22,382 - 127.0.0.1 - - [22/Apr/2026 12:45:22] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 12:45:22,395 - 127.0.0.1 - - [22/Apr/2026 12:45:22] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 12:45:26,409 - 127.0.0.1 - - [22/Apr/2026 12:45:26] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 12:46:22,075 - 127.0.0.1 - - [22/Apr/2026 12:46:22] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 12:46:22,396 - 127.0.0.1 - - [22/Apr/2026 12:46:22] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 12:46:26,403 - 127.0.0.1 - - [22/Apr/2026 12:46:26] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 12:47:22,388 - 127.0.0.1 - - [22/Apr/2026 12:47:22] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 12:47:22,402 - 127.0.0.1 - - [22/Apr/2026 12:47:22] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 12:47:26,423 - 127.0.0.1 - - [22/Apr/2026 12:47:26] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 12:48:22,079 - 127.0.0.1 - - [22/Apr/2026 12:48:22] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 12:48:22,399 - 127.0.0.1 - - [22/Apr/2026 12:48:22] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 12:48:26,405 - 127.0.0.1 - - [22/Apr/2026 12:48:26] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 12:49:22,384 - 127.0.0.1 - - [22/Apr/2026 12:49:22] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 12:49:22,397 - 127.0.0.1 - - [22/Apr/2026 12:49:22] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 12:49:26,400 - 127.0.0.1 - - [22/Apr/2026 12:49:26] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 12:50:22,437 - 127.0.0.1 - - [22/Apr/2026 12:50:22] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 12:50:22,465 - 127.0.0.1 - - [22/Apr/2026 12:50:22] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 12:50:26,111 - 127.0.0.1 - - [22/Apr/2026 12:50:26] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 12:51:22,441 - 127.0.0.1 - - [22/Apr/2026 12:51:22] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 12:51:22,473 - 127.0.0.1 - - [22/Apr/2026 12:51:22] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 12:51:26,446 - 127.0.0.1 - - [22/Apr/2026 12:51:26] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 12:51:26,454 - 127.0.0.1 - - [22/Apr/2026 12:51:26] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:07:43,583 - 127.0.0.1 - - [22/Apr/2026 13:07:43] "GET /ss_agent HTTP/1.1" 200 -
+2026-04-22 13:07:47,660 - 127.0.0.1 - - [22/Apr/2026 13:07:47] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 13:07:49,269 - 127.0.0.1 - - [22/Apr/2026 13:07:49] "GET /ss_agent HTTP/1.1" 200 -
+2026-04-22 13:07:52,655 - 127.0.0.1 - - [22/Apr/2026 13:07:52] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 13:07:53,582 - 127.0.0.1 - - [22/Apr/2026 13:07:53] "GET / HTTP/1.1" 200 -
+2026-04-22 13:07:53,694 - 127.0.0.1 - - [22/Apr/2026 13:07:53] "GET /ss_agent/health HTTP/1.1" 200 -
+2026-04-22 13:07:53,956 - 127.0.0.1 - - [22/Apr/2026 13:07:53] "[36mGET /static/css/style.css HTTP/1.1[0m" 304 -
+2026-04-22 13:07:53,960 - 127.0.0.1 - - [22/Apr/2026 13:07:53] "[36mGET /static/js/main.js HTTP/1.1[0m" 304 -
+2026-04-22 13:07:54,344 - 127.0.0.1 - - [22/Apr/2026 13:07:54] "GET /api/llm_status HTTP/1.1" 200 -
+2026-04-22 13:07:54,381 - 127.0.0.1 - - [22/Apr/2026 13:07:54] "GET /api/students HTTP/1.1" 200 -
+2026-04-22 13:07:55,761 - 127.0.0.1 - - [22/Apr/2026 13:07:55] "POST /api/login HTTP/1.1" 200 -
+2026-04-22 13:07:56,648 - 127.0.0.1 - - [22/Apr/2026 13:07:56] "GET /api/processed_books HTTP/1.1" 200 -
+2026-04-22 13:08:00,776 - 127.0.0.1 - - [22/Apr/2026 13:08:00] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:08:06,118 - 127.0.0.1 - - [22/Apr/2026 13:08:06] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:08:11,545 - 127.0.0.1 - - [22/Apr/2026 13:08:11] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:08:16,175 - 127.0.0.1 - - [22/Apr/2026 13:08:16] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:08:16,183 - 127.0.0.1 - - [22/Apr/2026 13:08:16] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 13:08:21,112 - 127.0.0.1 - - [22/Apr/2026 13:08:21] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:08:25,226 - 127.0.0.1 - - [22/Apr/2026 13:08:25] "POST /api/upload_pdf HTTP/1.1" 200 -
+2026-04-22 13:08:25,872 - 127.0.0.1 - - [22/Apr/2026 13:08:25] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:08:26,438 - 127.0.0.1 - - [22/Apr/2026 13:08:26] "GET /api/processed_books HTTP/1.1" 200 -
+2026-04-22 13:08:30,770 - 127.0.0.1 - - [22/Apr/2026 13:08:30] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:08:36,094 - 127.0.0.1 - - [22/Apr/2026 13:08:36] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:08:36,099 - 127.0.0.1 - - [22/Apr/2026 13:08:36] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 13:08:41,117 - 127.0.0.1 - - [22/Apr/2026 13:08:41] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:08:46,395 - 127.0.0.1 - - [22/Apr/2026 13:08:46] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:08:51,087 - 127.0.0.1 - - [22/Apr/2026 13:08:51] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:08:56,398 - 127.0.0.1 - - [22/Apr/2026 13:08:56] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:08:56,405 - 127.0.0.1 - - [22/Apr/2026 13:08:56] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 13:09:01,102 - 127.0.0.1 - - [22/Apr/2026 13:09:01] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:09:06,443 - 127.0.0.1 - - [22/Apr/2026 13:09:06] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:09:11,090 - 127.0.0.1 - - [22/Apr/2026 13:09:11] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:09:16,489 - 127.0.0.1 - - [22/Apr/2026 13:09:16] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:09:16,496 - 127.0.0.1 - - [22/Apr/2026 13:09:16] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 13:09:21,086 - 127.0.0.1 - - [22/Apr/2026 13:09:21] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:09:26,416 - 127.0.0.1 - - [22/Apr/2026 13:09:26] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:09:31,073 - 127.0.0.1 - - [22/Apr/2026 13:09:31] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:09:36,388 - 127.0.0.1 - - [22/Apr/2026 13:09:36] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:09:36,392 - 127.0.0.1 - - [22/Apr/2026 13:09:36] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 13:09:56,091 - 127.0.0.1 - - [22/Apr/2026 13:09:56] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 13:10:22,405 - 127.0.0.1 - - [22/Apr/2026 13:10:22] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:10:22,413 - 127.0.0.1 - - [22/Apr/2026 13:10:22] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 13:10:49,427 -  * Detected change in 'c:\\Users\\abish\\OneDrive\\Desktop\\Offline_Ai\\engine\\question_engine.py', reloading
+2026-04-22 13:10:52,789 -  * Restarting with stat
+2026-04-22 13:11:07,794 -  * Debugger is active!
+2026-04-22 13:11:07,803 -  * Debugger PIN: 524-017-130
+2026-04-22 13:11:22,395 - 127.0.0.1 - - [22/Apr/2026 13:11:22] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:11:22,400 - 127.0.0.1 - - [22/Apr/2026 13:11:22] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 13:12:22,081 - 127.0.0.1 - - [22/Apr/2026 13:12:22] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:12:22,399 - 127.0.0.1 - - [22/Apr/2026 13:12:22] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 13:12:53,662 - 127.0.0.1 - - [22/Apr/2026 13:12:53] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:12:53,673 - 127.0.0.1 - - [22/Apr/2026 13:12:53] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 13:12:55,775 - 127.0.0.1 - - [22/Apr/2026 13:12:55] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:12:56,148 - 127.0.0.1 - - [22/Apr/2026 13:12:56] "GET / HTTP/1.1" 200 -
+2026-04-22 13:12:56,710 - 127.0.0.1 - - [22/Apr/2026 13:12:56] "[36mGET /static/css/style.css HTTP/1.1[0m" 304 -
+2026-04-22 13:12:56,732 - 127.0.0.1 - - [22/Apr/2026 13:12:56] "[36mGET /static/js/main.js HTTP/1.1[0m" 304 -
+2026-04-22 13:12:56,759 - 127.0.0.1 - - [22/Apr/2026 13:12:56] "GET /api/llm_status HTTP/1.1" 200 -
+2026-04-22 13:12:57,072 - 127.0.0.1 - - [22/Apr/2026 13:12:57] "GET /api/students HTTP/1.1" 200 -
+2026-04-22 13:12:58,833 - 127.0.0.1 - - [22/Apr/2026 13:12:58] "POST /api/login HTTP/1.1" 200 -
+2026-04-22 13:12:59,221 - 127.0.0.1 - - [22/Apr/2026 13:12:59] "GET /api/processed_books HTTP/1.1" 200 -
+2026-04-22 13:13:03,857 - 127.0.0.1 - - [22/Apr/2026 13:13:03] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:13:08,876 - 127.0.0.1 - - [22/Apr/2026 13:13:08] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:13:14,473 - 127.0.0.1 - - [22/Apr/2026 13:13:14] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:13:19,181 - 127.0.0.1 - - [22/Apr/2026 13:13:19] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:13:19,185 - 127.0.0.1 - - [22/Apr/2026 13:13:19] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 13:13:24,218 - 127.0.0.1 - - [22/Apr/2026 13:13:24] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:13:29,179 - 127.0.0.1 - - [22/Apr/2026 13:13:29] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:13:34,178 - 127.0.0.1 - - [22/Apr/2026 13:13:34] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:13:39,169 - 127.0.0.1 - - [22/Apr/2026 13:13:39] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:13:39,200 - 127.0.0.1 - - [22/Apr/2026 13:13:39] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 13:13:44,651 - 127.0.0.1 - - [22/Apr/2026 13:13:44] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:13:45,115 - 127.0.0.1 - - [22/Apr/2026 13:13:45] "POST /api/upload_pdf HTTP/1.1" 200 -
+2026-04-22 13:13:45,728 - 127.0.0.1 - - [22/Apr/2026 13:13:45] "GET /api/processed_books HTTP/1.1" 200 -
+2026-04-22 13:13:48,857 - 127.0.0.1 - - [22/Apr/2026 13:13:48] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:13:54,170 - 127.0.0.1 - - [22/Apr/2026 13:13:54] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:13:54,502 - 127.0.0.1 - - [22/Apr/2026 13:13:54] "POST /api/clarify_doubt HTTP/1.1" 200 -
+2026-04-22 13:13:58,851 - 127.0.0.1 - - [22/Apr/2026 13:13:58] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:13:59,176 - 127.0.0.1 - - [22/Apr/2026 13:13:59] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 13:14:04,220 - 127.0.0.1 - - [22/Apr/2026 13:14:04] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:14:08,855 - 127.0.0.1 - - [22/Apr/2026 13:14:08] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:14:10,251 - 127.0.0.1 - - [22/Apr/2026 13:14:10] "POST /api/clarify_doubt HTTP/1.1" 200 -
+2026-04-22 13:14:13,857 - 127.0.0.1 - - [22/Apr/2026 13:14:13] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:14:16,713 - 127.0.0.1 - - [22/Apr/2026 13:14:16] "POST /api/discovery/start HTTP/1.1" 200 -
+2026-04-22 13:14:18,860 - 127.0.0.1 - - [22/Apr/2026 13:14:18] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:14:19,196 - 127.0.0.1 - - [22/Apr/2026 13:14:19] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 13:14:24,177 - 127.0.0.1 - - [22/Apr/2026 13:14:24] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:14:28,862 - 127.0.0.1 - - [22/Apr/2026 13:14:28] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:14:34,177 - 127.0.0.1 - - [22/Apr/2026 13:14:34] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:14:39,175 - 127.0.0.1 - - [22/Apr/2026 13:14:39] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:14:39,189 - 127.0.0.1 - - [22/Apr/2026 13:14:39] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 13:14:42,910 - LLM Call Error: HTTPConnectionPool(host='localhost', port=8080): Max retries exceeded with url: /completion (Caused by NewConnectionError("HTTPConnection(host='localhost', port=8080): Failed to establish a new connection: [WinError 10061] No connection could be made because the target machine actively refused it"))
+2026-04-22 13:14:43,210 - 127.0.0.1 - - [22/Apr/2026 13:14:43] "POST /api/discovery/respond HTTP/1.1" 200 -
+2026-04-22 13:14:44,177 - 127.0.0.1 - - [22/Apr/2026 13:14:44] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:14:48,863 - 127.0.0.1 - - [22/Apr/2026 13:14:48] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:14:54,173 - 127.0.0.1 - - [22/Apr/2026 13:14:54] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:14:58,860 - 127.0.0.1 - - [22/Apr/2026 13:14:58] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:14:59,180 - 127.0.0.1 - - [22/Apr/2026 13:14:59] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 13:15:04,172 - 127.0.0.1 - - [22/Apr/2026 13:15:04] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:15:08,745 - LLM Call Error: HTTPConnectionPool(host='localhost', port=8080): Max retries exceeded with url: /completion (Caused by NewConnectionError("HTTPConnection(host='localhost', port=8080): Failed to establish a new connection: [WinError 10061] No connection could be made because the target machine actively refused it"))
+2026-04-22 13:15:08,881 - 127.0.0.1 - - [22/Apr/2026 13:15:08] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:15:09,067 - 127.0.0.1 - - [22/Apr/2026 13:15:09] "POST /api/discovery/respond HTTP/1.1" 200 -
+2026-04-22 13:15:14,168 - 127.0.0.1 - - [22/Apr/2026 13:15:14] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:15:17,515 - 127.0.0.1 - - [22/Apr/2026 13:15:17] "POST /api/discovery/respond HTTP/1.1" 200 -
+2026-04-22 13:15:19,173 - 127.0.0.1 - - [22/Apr/2026 13:15:19] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:15:19,204 - 127.0.0.1 - - [22/Apr/2026 13:15:19] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 13:15:23,856 - 127.0.0.1 - - [22/Apr/2026 13:15:23] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:15:29,387 - 127.0.0.1 - - [22/Apr/2026 13:15:29] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:15:34,093 - 127.0.0.1 - - [22/Apr/2026 13:15:34] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:15:39,400 - 127.0.0.1 - - [22/Apr/2026 13:15:39] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:15:39,410 - 127.0.0.1 - - [22/Apr/2026 13:15:39] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 13:15:44,084 - 127.0.0.1 - - [22/Apr/2026 13:15:44] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:15:49,403 - 127.0.0.1 - - [22/Apr/2026 13:15:49] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:15:54,086 - 127.0.0.1 - - [22/Apr/2026 13:15:54] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:15:59,386 - 127.0.0.1 - - [22/Apr/2026 13:15:59] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:15:59,393 - 127.0.0.1 - - [22/Apr/2026 13:15:59] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 13:16:04,093 - 127.0.0.1 - - [22/Apr/2026 13:16:04] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:16:09,416 - 127.0.0.1 - - [22/Apr/2026 13:16:09] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:16:14,087 - 127.0.0.1 - - [22/Apr/2026 13:16:14] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:16:19,414 - 127.0.0.1 - - [22/Apr/2026 13:16:19] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:16:19,456 - 127.0.0.1 - - [22/Apr/2026 13:16:19] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 13:16:24,083 - 127.0.0.1 - - [22/Apr/2026 13:16:24] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:29:06,256 - LLM Call Error: HTTPConnectionPool(host='localhost', port=8080): Max retries exceeded with url: /completion (Caused by NewConnectionError('<urllib3.connection.HTTPConnection object at 0x00000248440BCC20>: Failed to establish a new connection: [WinError 10061] No connection could be made because the target machine actively refused it'))
+2026-04-22 13:30:31,192 - [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on http://127.0.0.1:5000
+2026-04-22 13:30:31,192 - [33mPress CTRL+C to quit[0m
+2026-04-22 13:30:31,200 -  * Restarting with stat
+2026-04-22 13:30:40,917 -  * Debugger is active!
+2026-04-22 13:30:40,927 -  * Debugger PIN: 524-017-130
+2026-04-22 13:30:46,640 - 127.0.0.1 - - [22/Apr/2026 13:30:46] "GET / HTTP/1.1" 200 -
+2026-04-22 13:30:47,114 - 127.0.0.1 - - [22/Apr/2026 13:30:47] "[36mGET /static/js/main.js HTTP/1.1[0m" 304 -
+2026-04-22 13:30:47,117 - 127.0.0.1 - - [22/Apr/2026 13:30:47] "[36mGET /static/css/style.css HTTP/1.1[0m" 304 -
+2026-04-22 13:30:47,547 - 127.0.0.1 - - [22/Apr/2026 13:30:47] "GET /api/students HTTP/1.1" 200 -
+2026-04-22 13:30:47,555 - 127.0.0.1 - - [22/Apr/2026 13:30:47] "GET /api/llm_status HTTP/1.1" 200 -
+2026-04-22 13:30:51,795 - 127.0.0.1 - - [22/Apr/2026 13:30:51] "DELETE /api/students/13 HTTP/1.1" 200 -
+2026-04-22 13:30:52,168 - 127.0.0.1 - - [22/Apr/2026 13:30:52] "GET /api/students HTTP/1.1" 200 -
+2026-04-22 13:30:53,177 - 127.0.0.1 - - [22/Apr/2026 13:30:53] "POST /api/login HTTP/1.1" 200 -
+2026-04-22 13:30:53,667 - 127.0.0.1 - - [22/Apr/2026 13:30:53] "GET /api/processed_books HTTP/1.1" 200 -
+2026-04-22 13:30:58,189 - 127.0.0.1 - - [22/Apr/2026 13:30:58] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:31:03,190 - 127.0.0.1 - - [22/Apr/2026 13:31:03] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:31:08,522 - 127.0.0.1 - - [22/Apr/2026 13:31:08] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:31:13,575 - 127.0.0.1 - - [22/Apr/2026 13:31:13] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:31:13,631 - 127.0.0.1 - - [22/Apr/2026 13:31:13] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 13:31:18,531 - 127.0.0.1 - - [22/Apr/2026 13:31:18] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:31:23,530 - 127.0.0.1 - - [22/Apr/2026 13:31:23] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:31:28,518 - 127.0.0.1 - - [22/Apr/2026 13:31:28] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:31:33,659 - 127.0.0.1 - - [22/Apr/2026 13:31:33] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:31:33,751 - 127.0.0.1 - - [22/Apr/2026 13:31:33] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 13:31:34,147 - 127.0.0.1 - - [22/Apr/2026 13:31:34] "POST /api/upload_pdf HTTP/1.1" 200 -
+2026-04-22 13:31:34,843 - 127.0.0.1 - - [22/Apr/2026 13:31:34] "GET /api/processed_books HTTP/1.1" 200 -
+2026-04-22 13:31:38,186 - 127.0.0.1 - - [22/Apr/2026 13:31:38] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:31:42,343 - 127.0.0.1 - - [22/Apr/2026 13:31:42] "POST /api/discovery/start HTTP/1.1" 200 -
+2026-04-22 13:31:43,217 - 127.0.0.1 - - [22/Apr/2026 13:31:43] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:31:48,504 - 127.0.0.1 - - [22/Apr/2026 13:31:48] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:31:53,201 - 127.0.0.1 - - [22/Apr/2026 13:31:53] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:31:53,582 - 127.0.0.1 - - [22/Apr/2026 13:31:53] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 13:31:58,536 - 127.0.0.1 - - [22/Apr/2026 13:31:58] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:32:03,196 - 127.0.0.1 - - [22/Apr/2026 13:32:03] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:32:08,539 - 127.0.0.1 - - [22/Apr/2026 13:32:08] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:32:14,603 - 127.0.0.1 - - [22/Apr/2026 13:32:14] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:32:14,645 - 127.0.0.1 - - [22/Apr/2026 13:32:14] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 13:32:18,523 - 127.0.0.1 - - [22/Apr/2026 13:32:18] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:32:18,784 - LLM Call Error: HTTPConnectionPool(host='localhost', port=8080): Max retries exceeded with url: /completion (Caused by NewConnectionError("HTTPConnection(host='localhost', port=8080): Failed to establish a new connection: [WinError 10061] No connection could be made because the target machine actively refused it"))
+2026-04-22 13:32:19,015 - 127.0.0.1 - - [22/Apr/2026 13:32:19] "POST /api/discovery/respond HTTP/1.1" 200 -
+2026-04-22 13:32:23,518 - 127.0.0.1 - - [22/Apr/2026 13:32:23] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:32:28,195 - 127.0.0.1 - - [22/Apr/2026 13:32:28] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:32:33,510 - 127.0.0.1 - - [22/Apr/2026 13:32:33] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:32:33,532 - 127.0.0.1 - - [22/Apr/2026 13:32:33] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 13:32:38,194 - 127.0.0.1 - - [22/Apr/2026 13:32:38] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:32:43,191 - 127.0.0.1 - - [22/Apr/2026 13:32:43] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:32:46,192 - LLM Call Error: HTTPConnectionPool(host='localhost', port=8080): Max retries exceeded with url: /completion (Caused by NewConnectionError("HTTPConnection(host='localhost', port=8080): Failed to establish a new connection: [WinError 10061] No connection could be made because the target machine actively refused it"))
+2026-04-22 13:32:46,323 - 127.0.0.1 - - [22/Apr/2026 13:32:46] "POST /api/discovery/respond HTTP/1.1" 200 -
+2026-04-22 13:32:48,510 - 127.0.0.1 - - [22/Apr/2026 13:32:48] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:32:53,200 - 127.0.0.1 - - [22/Apr/2026 13:32:53] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:32:53,534 - 127.0.0.1 - - [22/Apr/2026 13:32:53] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 13:32:58,502 - 127.0.0.1 - - [22/Apr/2026 13:32:58] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:33:03,197 - 127.0.0.1 - - [22/Apr/2026 13:33:03] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:33:08,515 - 127.0.0.1 - - [22/Apr/2026 13:33:08] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:33:13,535 - LLM Call Error: HTTPConnectionPool(host='localhost', port=8080): Max retries exceeded with url: /completion (Caused by NewConnectionError("HTTPConnection(host='localhost', port=8080): Failed to establish a new connection: [WinError 10061] No connection could be made because the target machine actively refused it"))
+2026-04-22 13:33:13,542 - 127.0.0.1 - - [22/Apr/2026 13:33:13] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:33:13,622 - 127.0.0.1 - - [22/Apr/2026 13:33:13] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 13:33:13,688 - 127.0.0.1 - - [22/Apr/2026 13:33:13] "POST /api/discovery/respond HTTP/1.1" 200 -
+2026-04-22 13:33:18,510 - 127.0.0.1 - - [22/Apr/2026 13:33:18] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:33:24,091 - 127.0.0.1 - - [22/Apr/2026 13:33:24] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:33:29,397 - 127.0.0.1 - - [22/Apr/2026 13:33:29] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:33:34,095 - 127.0.0.1 - - [22/Apr/2026 13:33:34] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:33:34,412 - 127.0.0.1 - - [22/Apr/2026 13:33:34] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 13:33:39,391 - 127.0.0.1 - - [22/Apr/2026 13:33:39] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:33:44,095 - 127.0.0.1 - - [22/Apr/2026 13:33:44] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:33:49,411 - 127.0.0.1 - - [22/Apr/2026 13:33:49] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:33:54,099 - 127.0.0.1 - - [22/Apr/2026 13:33:54] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:33:54,426 - 127.0.0.1 - - [22/Apr/2026 13:33:54] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 13:33:59,099 - 127.0.0.1 - - [22/Apr/2026 13:33:59] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:34:04,399 - 127.0.0.1 - - [22/Apr/2026 13:34:04] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:34:09,090 - 127.0.0.1 - - [22/Apr/2026 13:34:09] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:34:13,542 - 127.0.0.1 - - [22/Apr/2026 13:34:13] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:34:13,584 - 127.0.0.1 - - [22/Apr/2026 13:34:13] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 13:34:18,220 - 127.0.0.1 - - [22/Apr/2026 13:34:18] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:34:19,205 -  * Detected change in 'c:\\Users\\abish\\OneDrive\\Desktop\\Offline_Ai\\ss_agent\\ss_agent.py', reloading
+2026-04-22 13:34:23,472 -  * Restarting with stat
+2026-04-22 13:34:40,618 -  * Debugger is active!
+2026-04-22 13:34:40,634 -  * Debugger PIN: 524-017-130
+2026-04-22 13:34:40,901 - 127.0.0.1 - - [22/Apr/2026 13:34:40] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:34:40,910 - 127.0.0.1 - - [22/Apr/2026 13:34:40] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 13:34:41,214 - 127.0.0.1 - - [22/Apr/2026 13:34:41] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:34:41,531 - 127.0.0.1 - - [22/Apr/2026 13:34:41] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:34:41,791 - 127.0.0.1 - - [22/Apr/2026 13:34:41] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:34:44,080 - 127.0.0.1 - - [22/Apr/2026 13:34:44] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:34:49,398 - 127.0.0.1 - - [22/Apr/2026 13:34:49] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:34:54,094 - 127.0.0.1 - - [22/Apr/2026 13:34:54] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:34:54,409 - 127.0.0.1 - - [22/Apr/2026 13:34:54] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 13:34:59,409 - 127.0.0.1 - - [22/Apr/2026 13:34:59] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:35:04,085 - 127.0.0.1 - - [22/Apr/2026 13:35:04] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:35:06,501 -  * Detected change in 'c:\\Users\\abish\\OneDrive\\Desktop\\Offline_Ai\\ss_agent\\ss_agent.py', reloading
+2026-04-22 13:35:07,305 -  * Restarting with stat
+2026-04-22 13:35:17,665 -  * Debugger is active!
+2026-04-22 13:35:17,668 -  * Debugger PIN: 524-017-130
+2026-04-22 13:35:18,005 - 127.0.0.1 - - [22/Apr/2026 13:35:18] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:35:18,018 - 127.0.0.1 - - [22/Apr/2026 13:35:18] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 13:35:18,314 - 127.0.0.1 - - [22/Apr/2026 13:35:18] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:35:19,396 - 127.0.0.1 - - [22/Apr/2026 13:35:19] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:35:29,496 -  * Detected change in 'c:\\Users\\abish\\OneDrive\\Desktop\\Offline_Ai\\engine\\question_engine.py', reloading
+2026-04-22 13:35:30,260 -  * Restarting with stat
+2026-04-22 13:35:39,520 -  * Debugger is active!
+2026-04-22 13:35:39,522 -  * Debugger PIN: 524-017-130
+2026-04-22 13:36:20,411 - 127.0.0.1 - - [22/Apr/2026 13:36:20] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:36:20,415 - 127.0.0.1 - - [22/Apr/2026 13:36:20] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 13:37:21,435 - 127.0.0.1 - - [22/Apr/2026 13:37:21] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:37:21,441 - 127.0.0.1 - - [22/Apr/2026 13:37:21] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 13:37:40,312 - 127.0.0.1 - - [22/Apr/2026 13:37:40] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:37:40,902 - 127.0.0.1 - - [22/Apr/2026 13:37:40] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 13:37:42,790 - 127.0.0.1 - - [22/Apr/2026 13:37:42] "GET / HTTP/1.1" 200 -
+2026-04-22 13:37:43,555 - 127.0.0.1 - - [22/Apr/2026 13:37:43] "[36mGET /static/css/style.css HTTP/1.1[0m" 304 -
+2026-04-22 13:37:43,560 - 127.0.0.1 - - [22/Apr/2026 13:37:43] "[36mGET /static/js/main.js HTTP/1.1[0m" 304 -
+2026-04-22 13:37:43,926 - 127.0.0.1 - - [22/Apr/2026 13:37:43] "GET /api/students HTTP/1.1" 200 -
+2026-04-22 13:37:43,928 - 127.0.0.1 - - [22/Apr/2026 13:37:43] "GET /api/llm_status HTTP/1.1" 200 -
+2026-04-22 13:37:45,548 - 127.0.0.1 - - [22/Apr/2026 13:37:45] "POST /api/login HTTP/1.1" 200 -
+2026-04-22 13:37:46,419 - 127.0.0.1 - - [22/Apr/2026 13:37:46] "GET /api/processed_books HTTP/1.1" 200 -
+2026-04-22 13:37:50,974 - 127.0.0.1 - - [22/Apr/2026 13:37:50] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:37:56,504 - 127.0.0.1 - - [22/Apr/2026 13:37:56] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:38:01,705 - 127.0.0.1 - - [22/Apr/2026 13:38:01] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:38:27,966 - 127.0.0.1 - - [22/Apr/2026 13:38:27] "POST /api/upload_pdf HTTP/1.1" 200 -
+2026-04-22 13:38:30,575 - 127.0.0.1 - - [22/Apr/2026 13:38:30] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:38:30,599 - 127.0.0.1 - - [22/Apr/2026 13:38:30] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 13:38:33,752 - 127.0.0.1 - - [22/Apr/2026 13:38:33] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:38:34,528 - 127.0.0.1 - - [22/Apr/2026 13:38:34] "GET /api/processed_books HTTP/1.1" 200 -
+2026-04-22 13:38:38,416 - 127.0.0.1 - - [22/Apr/2026 13:38:38] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:38:41,919 - 127.0.0.1 - - [22/Apr/2026 13:38:41] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:38:46,449 - 127.0.0.1 - - [22/Apr/2026 13:38:46] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:38:46,474 - 127.0.0.1 - - [22/Apr/2026 13:38:46] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 13:38:51,106 - 127.0.0.1 - - [22/Apr/2026 13:38:51] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:39:06,443 - 127.0.0.1 - - [22/Apr/2026 13:39:06] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 13:39:11,698 - 127.0.0.1 - - [22/Apr/2026 13:39:11] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:39:15,874 - 127.0.0.1 - - [22/Apr/2026 13:39:15] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:39:29,424 - 127.0.0.1 - - [22/Apr/2026 13:39:29] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:39:29,424 - 127.0.0.1 - - [22/Apr/2026 13:39:29] "POST /api/discovery/start HTTP/1.1" 200 -
+2026-04-22 13:39:34,320 - 127.0.0.1 - - [22/Apr/2026 13:39:32] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 13:39:36,207 - 127.0.0.1 - - [22/Apr/2026 13:39:36] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:39:44,006 - 127.0.0.1 - - [22/Apr/2026 13:39:44] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:39:45,806 - 127.0.0.1 - - [22/Apr/2026 13:39:45] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:39:46,201 - 127.0.0.1 - - [22/Apr/2026 13:39:46] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 13:39:46,433 - 127.0.0.1 - - [22/Apr/2026 13:39:46] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:39:46,932 - 127.0.0.1 - - [22/Apr/2026 13:39:46] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:39:50,570 - 127.0.0.1 - - [22/Apr/2026 13:39:50] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:39:55,898 - 127.0.0.1 - - [22/Apr/2026 13:39:55] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:40:00,569 - 127.0.0.1 - - [22/Apr/2026 13:40:00] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:40:05,894 - 127.0.0.1 - - [22/Apr/2026 13:40:05] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:40:05,936 - 127.0.0.1 - - [22/Apr/2026 13:40:05] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 13:40:10,571 - 127.0.0.1 - - [22/Apr/2026 13:40:10] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:40:15,934 - 127.0.0.1 - - [22/Apr/2026 13:40:15] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:40:20,571 - 127.0.0.1 - - [22/Apr/2026 13:40:20] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:40:25,891 - 127.0.0.1 - - [22/Apr/2026 13:40:25] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:40:25,910 - 127.0.0.1 - - [22/Apr/2026 13:40:25] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 13:40:30,571 - 127.0.0.1 - - [22/Apr/2026 13:40:30] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:40:35,584 - 127.0.0.1 - - [22/Apr/2026 13:40:35] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:40:37,361 - LLM Call Error: HTTPConnectionPool(host='localhost', port=8080): Max retries exceeded with url: /completion (Caused by NewConnectionError("HTTPConnection(host='localhost', port=8080): Failed to establish a new connection: [WinError 10061] No connection could be made because the target machine actively refused it"))
+2026-04-22 13:40:37,432 - 127.0.0.1 - - [22/Apr/2026 13:40:37] "POST /api/discovery/respond HTTP/1.1" 200 -
+2026-04-22 13:40:40,890 - 127.0.0.1 - - [22/Apr/2026 13:40:40] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:40:45,582 - 127.0.0.1 - - [22/Apr/2026 13:40:45] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:40:45,912 - 127.0.0.1 - - [22/Apr/2026 13:40:45] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 13:40:50,923 - 127.0.0.1 - - [22/Apr/2026 13:40:50] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:40:55,573 - 127.0.0.1 - - [22/Apr/2026 13:40:55] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:41:00,570 - 127.0.0.1 - - [22/Apr/2026 13:41:00] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:41:00,720 - LLM Call Error: HTTPConnectionPool(host='localhost', port=8080): Max retries exceeded with url: /completion (Caused by NewConnectionError("HTTPConnection(host='localhost', port=8080): Failed to establish a new connection: [WinError 10061] No connection could be made because the target machine actively refused it"))
+2026-04-22 13:41:01,004 - 127.0.0.1 - - [22/Apr/2026 13:41:01] "POST /api/discovery/respond HTTP/1.1" 200 -
+2026-04-22 13:41:05,881 - 127.0.0.1 - - [22/Apr/2026 13:41:05] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:41:05,900 - 127.0.0.1 - - [22/Apr/2026 13:41:05] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 13:41:10,890 - 127.0.0.1 - - [22/Apr/2026 13:41:10] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:41:11,646 - 127.0.0.1 - - [22/Apr/2026 13:41:11] "POST /api/discovery/respond HTTP/1.1" 200 -
+2026-04-22 13:41:15,570 - 127.0.0.1 - - [22/Apr/2026 13:41:15] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:41:20,915 - 127.0.0.1 - - [22/Apr/2026 13:41:20] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:41:25,575 - 127.0.0.1 - - [22/Apr/2026 13:41:25] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:41:25,892 - 127.0.0.1 - - [22/Apr/2026 13:41:25] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 13:41:30,889 - 127.0.0.1 - - [22/Apr/2026 13:41:30] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:41:35,571 - 127.0.0.1 - - [22/Apr/2026 13:41:35] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:41:41,393 - 127.0.0.1 - - [22/Apr/2026 13:41:41] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:41:46,110 - 127.0.0.1 - - [22/Apr/2026 13:41:46] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:41:46,422 - 127.0.0.1 - - [22/Apr/2026 13:41:46] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 13:41:51,395 - 127.0.0.1 - - [22/Apr/2026 13:41:51] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:41:56,085 - 127.0.0.1 - - [22/Apr/2026 13:41:56] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:42:01,406 - 127.0.0.1 - - [22/Apr/2026 13:42:01] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:42:06,117 - 127.0.0.1 - - [22/Apr/2026 13:42:06] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:42:06,432 - 127.0.0.1 - - [22/Apr/2026 13:42:06] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 13:42:11,406 - 127.0.0.1 - - [22/Apr/2026 13:42:11] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:42:16,093 - 127.0.0.1 - - [22/Apr/2026 13:42:16] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:42:20,245 -  * Detected change in 'c:\\Users\\abish\\OneDrive\\Desktop\\Offline_Ai\\engine\\question_engine.py', reloading
+2026-04-22 13:42:23,197 -  * Restarting with stat
+2026-04-22 13:42:37,118 -  * Debugger is active!
+2026-04-22 13:42:37,132 -  * Debugger PIN: 524-017-130
+2026-04-22 13:42:37,385 - 127.0.0.1 - - [22/Apr/2026 13:42:37] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:42:37,396 - 127.0.0.1 - - [22/Apr/2026 13:42:37] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 13:42:37,709 - 127.0.0.1 - - [22/Apr/2026 13:42:37] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:42:38,026 - 127.0.0.1 - - [22/Apr/2026 13:42:38] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:42:38,280 - 127.0.0.1 - - [22/Apr/2026 13:42:38] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:43:22,097 - 127.0.0.1 - - [22/Apr/2026 13:43:22] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:43:22,428 - 127.0.0.1 - - [22/Apr/2026 13:43:22] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 13:44:22,101 - 127.0.0.1 - - [22/Apr/2026 13:44:22] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:44:22,432 - 127.0.0.1 - - [22/Apr/2026 13:44:22] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 13:44:51,884 - 127.0.0.1 - - [22/Apr/2026 13:44:51] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:44:52,220 - 127.0.0.1 - - [22/Apr/2026 13:44:52] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 13:44:53,761 - 127.0.0.1 - - [22/Apr/2026 13:44:53] "GET / HTTP/1.1" 200 -
+2026-04-22 13:44:54,555 - 127.0.0.1 - - [22/Apr/2026 13:44:54] "[36mGET /static/css/style.css HTTP/1.1[0m" 304 -
+2026-04-22 13:44:54,589 - 127.0.0.1 - - [22/Apr/2026 13:44:54] "[36mGET /static/js/main.js HTTP/1.1[0m" 304 -
+2026-04-22 13:44:54,916 - 127.0.0.1 - - [22/Apr/2026 13:44:54] "GET /api/llm_status HTTP/1.1" 200 -
+2026-04-22 13:44:54,921 - 127.0.0.1 - - [22/Apr/2026 13:44:54] "GET /api/students HTTP/1.1" 200 -
+2026-04-22 13:45:06,760 - 127.0.0.1 - - [22/Apr/2026 13:45:06] "POST /api/login HTTP/1.1" 200 -
+2026-04-22 13:45:07,710 - 127.0.0.1 - - [22/Apr/2026 13:45:07] "GET /api/processed_books HTTP/1.1" 200 -
+2026-04-22 13:45:11,776 - 127.0.0.1 - - [22/Apr/2026 13:45:11] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:45:16,782 - 127.0.0.1 - - [22/Apr/2026 13:45:16] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:45:22,132 - 127.0.0.1 - - [22/Apr/2026 13:45:22] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:45:27,240 - 127.0.0.1 - - [22/Apr/2026 13:45:27] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 13:45:27,288 - 127.0.0.1 - - [22/Apr/2026 13:45:27] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:45:32,083 - 127.0.0.1 - - [22/Apr/2026 13:45:32] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:45:37,095 - 127.0.0.1 - - [22/Apr/2026 13:45:37] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:45:42,105 - 127.0.0.1 - - [22/Apr/2026 13:45:42] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:45:44,257 - 127.0.0.1 - - [22/Apr/2026 13:45:44] "POST /api/upload_pdf HTTP/1.1" 200 -
+2026-04-22 13:45:44,773 - 127.0.0.1 - - [22/Apr/2026 13:45:44] "GET /api/processed_books HTTP/1.1" 200 -
+2026-04-22 13:45:46,775 - 127.0.0.1 - - [22/Apr/2026 13:45:46] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:45:47,093 - 127.0.0.1 - - [22/Apr/2026 13:45:47] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 13:45:52,121 - 127.0.0.1 - - [22/Apr/2026 13:45:52] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:45:53,634 - 127.0.0.1 - - [22/Apr/2026 13:45:53] "POST /api/discovery/start HTTP/1.1" 200 -
+2026-04-22 13:45:57,091 - 127.0.0.1 - - [22/Apr/2026 13:45:57] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:46:01,776 - 127.0.0.1 - - [22/Apr/2026 13:46:01] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:46:07,113 - 127.0.0.1 - - [22/Apr/2026 13:46:07] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:46:07,134 - 127.0.0.1 - - [22/Apr/2026 13:46:07] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 13:46:11,777 - 127.0.0.1 - - [22/Apr/2026 13:46:11] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:46:17,090 - 127.0.0.1 - - [22/Apr/2026 13:46:17] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:46:21,788 - 127.0.0.1 - - [22/Apr/2026 13:46:21] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:46:27,093 - 127.0.0.1 - - [22/Apr/2026 13:46:27] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:46:27,123 - 127.0.0.1 - - [22/Apr/2026 13:46:27] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 13:46:27,698 - 127.0.0.1 - - [22/Apr/2026 13:46:27] "POST /api/discovery/respond HTTP/1.1" 200 -
+2026-04-22 13:46:31,776 - 127.0.0.1 - - [22/Apr/2026 13:46:31] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:46:37,091 - 127.0.0.1 - - [22/Apr/2026 13:46:37] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:46:42,100 - 127.0.0.1 - - [22/Apr/2026 13:46:42] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:46:47,096 - 127.0.0.1 - - [22/Apr/2026 13:46:47] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:46:47,132 - 127.0.0.1 - - [22/Apr/2026 13:46:47] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 13:46:51,809 - 127.0.0.1 - - [22/Apr/2026 13:46:51] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:46:54,486 - 127.0.0.1 - - [22/Apr/2026 13:46:54] "POST /api/discovery/respond HTTP/1.1" 200 -
+2026-04-22 13:46:56,776 - 127.0.0.1 - - [22/Apr/2026 13:46:56] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:47:02,113 - 127.0.0.1 - - [22/Apr/2026 13:47:02] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:47:06,784 - 127.0.0.1 - - [22/Apr/2026 13:47:06] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:47:07,099 - 127.0.0.1 - - [22/Apr/2026 13:47:07] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 13:47:08,332 - 127.0.0.1 - - [22/Apr/2026 13:47:08] "POST /api/discovery/respond HTTP/1.1" 200 -
+2026-04-22 13:47:11,778 - 127.0.0.1 - - [22/Apr/2026 13:47:11] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:47:15,820 - 127.0.0.1 - - [22/Apr/2026 13:47:15] "POST /api/discovery/respond HTTP/1.1" 200 -
+2026-04-22 13:47:16,812 - 127.0.0.1 - - [22/Apr/2026 13:47:16] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:47:20,187 - 127.0.0.1 - - [22/Apr/2026 13:47:20] "POST /api/discovery/respond HTTP/1.1" 200 -
+2026-04-22 13:47:21,786 - 127.0.0.1 - - [22/Apr/2026 13:47:21] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:47:24,271 - 127.0.0.1 - - [22/Apr/2026 13:47:24] "POST /api/discovery/respond HTTP/1.1" 200 -
+2026-04-22 13:47:26,783 - 127.0.0.1 - - [22/Apr/2026 13:47:26] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:47:27,115 - 127.0.0.1 - - [22/Apr/2026 13:47:27] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 13:47:28,500 - 127.0.0.1 - - [22/Apr/2026 13:47:28] "POST /api/discovery/respond HTTP/1.1" 200 -
+2026-04-22 13:47:31,783 - 127.0.0.1 - - [22/Apr/2026 13:47:31] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:47:37,400 - 127.0.0.1 - - [22/Apr/2026 13:47:37] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:47:42,096 - 127.0.0.1 - - [22/Apr/2026 13:47:42] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:47:47,430 - 127.0.0.1 - - [22/Apr/2026 13:47:47] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:47:47,453 - 127.0.0.1 - - [22/Apr/2026 13:47:47] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 13:47:52,086 - 127.0.0.1 - - [22/Apr/2026 13:47:52] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:47:57,404 - 127.0.0.1 - - [22/Apr/2026 13:47:57] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:48:02,086 - 127.0.0.1 - - [22/Apr/2026 13:48:02] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:48:07,392 - 127.0.0.1 - - [22/Apr/2026 13:48:07] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:48:07,405 - 127.0.0.1 - - [22/Apr/2026 13:48:07] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 13:48:12,094 - 127.0.0.1 - - [22/Apr/2026 13:48:12] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:48:17,405 - 127.0.0.1 - - [22/Apr/2026 13:48:17] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:48:22,100 - 127.0.0.1 - - [22/Apr/2026 13:48:22] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:48:27,401 - 127.0.0.1 - - [22/Apr/2026 13:48:27] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:48:27,405 - 127.0.0.1 - - [22/Apr/2026 13:48:27] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 13:48:32,086 - 127.0.0.1 - - [22/Apr/2026 13:48:32] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:49:22,447 - 127.0.0.1 - - [22/Apr/2026 13:49:22] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:49:22,462 - 127.0.0.1 - - [22/Apr/2026 13:49:22] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 13:50:22,092 - 127.0.0.1 - - [22/Apr/2026 13:50:22] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:50:22,400 - 127.0.0.1 - - [22/Apr/2026 13:50:22] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 13:51:22,405 - 127.0.0.1 - - [22/Apr/2026 13:51:22] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:51:22,412 - 127.0.0.1 - - [22/Apr/2026 13:51:22] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 13:52:04,141 -  * Detected change in 'c:\\Users\\abish\\OneDrive\\Desktop\\Offline_Ai\\ss_agent\\session_manager.py', reloading
+2026-04-22 13:52:06,637 -  * Restarting with stat
+2026-04-22 13:52:18,503 -  * Debugger is active!
+2026-04-22 13:52:18,519 -  * Debugger PIN: 524-017-130
+2026-04-22 13:52:22,414 - 127.0.0.1 - - [22/Apr/2026 13:52:22] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:52:22,422 - 127.0.0.1 - - [22/Apr/2026 13:52:22] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 13:52:27,768 -  * Detected change in 'c:\\Users\\abish\\OneDrive\\Desktop\\Offline_Ai\\ss_agent\\ss_agent.py', reloading
+2026-04-22 13:52:28,884 -  * Restarting with stat
+2026-04-22 13:52:38,940 -  * Debugger is active!
+2026-04-22 13:52:38,941 -  * Debugger PIN: 524-017-130
+2026-04-22 13:52:46,927 -  * Detected change in 'c:\\Users\\abish\\OneDrive\\Desktop\\Offline_Ai\\ss_agent\\llm_client.py', reloading
+2026-04-22 13:52:47,772 -  * Restarting with stat
+2026-04-22 13:52:56,278 -  * Debugger is active!
+2026-04-22 13:52:56,285 -  * Debugger PIN: 524-017-130
+2026-04-22 13:53:22,466 - 127.0.0.1 - - [22/Apr/2026 13:53:22] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:53:22,466 - 127.0.0.1 - - [22/Apr/2026 13:53:22] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 13:53:51,844 -  * Detected change in 'c:\\Users\\abish\\OneDrive\\Desktop\\Offline_Ai\\app.py', reloading
+2026-04-22 13:53:52,722 -  * Restarting with stat
+2026-04-22 13:54:01,376 -  * Debugger is active!
+2026-04-22 13:54:01,376 -  * Debugger PIN: 524-017-130
+2026-04-22 13:54:22,448 - 127.0.0.1 - - [22/Apr/2026 13:54:22] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:54:22,451 - 127.0.0.1 - - [22/Apr/2026 13:54:22] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 13:55:22,143 - 127.0.0.1 - - [22/Apr/2026 13:55:22] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 13:55:22,485 - 127.0.0.1 - - [22/Apr/2026 13:55:22] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:55:26,666 -  * Detected change in 'c:\\Users\\abish\\OneDrive\\Desktop\\Offline_Ai\\ss_agent\\concept_dictionary.py', reloading
+2026-04-22 13:55:28,618 -  * Restarting with stat
+2026-04-22 13:55:40,934 -  * Debugger is active!
+2026-04-22 13:55:40,942 -  * Debugger PIN: 524-017-130
+2026-04-22 13:56:22,429 - 127.0.0.1 - - [22/Apr/2026 13:56:22] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 13:56:22,438 - 127.0.0.1 - - [22/Apr/2026 13:56:22] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 13:56:31,985 -  * Detected change in 'c:\\Users\\abish\\OneDrive\\Desktop\\Offline_Ai\\ss_agent\\ss_agent.py', reloading
+2026-04-22 13:56:33,002 -  * Restarting with stat
+2026-04-22 13:57:51,020 - LLM Call Error: HTTPConnectionPool(host='localhost', port=8080): Max retries exceeded with url: /completion (Caused by NewConnectionError('<urllib3.connection.HTTPConnection object at 0x000002A347735010>: Failed to establish a new connection: [WinError 10061] No connection could be made because the target machine actively refused it'))
+2026-04-22 13:57:55,085 - LLM Call Error: HTTPConnectionPool(host='localhost', port=8080): Max retries exceeded with url: /completion (Caused by NewConnectionError('<urllib3.connection.HTTPConnection object at 0x000002A3476DF110>: Failed to establish a new connection: [WinError 10061] No connection could be made because the target machine actively refused it'))
+2026-04-22 14:03:42,198 - [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on http://127.0.0.1:5000
+2026-04-22 14:03:42,198 - [33mPress CTRL+C to quit[0m
+2026-04-22 14:03:42,198 -  * Restarting with stat
+2026-04-22 14:03:50,143 -  * Debugger is active!
+2026-04-22 14:03:50,147 -  * Debugger PIN: 524-017-130
+2026-04-22 14:03:55,720 - 127.0.0.1 - - [22/Apr/2026 14:03:55] "GET / HTTP/1.1" 200 -
+2026-04-22 14:03:55,907 - 127.0.0.1 - - [22/Apr/2026 14:03:55] "[36mGET /static/css/style.css HTTP/1.1[0m" 304 -
+2026-04-22 14:03:55,964 - 127.0.0.1 - - [22/Apr/2026 14:03:55] "[36mGET /static/js/main.js HTTP/1.1[0m" 304 -
+2026-04-22 14:03:56,319 - 127.0.0.1 - - [22/Apr/2026 14:03:56] "GET /api/students HTTP/1.1" 200 -
+2026-04-22 14:03:56,319 - 127.0.0.1 - - [22/Apr/2026 14:03:56] "GET /api/llm_status HTTP/1.1" 200 -
+2026-04-22 14:04:26,924 - 127.0.0.1 - - [22/Apr/2026 14:04:26] "POST /api/login HTTP/1.1" 200 -
+2026-04-22 14:04:27,806 - 127.0.0.1 - - [22/Apr/2026 14:04:27] "GET /api/processed_books HTTP/1.1" 200 -
+2026-04-22 14:04:32,038 - 127.0.0.1 - - [22/Apr/2026 14:04:32] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 14:04:37,560 - 127.0.0.1 - - [22/Apr/2026 14:04:37] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 14:04:42,945 - 127.0.0.1 - - [22/Apr/2026 14:04:42] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 14:04:47,428 - 127.0.0.1 - - [22/Apr/2026 14:04:47] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 14:04:47,544 - 127.0.0.1 - - [22/Apr/2026 14:04:47] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 14:04:52,354 - 127.0.0.1 - - [22/Apr/2026 14:04:52] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 14:04:57,358 - 127.0.0.1 - - [22/Apr/2026 14:04:57] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 14:05:02,357 - 127.0.0.1 - - [22/Apr/2026 14:05:02] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 14:05:07,369 - 127.0.0.1 - - [22/Apr/2026 14:05:07] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 14:05:07,393 - 127.0.0.1 - - [22/Apr/2026 14:05:07] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 14:05:12,367 - 127.0.0.1 - - [22/Apr/2026 14:05:12] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 14:05:16,441 - 127.0.0.1 - - [22/Apr/2026 14:05:16] "POST /api/upload_pdf HTTP/1.1" 200 -
+2026-04-22 14:05:17,067 - 127.0.0.1 - - [22/Apr/2026 14:05:17] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 14:05:17,289 - 127.0.0.1 - - [22/Apr/2026 14:05:17] "GET /api/processed_books HTTP/1.1" 200 -
+2026-04-22 14:05:22,312 - 127.0.0.1 - - [22/Apr/2026 14:05:22] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 14:05:30,057 - 127.0.0.1 - - [22/Apr/2026 14:05:30] "POST /api/discovery/start HTTP/1.1" 200 -
+2026-04-22 14:05:33,198 - 127.0.0.1 - - [22/Apr/2026 14:05:33] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 14:05:35,428 - 127.0.0.1 - - [22/Apr/2026 14:05:35] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 14:05:35,620 - 127.0.0.1 - - [22/Apr/2026 14:05:35] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 14:05:37,350 - 127.0.0.1 - - [22/Apr/2026 14:05:37] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 14:05:42,044 - 127.0.0.1 - - [22/Apr/2026 14:05:42] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 14:05:47,362 - 127.0.0.1 - - [22/Apr/2026 14:05:47] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 14:05:47,393 - 127.0.0.1 - - [22/Apr/2026 14:05:47] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 14:05:52,046 - 127.0.0.1 - - [22/Apr/2026 14:05:52] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 14:05:57,355 - 127.0.0.1 - - [22/Apr/2026 14:05:57] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 14:06:02,043 - 127.0.0.1 - - [22/Apr/2026 14:06:02] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 14:06:07,443 - 127.0.0.1 - - [22/Apr/2026 14:06:07] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 14:06:07,470 - 127.0.0.1 - - [22/Apr/2026 14:06:07] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 14:06:12,043 - 127.0.0.1 - - [22/Apr/2026 14:06:12] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 14:06:17,353 - 127.0.0.1 - - [22/Apr/2026 14:06:17] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 14:06:22,041 - 127.0.0.1 - - [22/Apr/2026 14:06:22] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 14:06:27,020 - LLM Call Error: HTTPConnectionPool(host='localhost', port=8080): Max retries exceeded with url: /completion (Caused by NewConnectionError("HTTPConnection(host='localhost', port=8080): Failed to establish a new connection: [WinError 10061] No connection could be made because the target machine actively refused it"))
+2026-04-22 14:06:27,051 - 127.0.0.1 - - [22/Apr/2026 14:06:27] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 14:06:27,854 - 127.0.0.1 - - [22/Apr/2026 14:06:27] "POST /api/discovery/respond HTTP/1.1" 200 -
+2026-04-22 14:06:27,933 - 127.0.0.1 - - [22/Apr/2026 14:06:27] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 14:06:32,361 - 127.0.0.1 - - [22/Apr/2026 14:06:32] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 14:06:37,041 - 127.0.0.1 - - [22/Apr/2026 14:06:37] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 14:06:42,357 - 127.0.0.1 - - [22/Apr/2026 14:06:42] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 14:06:47,043 - 127.0.0.1 - - [22/Apr/2026 14:06:47] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 14:06:47,509 - 127.0.0.1 - - [22/Apr/2026 14:06:47] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 14:06:52,356 - 127.0.0.1 - - [22/Apr/2026 14:06:52] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 14:06:57,041 - 127.0.0.1 - - [22/Apr/2026 14:06:57] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 14:07:02,353 - 127.0.0.1 - - [22/Apr/2026 14:07:02] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 14:07:07,043 - 127.0.0.1 - - [22/Apr/2026 14:07:07] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 14:07:07,367 - 127.0.0.1 - - [22/Apr/2026 14:07:07] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 14:07:09,403 - 127.0.0.1 - - [22/Apr/2026 14:07:09] "POST /api/discovery/respond HTTP/1.1" 200 -
+2026-04-22 14:07:12,043 - 127.0.0.1 - - [22/Apr/2026 14:07:12] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 14:07:17,350 - 127.0.0.1 - - [22/Apr/2026 14:07:17] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 14:07:22,040 - 127.0.0.1 - - [22/Apr/2026 14:07:22] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 14:07:27,360 - 127.0.0.1 - - [22/Apr/2026 14:07:27] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 14:07:27,405 - 127.0.0.1 - - [22/Apr/2026 14:07:27] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 14:07:32,041 - 127.0.0.1 - - [22/Apr/2026 14:07:32] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 14:07:36,209 - 127.0.0.1 - - [22/Apr/2026 14:07:36] "POST /api/discovery/respond HTTP/1.1" 200 -
+2026-04-22 14:07:37,040 - 127.0.0.1 - - [22/Apr/2026 14:07:37] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 14:07:42,365 - 127.0.0.1 - - [22/Apr/2026 14:07:42] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 14:07:47,041 - 127.0.0.1 - - [22/Apr/2026 14:07:47] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 14:07:47,357 - 127.0.0.1 - - [22/Apr/2026 14:07:47] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 14:07:52,362 - 127.0.0.1 - - [22/Apr/2026 14:07:52] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 14:07:57,358 - 127.0.0.1 - - [22/Apr/2026 14:07:57] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 14:07:59,609 - LLM Call Error: HTTPConnectionPool(host='localhost', port=8080): Max retries exceeded with url: /completion (Caused by NewConnectionError("HTTPConnection(host='localhost', port=8080): Failed to establish a new connection: [WinError 10061] No connection could be made because the target machine actively refused it"))
+2026-04-22 14:07:59,957 - 127.0.0.1 - - [22/Apr/2026 14:07:59] "POST /api/discovery/respond HTTP/1.1" 200 -
+2026-04-22 14:08:02,360 - 127.0.0.1 - - [22/Apr/2026 14:08:02] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 14:08:07,051 - 127.0.0.1 - - [22/Apr/2026 14:08:07] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 14:08:07,374 - 127.0.0.1 - - [22/Apr/2026 14:08:07] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 14:08:12,371 - 127.0.0.1 - - [22/Apr/2026 14:08:12] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 14:08:17,041 - 127.0.0.1 - - [22/Apr/2026 14:08:17] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 14:08:22,360 - 127.0.0.1 - - [22/Apr/2026 14:08:22] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 14:08:27,042 - 127.0.0.1 - - [22/Apr/2026 14:08:27] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 14:08:27,387 - 127.0.0.1 - - [22/Apr/2026 14:08:27] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 14:08:32,045 - 127.0.0.1 - - [22/Apr/2026 14:08:32] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 14:08:32,509 - LLM Call Error: HTTPConnectionPool(host='localhost', port=8080): Max retries exceeded with url: /completion (Caused by NewConnectionError("HTTPConnection(host='localhost', port=8080): Failed to establish a new connection: [WinError 10061] No connection could be made because the target machine actively refused it"))
+2026-04-22 14:08:32,907 - 127.0.0.1 - - [22/Apr/2026 14:08:32] "POST /api/discovery/respond HTTP/1.1" 200 -
+2026-04-22 14:08:37,357 - 127.0.0.1 - - [22/Apr/2026 14:08:37] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 14:08:42,040 - 127.0.0.1 - - [22/Apr/2026 14:08:42] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 14:08:47,363 - 127.0.0.1 - - [22/Apr/2026 14:08:47] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 14:08:47,386 - 127.0.0.1 - - [22/Apr/2026 14:08:47] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 14:08:52,044 - 127.0.0.1 - - [22/Apr/2026 14:08:52] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 14:08:57,360 - 127.0.0.1 - - [22/Apr/2026 14:08:57] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 14:09:02,357 - 127.0.0.1 - - [22/Apr/2026 14:09:02] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 14:09:05,096 - LLM Call Error: HTTPConnectionPool(host='localhost', port=8080): Max retries exceeded with url: /completion (Caused by NewConnectionError("HTTPConnection(host='localhost', port=8080): Failed to establish a new connection: [WinError 10061] No connection could be made because the target machine actively refused it"))
+2026-04-22 14:09:05,570 - 127.0.0.1 - - [22/Apr/2026 14:09:05] "POST /api/discovery/respond HTTP/1.1" 200 -
+2026-04-22 14:09:07,370 - 127.0.0.1 - - [22/Apr/2026 14:09:07] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 14:09:07,395 - 127.0.0.1 - - [22/Apr/2026 14:09:07] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-22 14:09:12,043 - 127.0.0.1 - - [22/Apr/2026 14:09:12] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 14:09:16,708 - LLM Call Error: HTTPConnectionPool(host='localhost', port=8080): Max retries exceeded with url: /completion (Caused by NewConnectionError("HTTPConnection(host='localhost', port=8080): Failed to establish a new connection: [WinError 10061] No connection could be made because the target machine actively refused it"))
+2026-04-22 14:09:17,076 - 127.0.0.1 - - [22/Apr/2026 14:09:17] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-22 14:09:17,091 - 127.0.0.1 - - [22/Apr/2026 14:09:17] "POST /api/discovery/respond HTTP/1.1" 200 -
+2026-04-24 10:12:39,335 - [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on http://127.0.0.1:5000
+2026-04-24 10:12:39,335 - [33mPress CTRL+C to quit[0m
+2026-04-24 10:12:39,335 -  * Restarting with stat
+2026-04-24 10:12:49,125 -  * Debugger is active!
+2026-04-24 10:12:49,135 -  * Debugger PIN: 524-017-130
+2026-04-24 10:15:17,815 - 127.0.0.1 - - [24/Apr/2026 10:15:17] "GET / HTTP/1.1" 200 -
+2026-04-24 10:15:18,557 - 127.0.0.1 - - [24/Apr/2026 10:15:18] "[36mGET /static/css/style.css HTTP/1.1[0m" 304 -
+2026-04-24 10:15:20,495 - 127.0.0.1 - - [24/Apr/2026 10:15:20] "[36mGET /static/js/main.js HTTP/1.1[0m" 304 -
+2026-04-24 10:15:21,185 - 127.0.0.1 - - [24/Apr/2026 10:15:21] "GET /api/llm_status HTTP/1.1" 200 -
+2026-04-24 10:15:21,202 - 127.0.0.1 - - [24/Apr/2026 10:15:21] "[33mGET /favicon.ico HTTP/1.1[0m" 404 -
+2026-04-24 10:15:21,209 - 127.0.0.1 - - [24/Apr/2026 10:15:21] "GET /api/students HTTP/1.1" 200 -
+2026-04-24 10:15:25,143 - 127.0.0.1 - - [24/Apr/2026 10:15:25] "DELETE /api/students/14 HTTP/1.1" 200 -
+2026-04-24 10:15:25,239 - 127.0.0.1 - - [24/Apr/2026 10:15:25] "GET /api/students HTTP/1.1" 200 -
+2026-04-24 10:15:30,212 - 127.0.0.1 - - [24/Apr/2026 10:15:30] "POST /api/login HTTP/1.1" 200 -
+2026-04-24 10:15:31,929 - 127.0.0.1 - - [24/Apr/2026 10:15:31] "GET /api/processed_books HTTP/1.1" 200 -
+2026-04-24 10:15:35,236 - 127.0.0.1 - - [24/Apr/2026 10:15:35] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-24 10:15:40,254 - 127.0.0.1 - - [24/Apr/2026 10:15:40] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-24 10:15:45,537 - 127.0.0.1 - - [24/Apr/2026 10:15:45] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-24 10:15:46,459 - 127.0.0.1 - - [24/Apr/2026 10:15:46] "POST /api/upload_pdf HTTP/1.1" 200 -
+2026-04-24 10:15:46,581 - 127.0.0.1 - - [24/Apr/2026 10:15:46] "GET /api/processed_books HTTP/1.1" 200 -
+2026-04-24 10:15:50,534 - 127.0.0.1 - - [24/Apr/2026 10:15:50] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-24 10:15:50,543 - 127.0.0.1 - - [24/Apr/2026 10:15:50] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-24 10:15:55,538 - 127.0.0.1 - - [24/Apr/2026 10:15:55] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-24 10:16:00,532 - 127.0.0.1 - - [24/Apr/2026 10:16:00] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-24 10:16:05,535 - 127.0.0.1 - - [24/Apr/2026 10:16:05] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-24 10:16:10,531 - 127.0.0.1 - - [24/Apr/2026 10:16:10] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-24 10:16:10,538 - 127.0.0.1 - - [24/Apr/2026 10:16:10] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-24 10:16:15,538 - 127.0.0.1 - - [24/Apr/2026 10:16:15] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-24 10:16:20,537 - 127.0.0.1 - - [24/Apr/2026 10:16:20] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-24 10:16:25,266 - 127.0.0.1 - - [24/Apr/2026 10:16:25] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-24 10:16:30,410 - 127.0.0.1 - - [24/Apr/2026 10:16:30] "POST /api/discovery/start HTTP/1.1" 200 -
+2026-04-24 10:16:30,609 - 127.0.0.1 - - [24/Apr/2026 10:16:30] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-24 10:16:30,743 - 127.0.0.1 - - [24/Apr/2026 10:16:30] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-24 10:16:35,241 - 127.0.0.1 - - [24/Apr/2026 10:16:35] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-24 10:16:40,260 - 127.0.0.1 - - [24/Apr/2026 10:16:40] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-24 10:16:45,270 - 127.0.0.1 - - [24/Apr/2026 10:16:45] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-24 10:16:50,238 - 127.0.0.1 - - [24/Apr/2026 10:16:50] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-24 10:16:50,261 - 127.0.0.1 - - [24/Apr/2026 10:16:50] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-24 10:16:53,043 - LLM Call Error: HTTPConnectionPool(host='localhost', port=8080): Max retries exceeded with url: /completion (Caused by NewConnectionError("HTTPConnection(host='localhost', port=8080): Failed to establish a new connection: [WinError 10061] No connection could be made because the target machine actively refused it"))
+2026-04-24 10:16:53,070 - 127.0.0.1 - - [24/Apr/2026 10:16:53] "POST /api/discovery/respond HTTP/1.1" 200 -
+2026-04-24 10:16:55,243 - 127.0.0.1 - - [24/Apr/2026 10:16:55] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-24 10:17:00,234 - 127.0.0.1 - - [24/Apr/2026 10:17:00] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-24 10:17:05,237 - 127.0.0.1 - - [24/Apr/2026 10:17:05] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-24 10:17:10,241 - 127.0.0.1 - - [24/Apr/2026 10:17:10] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-24 10:17:10,273 - 127.0.0.1 - - [24/Apr/2026 10:17:10] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-24 10:17:11,641 - LLM Call Error: HTTPConnectionPool(host='localhost', port=8080): Max retries exceeded with url: /completion (Caused by NewConnectionError("HTTPConnection(host='localhost', port=8080): Failed to establish a new connection: [WinError 10061] No connection could be made because the target machine actively refused it"))
+2026-04-24 10:17:11,790 - 127.0.0.1 - - [24/Apr/2026 10:17:11] "POST /api/discovery/respond HTTP/1.1" 200 -
+2026-04-24 10:17:15,243 - 127.0.0.1 - - [24/Apr/2026 10:17:15] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-24 10:17:20,326 - 127.0.0.1 - - [24/Apr/2026 10:17:20] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-24 10:17:25,260 - 127.0.0.1 - - [24/Apr/2026 10:17:25] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-24 10:17:30,260 - 127.0.0.1 - - [24/Apr/2026 10:17:30] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-24 10:17:30,279 - 127.0.0.1 - - [24/Apr/2026 10:17:30] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-24 10:17:34,383 - LLM Call Error: HTTPConnectionPool(host='localhost', port=8080): Max retries exceeded with url: /completion (Caused by NewConnectionError("HTTPConnection(host='localhost', port=8080): Failed to establish a new connection: [WinError 10061] No connection could be made because the target machine actively refused it"))
+2026-04-24 10:17:34,541 - 127.0.0.1 - - [24/Apr/2026 10:17:34] "POST /api/discovery/respond HTTP/1.1" 200 -
+2026-04-24 10:17:35,238 - 127.0.0.1 - - [24/Apr/2026 10:17:35] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-24 10:17:40,243 - 127.0.0.1 - - [24/Apr/2026 10:17:40] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-24 10:17:45,237 - 127.0.0.1 - - [24/Apr/2026 10:17:45] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-24 10:17:45,971 - 127.0.0.1 - - [24/Apr/2026 10:17:45] "POST /api/discovery/respond HTTP/1.1" 200 -
+2026-04-24 10:17:50,238 - 127.0.0.1 - - [24/Apr/2026 10:17:50] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-24 10:17:50,259 - 127.0.0.1 - - [24/Apr/2026 10:17:50] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-24 10:17:53,336 - 127.0.0.1 - - [24/Apr/2026 10:17:53] "POST /api/discovery/respond HTTP/1.1" 200 -
+2026-04-24 10:17:55,241 - 127.0.0.1 - - [24/Apr/2026 10:17:55] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-24 10:17:58,539 - 127.0.0.1 - - [24/Apr/2026 10:17:58] "[35m[1mPOST /api/build_path HTTP/1.1[0m" 500 -
+2026-04-24 10:18:00,195 - 127.0.0.1 - - [24/Apr/2026 10:18:00] "POST /api/probe/generate HTTP/1.1" 200 -
+2026-04-24 10:18:00,234 - 127.0.0.1 - - [24/Apr/2026 10:18:00] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-24 10:18:04,041 - 127.0.0.1 - - [24/Apr/2026 10:18:04] "GET /knowledge_inspector HTTP/1.1" 200 -
+2026-04-24 10:18:04,145 - 127.0.0.1 - - [24/Apr/2026 10:18:04] "GET /api/dynamic_graph HTTP/1.1" 200 -
+2026-04-24 10:18:05,579 - 127.0.0.1 - - [24/Apr/2026 10:18:05] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-24 10:18:08,831 - 127.0.0.1 - - [24/Apr/2026 10:18:08] "[33mGET /rag_inspector HTTP/1.1[0m" 404 -
+2026-04-24 10:18:10,553 - 127.0.0.1 - - [24/Apr/2026 10:18:10] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-24 10:18:10,559 - 127.0.0.1 - - [24/Apr/2026 10:18:10] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-24 10:18:15,228 - 127.0.0.1 - - [24/Apr/2026 10:18:15] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-24 10:18:20,259 - 127.0.0.1 - - [24/Apr/2026 10:18:20] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-24 10:18:21,939 - 127.0.0.1 - - [24/Apr/2026 10:18:21] "GET / HTTP/1.1" 200 -
+2026-04-24 10:18:21,968 - 127.0.0.1 - - [24/Apr/2026 10:18:21] "[36mGET /static/css/style.css HTTP/1.1[0m" 304 -
+2026-04-24 10:18:22,000 - 127.0.0.1 - - [24/Apr/2026 10:18:22] "[36mGET /static/js/main.js HTTP/1.1[0m" 304 -
+2026-04-24 10:18:22,063 - 127.0.0.1 - - [24/Apr/2026 10:18:22] "GET /api/students HTTP/1.1" 200 -
+2026-04-24 10:18:22,067 - 127.0.0.1 - - [24/Apr/2026 10:18:22] "GET /api/llm_status HTTP/1.1" 200 -
+2026-04-24 10:18:27,303 - 127.0.0.1 - - [24/Apr/2026 10:18:27] "GET /brain_map HTTP/1.1" 200 -
+2026-04-24 10:18:30,291 - 127.0.0.1 - - [24/Apr/2026 10:18:30] "GET /brain_map HTTP/1.1" 200 -
+2026-04-24 10:29:25,498 -  * Detected change in 'c:\\Users\\abish\\OneDrive\\Desktop\\Offline_Ai\\ai_learning_engine\\core\\pedagogical_chunker.py', reloading
+2026-04-24 10:29:26,910 -  * Restarting with stat
+2026-04-24 10:29:37,230 -  * Debugger is active!
+2026-04-24 10:29:37,232 -  * Debugger PIN: 524-017-130
+2026-04-24 10:30:56,566 -  * Detected change in 'c:\\Users\\abish\\OneDrive\\Desktop\\Offline_Ai\\engine\\conversational_orchestrator.py', reloading
+2026-04-24 10:30:57,527 -  * Restarting with stat
+2026-04-24 10:31:07,936 -  * Debugger is active!
+2026-04-24 10:31:07,940 -  * Debugger PIN: 524-017-130
+2026-04-24 10:31:23,120 -  * Detected change in 'c:\\Users\\abish\\OneDrive\\Desktop\\Offline_Ai\\engine\\conversation_state.py', reloading
+2026-04-24 10:31:23,962 -  * Restarting with stat
+2026-04-24 10:31:32,162 -  * Debugger is active!
+2026-04-24 10:31:32,164 -  * Debugger PIN: 524-017-130
+2026-04-24 10:31:33,815 -  * Detected change in 'c:\\Users\\abish\\OneDrive\\Desktop\\Offline_Ai\\engine\\mcp_prompts.py', reloading
+2026-04-24 10:31:34,634 -  * Restarting with stat
+2026-04-24 10:31:42,851 -  * Debugger is active!
+2026-04-24 10:31:42,851 -  * Debugger PIN: 524-017-130
+2026-04-24 10:31:58,002 -  * Detected change in 'c:\\Users\\abish\\OneDrive\\Desktop\\Offline_Ai\\engine\\mcp_controller.py', reloading
+2026-04-24 10:31:59,043 -  * Restarting with stat
+2026-04-24 10:32:07,051 -  * Debugger is active!
+2026-04-24 10:32:07,056 -  * Debugger PIN: 524-017-130
+2026-04-24 10:33:21,656 -  * Detected change in 'c:\\Users\\abish\\OneDrive\\Desktop\\Offline_Ai\\app.py', reloading
+2026-04-24 10:33:22,627 -  * Restarting with stat
+2026-04-24 10:33:30,793 -  * Debugger is active!
+2026-04-24 10:33:30,796 -  * Debugger PIN: 524-017-130
+2026-04-25 10:36:21,908 - [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on http://127.0.0.1:5000
+2026-04-25 10:36:21,908 - [33mPress CTRL+C to quit[0m
+2026-04-25 10:36:21,913 -  * Restarting with stat
+2026-04-25 10:36:37,784 -  * Debugger is active!
+2026-04-25 10:36:37,797 -  * Debugger PIN: 524-017-130
+2026-04-25 10:37:39,388 - 127.0.0.1 - - [25/Apr/2026 10:37:39] "GET / HTTP/1.1" 200 -
+2026-04-25 10:37:41,662 - 127.0.0.1 - - [25/Apr/2026 10:37:41] "[36mGET /static/css/style.css HTTP/1.1[0m" 304 -
+2026-04-25 10:37:41,667 - 127.0.0.1 - - [25/Apr/2026 10:37:41] "[36mGET /static/js/main.js HTTP/1.1[0m" 304 -
+2026-04-25 10:37:41,697 - 127.0.0.1 - - [25/Apr/2026 10:37:41] "GET /api/llm_status HTTP/1.1" 200 -
+2026-04-25 10:37:41,707 - 127.0.0.1 - - [25/Apr/2026 10:37:41] "GET /api/students HTTP/1.1" 200 -
+2026-04-25 10:37:41,846 - 127.0.0.1 - - [25/Apr/2026 10:37:41] "[33mGET /favicon.ico HTTP/1.1[0m" 404 -
+2026-04-25 10:37:50,176 - 127.0.0.1 - - [25/Apr/2026 10:37:50] "DELETE /api/students/15 HTTP/1.1" 200 -
+2026-04-25 10:37:50,312 - 127.0.0.1 - - [25/Apr/2026 10:37:50] "GET /api/students HTTP/1.1" 200 -
+2026-04-25 10:37:53,657 - 127.0.0.1 - - [25/Apr/2026 10:37:53] "POST /api/login HTTP/1.1" 200 -
+2026-04-25 10:37:54,742 - 127.0.0.1 - - [25/Apr/2026 10:37:54] "GET /api/processed_books HTTP/1.1" 200 -
+2026-04-25 10:37:58,705 - 127.0.0.1 - - [25/Apr/2026 10:37:58] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 10:38:03,806 - 127.0.0.1 - - [25/Apr/2026 10:38:03] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 10:38:08,739 - 127.0.0.1 - - [25/Apr/2026 10:38:08] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 10:38:13,784 - 127.0.0.1 - - [25/Apr/2026 10:38:13] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 10:38:13,808 - 127.0.0.1 - - [25/Apr/2026 10:38:13] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-25 10:38:18,556 - 127.0.0.1 - - [25/Apr/2026 10:38:18] "POST /api/upload_pdf HTTP/1.1" 200 -
+2026-04-25 10:38:18,815 - 127.0.0.1 - - [25/Apr/2026 10:38:18] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 10:38:18,865 - 127.0.0.1 - - [25/Apr/2026 10:38:18] "GET /api/processed_books HTTP/1.1" 200 -
+2026-04-25 10:38:23,834 - 127.0.0.1 - - [25/Apr/2026 10:38:23] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 10:38:28,833 - 127.0.0.1 - - [25/Apr/2026 10:38:28] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 10:38:33,823 - 127.0.0.1 - - [25/Apr/2026 10:38:33] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 10:38:33,827 - 127.0.0.1 - - [25/Apr/2026 10:38:33] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-25 10:38:38,760 - 127.0.0.1 - - [25/Apr/2026 10:38:38] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 10:38:43,751 - 127.0.0.1 - - [25/Apr/2026 10:38:43] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 10:38:46,082 - 127.0.0.1 - - [25/Apr/2026 10:38:46] "POST /api/discovery/start HTTP/1.1" 200 -
+2026-04-25 10:38:48,722 - 127.0.0.1 - - [25/Apr/2026 10:38:48] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 10:38:53,715 - 127.0.0.1 - - [25/Apr/2026 10:38:53] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 10:38:53,755 - 127.0.0.1 - - [25/Apr/2026 10:38:53] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-25 10:38:58,715 - 127.0.0.1 - - [25/Apr/2026 10:38:58] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 10:39:03,711 - 127.0.0.1 - - [25/Apr/2026 10:39:03] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 10:39:07,381 - 127.0.0.1 - - [25/Apr/2026 10:39:07] "POST /api/discovery/respond HTTP/1.1" 200 -
+2026-04-25 10:39:08,759 - 127.0.0.1 - - [25/Apr/2026 10:39:08] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 10:39:13,719 - 127.0.0.1 - - [25/Apr/2026 10:39:13] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 10:39:13,760 - 127.0.0.1 - - [25/Apr/2026 10:39:13] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-25 10:39:18,715 - 127.0.0.1 - - [25/Apr/2026 10:39:18] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 10:39:23,455 - LLM Call Error: HTTPConnectionPool(host='localhost', port=8080): Max retries exceeded with url: /completion (Caused by NewConnectionError("HTTPConnection(host='localhost', port=8080): Failed to establish a new connection: [WinError 10061] No connection could be made because the target machine actively refused it"))
+2026-04-25 10:39:23,745 - 127.0.0.1 - - [25/Apr/2026 10:39:23] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 10:39:24,276 - 127.0.0.1 - - [25/Apr/2026 10:39:24] "POST /api/discovery/respond HTTP/1.1" 200 -
+2026-04-25 10:39:28,722 - 127.0.0.1 - - [25/Apr/2026 10:39:28] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 10:39:33,720 - 127.0.0.1 - - [25/Apr/2026 10:39:33] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 10:39:33,759 - 127.0.0.1 - - [25/Apr/2026 10:39:33] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-25 10:39:38,712 - 127.0.0.1 - - [25/Apr/2026 10:39:38] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 10:39:43,712 - 127.0.0.1 - - [25/Apr/2026 10:39:43] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 10:39:48,712 - 127.0.0.1 - - [25/Apr/2026 10:39:48] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 10:39:53,713 - 127.0.0.1 - - [25/Apr/2026 10:39:53] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 10:39:53,745 - 127.0.0.1 - - [25/Apr/2026 10:39:53] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-25 10:39:58,712 - 127.0.0.1 - - [25/Apr/2026 10:39:58] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 10:40:03,721 - 127.0.0.1 - - [25/Apr/2026 10:40:03] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 10:40:08,710 - 127.0.0.1 - - [25/Apr/2026 10:40:08] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 10:40:13,735 - 127.0.0.1 - - [25/Apr/2026 10:40:13] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 10:40:13,762 - 127.0.0.1 - - [25/Apr/2026 10:40:13] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-25 10:40:17,710 - 127.0.0.1 - - [25/Apr/2026 10:40:17] "POST /api/discovery/respond HTTP/1.1" 200 -
+2026-04-25 10:40:18,746 - 127.0.0.1 - - [25/Apr/2026 10:40:18] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 10:40:23,738 - 127.0.0.1 - - [25/Apr/2026 10:40:23] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 10:40:28,724 - 127.0.0.1 - - [25/Apr/2026 10:40:28] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 10:40:33,744 - 127.0.0.1 - - [25/Apr/2026 10:40:33] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 10:40:33,856 - 127.0.0.1 - - [25/Apr/2026 10:40:33] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-25 10:40:38,709 - 127.0.0.1 - - [25/Apr/2026 10:40:38] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 10:40:43,715 - 127.0.0.1 - - [25/Apr/2026 10:40:43] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 10:40:48,708 - 127.0.0.1 - - [25/Apr/2026 10:40:48] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 10:40:50,774 - LLM Call Error: HTTPConnectionPool(host='localhost', port=8080): Max retries exceeded with url: /completion (Caused by NewConnectionError("HTTPConnection(host='localhost', port=8080): Failed to establish a new connection: [WinError 10061] No connection could be made because the target machine actively refused it"))
+2026-04-25 10:40:51,077 - 127.0.0.1 - - [25/Apr/2026 10:40:51] "POST /api/discovery/respond HTTP/1.1" 200 -
+2026-04-25 10:40:53,711 - 127.0.0.1 - - [25/Apr/2026 10:40:53] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 10:40:53,741 - 127.0.0.1 - - [25/Apr/2026 10:40:53] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-25 10:40:58,743 - 127.0.0.1 - - [25/Apr/2026 10:40:58] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 10:41:02,611 - LLM Call Error: HTTPConnectionPool(host='localhost', port=8080): Max retries exceeded with url: /completion (Caused by NewConnectionError("HTTPConnection(host='localhost', port=8080): Failed to establish a new connection: [WinError 10061] No connection could be made because the target machine actively refused it"))
+2026-04-25 10:41:03,196 - 127.0.0.1 - - [25/Apr/2026 10:41:03] "POST /api/discovery/respond HTTP/1.1" 200 -
+2026-04-25 10:41:03,748 - 127.0.0.1 - - [25/Apr/2026 10:41:03] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 10:41:08,794 - 127.0.0.1 - - [25/Apr/2026 10:41:08] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 10:41:13,721 - 127.0.0.1 - - [25/Apr/2026 10:41:13] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 10:41:13,744 - 127.0.0.1 - - [25/Apr/2026 10:41:13] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-25 10:41:18,746 - 127.0.0.1 - - [25/Apr/2026 10:41:18] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 10:41:19,939 - 127.0.0.1 - - [25/Apr/2026 10:41:19] "POST /api/discovery/respond HTTP/1.1" 200 -
+2026-04-25 10:41:23,712 - 127.0.0.1 - - [25/Apr/2026 10:41:23] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 10:41:26,044 - 127.0.0.1 - - [25/Apr/2026 10:41:26] "[35m[1mPOST /api/build_path HTTP/1.1[0m" 500 -
+2026-04-25 10:41:27,648 - 127.0.0.1 - - [25/Apr/2026 10:41:27] "POST /api/probe/generate HTTP/1.1" 200 -
+2026-04-25 10:41:28,703 - 127.0.0.1 - - [25/Apr/2026 10:41:28] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 10:41:33,709 - 127.0.0.1 - - [25/Apr/2026 10:41:33] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 10:41:33,732 - 127.0.0.1 - - [25/Apr/2026 10:41:33] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-25 10:41:35,571 - 127.0.0.1 - - [25/Apr/2026 10:41:35] "GET /knowledge_inspector HTTP/1.1" 200 -
+2026-04-25 10:41:37,497 - 127.0.0.1 - - [25/Apr/2026 10:41:37] "GET /api/dynamic_graph HTTP/1.1" 200 -
+2026-04-25 10:41:38,817 - 127.0.0.1 - - [25/Apr/2026 10:41:38] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 10:41:43,744 - 127.0.0.1 - - [25/Apr/2026 10:41:43] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 10:41:48,829 - 127.0.0.1 - - [25/Apr/2026 10:41:48] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 10:41:53,821 - 127.0.0.1 - - [25/Apr/2026 10:41:53] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 10:41:53,834 - 127.0.0.1 - - [25/Apr/2026 10:41:53] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-25 10:41:58,821 - 127.0.0.1 - - [25/Apr/2026 10:41:58] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 10:42:03,821 - 127.0.0.1 - - [25/Apr/2026 10:42:03] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 10:42:08,833 - 127.0.0.1 - - [25/Apr/2026 10:42:08] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 10:42:13,826 - 127.0.0.1 - - [25/Apr/2026 10:42:13] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 10:42:13,879 - 127.0.0.1 - - [25/Apr/2026 10:42:13] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-25 10:42:18,703 - 127.0.0.1 - - [25/Apr/2026 10:42:18] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 10:42:20,165 - 127.0.0.1 - - [25/Apr/2026 10:42:20] "[33mGET /api/brain_map HTTP/1.1[0m" 404 -
+2026-04-25 10:42:48,717 - 127.0.0.1 - - [25/Apr/2026 10:42:48] "[33mGET /api/brain_ma_data HTTP/1.1[0m" 404 -
+2026-04-25 10:42:56,342 - 127.0.0.1 - - [25/Apr/2026 10:42:56] "GET /api/brain_map_data HTTP/1.1" 200 -
+2026-04-25 10:43:02,714 - 127.0.0.1 - - [25/Apr/2026 10:43:02] "GET /api/brain_map_data HTTP/1.1" 200 -
+2026-04-25 10:45:25,500 - 127.0.0.1 - - [25/Apr/2026 10:45:25] "[33mGET /api/brain_ma_data HTTP/1.1[0m" 404 -
+2026-04-25 10:45:30,423 - 127.0.0.1 - - [25/Apr/2026 10:45:30] "GET / HTTP/1.1" 200 -
+2026-04-25 10:45:30,648 - 127.0.0.1 - - [25/Apr/2026 10:45:30] "[36mGET /static/css/style.css HTTP/1.1[0m" 304 -
+2026-04-25 10:45:30,673 - 127.0.0.1 - - [25/Apr/2026 10:45:30] "[36mGET /static/js/main.js HTTP/1.1[0m" 304 -
+2026-04-25 10:45:30,733 - 127.0.0.1 - - [25/Apr/2026 10:45:30] "GET /api/students HTTP/1.1" 200 -
+2026-04-25 10:45:30,742 - 127.0.0.1 - - [25/Apr/2026 10:45:30] "GET /api/llm_status HTTP/1.1" 200 -
+2026-04-25 10:45:37,099 - 127.0.0.1 - - [25/Apr/2026 10:45:37] "POST /api/login HTTP/1.1" 200 -
+2026-04-25 10:45:38,298 - 127.0.0.1 - - [25/Apr/2026 10:45:38] "GET /api/processed_books HTTP/1.1" 200 -
+2026-04-25 10:45:42,131 - 127.0.0.1 - - [25/Apr/2026 10:45:42] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 10:45:47,921 - 127.0.0.1 - - [25/Apr/2026 10:45:47] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 10:45:52,132 - 127.0.0.1 - - [25/Apr/2026 10:45:52] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 10:45:57,124 - 127.0.0.1 - - [25/Apr/2026 10:45:57] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 10:45:57,146 - 127.0.0.1 - - [25/Apr/2026 10:45:57] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-25 10:46:02,153 - 127.0.0.1 - - [25/Apr/2026 10:46:02] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 10:46:07,121 - 127.0.0.1 - - [25/Apr/2026 10:46:07] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 10:46:12,168 - 127.0.0.1 - - [25/Apr/2026 10:46:12] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 10:46:17,149 - 127.0.0.1 - - [25/Apr/2026 10:46:17] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 10:46:17,242 - 127.0.0.1 - - [25/Apr/2026 10:46:17] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-25 10:46:22,158 - 127.0.0.1 - - [25/Apr/2026 10:46:22] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 10:46:27,152 - 127.0.0.1 - - [25/Apr/2026 10:46:27] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 10:46:32,144 - 127.0.0.1 - - [25/Apr/2026 10:46:32] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 10:46:37,146 - 127.0.0.1 - - [25/Apr/2026 10:46:37] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-25 10:46:37,151 - 127.0.0.1 - - [25/Apr/2026 10:46:37] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 10:46:42,135 - 127.0.0.1 - - [25/Apr/2026 10:46:42] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 10:46:47,166 - 127.0.0.1 - - [25/Apr/2026 10:46:47] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 10:46:51,603 - 127.0.0.1 - - [25/Apr/2026 10:46:51] "POST /api/upload_pdf HTTP/1.1" 200 -
+2026-04-25 10:46:54,365 - 127.0.0.1 - - [25/Apr/2026 10:46:54] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 10:46:54,653 - 127.0.0.1 - - [25/Apr/2026 10:46:54] "GET /api/processed_books HTTP/1.1" 200 -
+2026-04-25 10:46:56,731 - 127.0.0.1 - - [25/Apr/2026 10:46:56] "POST /api/discovery/start HTTP/1.1" 200 -
+2026-04-25 10:46:57,121 - 127.0.0.1 - - [25/Apr/2026 10:46:57] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 10:46:57,159 - 127.0.0.1 - - [25/Apr/2026 10:46:57] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-25 10:47:02,144 - 127.0.0.1 - - [25/Apr/2026 10:47:02] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 10:47:04,562 - 127.0.0.1 - - [25/Apr/2026 10:47:04] "POST /api/discovery/respond HTTP/1.1" 200 -
+2026-04-25 10:47:07,131 - 127.0.0.1 - - [25/Apr/2026 10:47:07] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 10:47:12,139 - 127.0.0.1 - - [25/Apr/2026 10:47:12] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 10:47:13,671 - LLM Call Error: HTTPConnectionPool(host='localhost', port=8080): Max retries exceeded with url: /completion (Caused by NewConnectionError("HTTPConnection(host='localhost', port=8080): Failed to establish a new connection: [WinError 10061] No connection could be made because the target machine actively refused it"))
+2026-04-25 10:47:14,519 - 127.0.0.1 - - [25/Apr/2026 10:47:14] "POST /api/discovery/respond HTTP/1.1" 200 -
+2026-04-25 10:47:17,132 - 127.0.0.1 - - [25/Apr/2026 10:47:17] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 10:47:17,155 - 127.0.0.1 - - [25/Apr/2026 10:47:17] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-25 10:47:22,126 - 127.0.0.1 - - [25/Apr/2026 10:47:22] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 10:47:22,552 - 127.0.0.1 - - [25/Apr/2026 10:47:22] "POST /api/discovery/respond HTTP/1.1" 200 -
+2026-04-25 10:47:27,223 - 127.0.0.1 - - [25/Apr/2026 10:47:27] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 10:47:32,127 - 127.0.0.1 - - [25/Apr/2026 10:47:32] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 10:47:32,694 - LLM Call Error: HTTPConnectionPool(host='localhost', port=8080): Max retries exceeded with url: /completion (Caused by NewConnectionError("HTTPConnection(host='localhost', port=8080): Failed to establish a new connection: [WinError 10061] No connection could be made because the target machine actively refused it"))
+2026-04-25 10:47:32,854 - 127.0.0.1 - - [25/Apr/2026 10:47:32] "POST /api/discovery/respond HTTP/1.1" 200 -
+2026-04-25 10:47:37,133 - 127.0.0.1 - - [25/Apr/2026 10:47:37] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 10:47:37,169 - 127.0.0.1 - - [25/Apr/2026 10:47:37] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-25 10:47:41,851 - LLM Call Error: HTTPConnectionPool(host='localhost', port=8080): Max retries exceeded with url: /completion (Caused by NewConnectionError("HTTPConnection(host='localhost', port=8080): Failed to establish a new connection: [WinError 10061] No connection could be made because the target machine actively refused it"))
+2026-04-25 10:47:42,035 - 127.0.0.1 - - [25/Apr/2026 10:47:42] "POST /api/discovery/respond HTTP/1.1" 200 -
+2026-04-25 10:47:42,131 - 127.0.0.1 - - [25/Apr/2026 10:47:42] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 10:47:45,267 - 127.0.0.1 - - [25/Apr/2026 10:47:45] "POST /api/discovery/respond HTTP/1.1" 200 -
+2026-04-25 10:47:47,131 - 127.0.0.1 - - [25/Apr/2026 10:47:47] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 10:47:48,621 - 127.0.0.1 - - [25/Apr/2026 10:47:48] "[35m[1mPOST /api/build_path HTTP/1.1[0m" 500 -
+2026-04-25 10:47:50,223 - 127.0.0.1 - - [25/Apr/2026 10:47:50] "POST /api/probe/generate HTTP/1.1" 200 -
+2026-04-25 10:47:52,121 - 127.0.0.1 - - [25/Apr/2026 10:47:52] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 10:47:57,119 - 127.0.0.1 - - [25/Apr/2026 10:47:57] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 10:47:57,146 - 127.0.0.1 - - [25/Apr/2026 10:47:57] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-25 10:47:57,901 - 127.0.0.1 - - [25/Apr/2026 10:47:57] "GET /api/brain_map_data HTTP/1.1" 200 -
+2026-04-25 11:31:19,660 - [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on http://127.0.0.1:5000
+2026-04-25 11:31:19,662 - [33mPress CTRL+C to quit[0m
+2026-04-25 11:31:19,667 -  * Restarting with stat
+2026-04-25 11:31:28,716 -  * Debugger is active!
+2026-04-25 11:31:28,722 -  * Debugger PIN: 524-017-130
+2026-04-25 11:32:34,822 - 127.0.0.1 - - [25/Apr/2026 11:32:34] "GET / HTTP/1.1" 200 -
+2026-04-25 11:32:35,663 - 127.0.0.1 - - [25/Apr/2026 11:32:35] "[36mGET /static/js/main.js HTTP/1.1[0m" 304 -
+2026-04-25 11:32:35,663 - 127.0.0.1 - - [25/Apr/2026 11:32:35] "[36mGET /static/css/style.css HTTP/1.1[0m" 304 -
+2026-04-25 11:32:35,779 - 127.0.0.1 - - [25/Apr/2026 11:32:35] "GET /api/students HTTP/1.1" 200 -
+2026-04-25 11:32:35,783 - 127.0.0.1 - - [25/Apr/2026 11:32:35] "GET /api/llm_status HTTP/1.1" 200 -
+2026-04-25 11:32:39,427 - 127.0.0.1 - - [25/Apr/2026 11:32:39] "POST /api/login HTTP/1.1" 200 -
+2026-04-25 11:32:40,257 - 127.0.0.1 - - [25/Apr/2026 11:32:40] "GET /api/processed_books HTTP/1.1" 200 -
+2026-04-25 11:32:44,461 - 127.0.0.1 - - [25/Apr/2026 11:32:44] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 11:32:49,605 - 127.0.0.1 - - [25/Apr/2026 11:32:49] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 11:32:53,509 - 127.0.0.1 - - [25/Apr/2026 11:32:53] "POST /api/upload_pdf HTTP/1.1" 200 -
+2026-04-25 11:32:53,815 - 127.0.0.1 - - [25/Apr/2026 11:32:53] "GET /api/processed_books HTTP/1.1" 200 -
+2026-04-25 11:32:54,613 - 127.0.0.1 - - [25/Apr/2026 11:32:54] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 11:32:59,610 - 127.0.0.1 - - [25/Apr/2026 11:32:59] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 11:32:59,648 - 127.0.0.1 - - [25/Apr/2026 11:32:59] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-25 11:33:04,444 - 127.0.0.1 - - [25/Apr/2026 11:33:04] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 11:33:08,245 - 127.0.0.1 - - [25/Apr/2026 11:33:08] "POST /api/discovery/start HTTP/1.1" 200 -
+2026-04-25 11:33:15,355 - 127.0.0.1 - - [25/Apr/2026 11:33:14] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 11:33:16,275 - 127.0.0.1 - - [25/Apr/2026 11:33:16] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 11:33:19,465 - 127.0.0.1 - - [25/Apr/2026 11:33:19] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 11:33:19,499 - 127.0.0.1 - - [25/Apr/2026 11:33:19] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-25 11:33:24,453 - 127.0.0.1 - - [25/Apr/2026 11:33:24] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 11:33:29,455 - 127.0.0.1 - - [25/Apr/2026 11:33:29] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 11:33:31,245 - 127.0.0.1 - - [25/Apr/2026 11:33:31] "POST /api/discovery/respond HTTP/1.1" 200 -
+2026-04-25 11:33:34,458 - 127.0.0.1 - - [25/Apr/2026 11:33:34] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 11:33:39,459 - 127.0.0.1 - - [25/Apr/2026 11:33:39] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 11:33:39,479 - 127.0.0.1 - - [25/Apr/2026 11:33:39] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-25 11:33:44,458 - 127.0.0.1 - - [25/Apr/2026 11:33:44] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 11:33:53,205 - 127.0.0.1 - - [25/Apr/2026 11:33:53] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 11:33:53,506 - 127.0.0.1 - - [25/Apr/2026 11:33:53] "POST /api/discovery/respond HTTP/1.1" 200 -
+2026-04-25 11:33:54,457 - 127.0.0.1 - - [25/Apr/2026 11:33:54] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 11:33:59,447 - 127.0.0.1 - - [25/Apr/2026 11:33:59] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 11:33:59,466 - 127.0.0.1 - - [25/Apr/2026 11:33:59] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-25 11:34:04,452 - 127.0.0.1 - - [25/Apr/2026 11:34:04] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 11:34:09,446 - 127.0.0.1 - - [25/Apr/2026 11:34:09] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 11:34:11,055 - 127.0.0.1 - - [25/Apr/2026 11:34:11] "POST /api/discovery/respond HTTP/1.1" 200 -
+2026-04-25 11:34:14,619 - 127.0.0.1 - - [25/Apr/2026 11:34:14] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 11:34:19,610 - 127.0.0.1 - - [25/Apr/2026 11:34:19] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-04-25 11:34:19,610 - 127.0.0.1 - - [25/Apr/2026 11:34:19] "GET /api/ai_reflect?node_id=GLOBAL HTTP/1.1" 200 -
+2026-04-25 11:34:24,445 - 127.0.0.1 - - [25/Apr/2026 11:34:24] "GET /api/hardware_status HTTP/1.1" 200 -
+2026-06-03 01:52:14,374 - [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on http://127.0.0.1:5000
+2026-06-03 01:52:14,375 - [33mPress CTRL+C to quit[0m
+2026-06-03 01:52:14,379 -  * Restarting with stat
+2026-06-03 01:52:28,550 -  * Debugger is active!
+2026-06-03 01:52:28,566 -  * Debugger PIN: 146-023-583
+2026-06-29 11:02:30,980 - [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on http://127.0.0.1:5000
+2026-06-29 11:02:30,980 - [33mPress CTRL+C to quit[0m
+2026-06-29 11:02:30,985 -  * Restarting with stat
+2026-06-29 11:02:42,419 -  * Debugger is active!
+2026-06-29 11:02:42,427 -  * Debugger PIN: 933-036-507
+2026-06-29 12:24:16,959 -  * Detected change in 'C:\\Users\\abish\\OneDrive\\Desktop\\Offline_Ai\\OneBuk\\backend\\features\\f01_companion\\routes.py', reloading
+2026-06-29 12:24:22,347 -  * Restarting with stat
+2026-06-29 12:25:46,767 -  * Debugger is active!
+2026-06-29 12:25:46,777 -  * Debugger PIN: 933-036-507
+2026-06-29 12:26:01,184 -  * Detected change in 'C:\\Users\\abish\\OneDrive\\Desktop\\Offline_Ai\\OneBuk\\backend\\features\\f01_companion\\context_composer.py', reloading
+2026-06-29 12:26:02,120 -  * Restarting with stat
+2026-06-29 12:26:12,063 -  * Debugger is active!
+2026-06-29 12:26:12,066 -  * Debugger PIN: 933-036-507
+2026-06-29 12:27:05,133 -  * Detected change in 'C:\\Users\\abish\\OneDrive\\Desktop\\Offline_Ai\\OneBuk\\backend\\features\\f01_companion\\companion_engine.py', reloading
+2026-06-29 12:27:06,005 -  * Restarting with stat
+2026-06-29 12:27:15,487 -  * Debugger is active!
+2026-06-29 12:27:15,498 -  * Debugger PIN: 933-036-507

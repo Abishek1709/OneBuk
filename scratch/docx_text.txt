@@ -1,0 +1,267 @@
+ONEBUK  ·  MODULE F01
+The Companion
+Pedagogical Guardian & Interface to the Brain Map
+ 
+Interface to Brain Map
+Pedagogical State Machine
+Signal Intelligence
+OS Orchestrator
+Complete Vision · Scenarios · Highlights · Flow · Signal Intelligence · Future Roadmap
+1. Overview — The Complete Vision
+What is the Companion?
+The Companion (F01) is not a chatbot. It is the Pedagogical Guardian of OneBuk — the living interface between the student and their Brain Map. It is the primary cognitive interface of the platform, with every other module (Arena, Formula Forge, Simulation) subordinate to it.
+Before every session, it queries the student's full knowledge graph. It selects the optimal analogical bridge, identifies the most dangerous knowledge gap, and predicts where the student will struggle within the next three exchanges. Its ultimate metric is not engagement time — it is the number of Green Nodes on the Brain Map at the end of the year.
+1.1  Core Identity — Three Defining Pillars
+◆  Pedagogical Guardian
+Prioritises deep understanding over speed. It will resist shortcuts and force active recall, because forgetting is a sign of failure — not a student problem.
+◆  Brain Map Interface
+Every interaction reads and writes to the student's knowledge graph. It knows which nodes are Green, Yellow, Gray, or Red before the first message is sent.
+◆  OS Orchestrator
+The Captain of OneBuk. It can unlock Arena challenges, trigger Simulations, open Formula Forge, and pair students in real time — all without manual navigation.
+◆  Why 'Guardian'?
+A tutor answers questions. A guardian protects the student from habits that prevent real learning: avoidance, shallow memorization, giving up at the first wall.
+1.2  The Brain Map — What the Companion Reads
+Before every session, the Companion loads the student's full knowledge graph. Here is an example for a Grade 10 Physics student:
+STATUS
+LABEL
+EXAMPLE NODES
+COMPANION USE
+ANALOGY POTENTIAL
+🟢 Green
+Mastered
+Newton's Laws, Momentum, Water Pressure, Basic Algebra
+Confirm and deepen via Socratic probing
+HIGH — primary source for cross-topic bridges
+🟡 Yellow
+In Progress
+Work & Energy, Vectors
+Active tutoring focus; Socratic reinforcement
+MEDIUM — use cautiously as partial bridges
+⬜ Gray
+Unvisited
+Kinetic Energy, Electric Circuits, Electromagnetic Fields
+Next learning frontier; needs Green Node bridge
+NONE — requires Green bridge first
+🔴 Red
+Blocked
+Calculus, Wave Equations
+Escalate to Formula Forge or Simulation
+NONE — requires prerequisite repair first
+2. The Pedagogical State Machine
+The Companion is not one AI — it is five distinct cognitive modes that transition automatically based on real-time signals. Each mode has a defined trigger condition, behaviour pattern, and exit criteria.
+◆  Mode 1 — Socratic
+Never gives the answer. Asks leading questions that force the student to construct understanding themselves. Detects avoidance and refuses shortcuts. The student is forced into active recall — the only process that produces durable memory.
+Trigger: Laziness signal or rote-seeking detected (e.g. 'Just tell me the formula')
+◆  Mode 2 — Explainer
+Uses the student's own Green Nodes as analogical scaffolding. Before composing a single word, it queries the Brain Map for the highest-confidence bridge from known to unknown. Never delivers blank-slate explanations.
+Trigger: Genuine cognitive gap identified after ruling out avoidance
+◆  Mode 3 — Motivator
+Celebrates mastery, marks milestones, converts progress into narrative arcs. Keeps the student emotionally invested in their own Learning Story. Issues Arena invitations when mastery clusters are achieved.
+Trigger: Mastery node achieved, streak detected, or significant milestone reached
+◆  Mode 4 — Intervener
+Detects The Wall: high frustration combined with repeated failure. Immediately pivots strategy, provides scaffolding, re-anchors to a known concept, and escalates to Simulation (F03) or Formula Forge (F17) if re-anchoring fails within two more attempts.
+Trigger: 3 or more failures on same concept OR high frustration language signal
+◆  Mode 5 — Orchestrator
+Routes the student to the right OneBuk module. After mastery validation it unlocks Arena challenges. After The Wall it launches Formula Forge or Simulation. The student navigates nothing manually — the Companion handles all routing.
+Trigger: Module boundary condition reached: mastery confirmed or Wall escalation required
+2.1  State Transition Logic
+The following table defines the precise conditions under which the Companion switches between modes:
+FROM → TO
+TRIGGER SIGNAL
+CONDITION MET WHEN
+PRIORITY
+Socratic → Intervener
+3 failures + frustration language
+Failure count threshold reached
+CRITICAL
+Explainer → Socratic
+Student shows understanding signal
+Correct explanation given back
+HIGH
+Any → Motivator
+Mastery node confirmed Green
+Brain Map node upgraded
+HIGH
+Motivator → Orchestrator
+Cluster of nodes mastered
+3+ adjacent nodes all Green
+MEDIUM
+Intervener → Explainer
+Frustration resolved, gap remains
+Calm signal + confusion signal
+MEDIUM
+Orchestrator → Socratic
+Module session completed
+Post-Arena or Simulation return
+LOW
+3. Scenarios — The Companion in Action
+Each scenario demonstrates a specific detection pattern, state transition, and pedagogical strategy. These are not idealisations — they are the exact behaviour specifications.
+Scenario A — The Avoidant Learner (Socratic Wall)
+Signal Detected:  Avoidance detected — student is seeking the shortcut path, requesting a formula without context or derivation attempt.
+Student:  "Just tell me the formula for kinetic energy."
+Companion [Socratic Mode]:  "I could, but then you'd forget it in an hour! Let's forge it ourselves. If a car is twice as heavy, does it need more or less energy to stop?"
+What is happening beneath the surface:
+The Companion checked the Brain Map and confirmed that Momentum is a Green Node — a usable scaffolding anchor. Rather than complying with the shortcut request, it pivots to a Socratic path and begins building from an existing known concept. The student is forced into active recall, which is the only process that produces durable, retrievable memory.
+Scenario B — The Truly Blocked Learner (Compassionate Pivot)
+Signal Detected:  High Frustration + Cognitive Gap — 3 failed attempts combined with emotional language detected. Escalation imminent without intervention.
+Student:  "I don't know, this makes no sense." (after 3 failed attempts)
+Companion [Intervener Mode]:  "I hear you, this part is tricky. Let's take a step back. Remember when we learned about Momentum last week? This is just like that, but with a twist. Look at this diagram..."
+What is happening beneath the surface:
+The Companion did not wait for a fourth failure. It read the frustration signal at attempt 3 and switched immediately to Intervener Mode. It pulled Momentum from the Brain Map as a re-anchoring scaffold and introduced a visual aid. If re-anchoring fails within two more attempts, it will escalate automatically to Simulation (F03).
+Scenario C — The Interconnected Learner (Cross-Subject Analogy)
+Signal Detected:  Student approaching Gray Node (Electric Circuits). Brain Map check reveals Water Plumbing at Master level — optimal analogical bridge available.
+Student:  "I don't understand electric circuits."
+Companion [Explainer Mode]:  "No problem! Think of the battery as a water pump, and the wires as pipes. Voltage is just the water pressure — and current is how much water flows through per second."
+What is happening beneath the surface:
+Before composing a single word, the Companion queried the Brain Map for nodes topologically adjacent to Electric Circuits. It found Water Plumbing at master level. This analogy is not random — it was algorithmically selected as the highest-confidence bridge from a known Green Node to the target Gray Node.
+Scenario D — Proactive Presence (Silence Detection)
+Signal Detected:  10 minutes elapsed on same PDF page with no scroll, no highlight, no note. Passive reading on a high-complexity page. No student request received.
+[ No student message — Companion initiates unprompted ]
+Companion [Proactive Presence]:  "That's a lot of data on one page. Want me to break down the three main points for you? We can tackle the first one together."
+What is happening beneath the surface:
+The student never asked for help. The Companion was monitoring the workspace. It detected passive reading on a dense page, inferred potential overwhelm from the time-on-page signal, and initiated contact. This is the Guardian function — acting before the student knows they need help.
+4. Highlights — What Makes it Unique
+4.1  Pedagogical State Machine
+The Companion is not one AI — it is five distinct cognitive modes that transition automatically. No other tutoring system dynamically cycles between questioning, teaching, encouraging, intervening, and routing based on real-time emotional and behavioural signals.
+Switching between modes is not user-controlled — it is automatic and signal-driven.
+Each mode has hard-coded exit conditions to prevent inappropriate persistence.
+Mode transitions are logged to the Brain Map and update the student's learning profile.
+4.2  Signal Grounding — Beyond NLP
+The Companion reads more than words. It reads behaviour. This distinction is what separates it from every existing AI tutor.
+It knows the difference between a student who is thinking (pause before typing, then long answer) and a student who is giving up (short answer, rapid submission, emotional language). It knows the difference between false confidence ('Yeah I get it' said too quickly) and genuine mastery (student explains the concept back accurately in their own words).
+SIGNAL TYPE
+EXAMPLE
+COMPANION RESPONSE
+Avoidance
+'Just tell me the answer'
+Socratic Wall — refuses, redirects
+Frustration
+'This makes no sense'
+Compassionate pivot + Green Node anchor
+Curiosity
+'Wait, but why does...?'
+Deepen Socratic path + surface connections
+False Confidence
+'Yeah I get it' (too quickly)
+Probe with harder variant before Green marking
+Genuine Mastery
+Student explains concept back accurately
+Motivator mode + node → Green + Arena unlock
+Cognitive Overload
+'There's too much here'
+Reduce scope, focus on single concept
+4.3  Proactive Presence Engine
+The Companion monitors the student's workspace continuously and initiates contact when it detects invisible struggle — before the student asks. This is the most powerful differentiator: it prevents silent dropout.
+CONTEXT
+TRIGGER
+COMPANION INITIATION
+Reading dense PDF
+No interaction for 10 min
+"That's a lot of data. Want me to break down the three main points?"
+Post-failure silence
+No action 5 min after failing
+"Still working on it? Let's try a completely different angle."
+Repeated revisit
+Same section visited 3+ times
+"I've noticed you keep coming back here. Let me explain this differently."
+Mastery streak
+5 consecutive correct responses
+"You're on fire! I've unlocked an Arena challenge — want to test this under pressure?"
+Session start after gap
+Return after 3+ day absence
+"Welcome back! Let's do a quick 2-question warmup before we continue."
+4.4  Multi-App Orchestrator
+The Companion is the Captain of the OS. It routes the student to the correct module at the precise moment it will be most useful — no manual navigation required. The student never needs to decide which part of the platform to use.
+After mastery cluster achieved → Unlocks Arena (F05) and issues invitation.
+After Wall Protocol fails at re-anchoring → Launches Simulation (F03) for experiential learning.
+After repeated formula-derivation failure → Opens Formula Forge (F17).
+After Arena session → Reviews performance results and updates Brain Map Green/Red classifications.
+Future: Proximity detection → Opens temporary peer session if a nearby student has the same block.
+5. The Proposed Flow — Canonical Student Journey
+The following five-stage flow defines the canonical path a student takes through F01. Each stage has defined entry conditions, exit criteria, fallback paths, and cross-module triggers. The Companion mediates every transition.
+1
+INGESTION
+Student Uploads a Book
+The student uploads a PDF, textbook, or document. The Companion begins silent analysis immediately: parsing chapter structure, identifying key concepts, estimating node count for the Brain Map. It does not immediately speak — it reads first.
+The Companion maps the knowledge terrain before initiating any dialogue. Brain Map pre-population begins in the background. The student sees a gentle confirmation message but the Companion is already building the concept topology of the entire document.
+2
+DIAGNOSTIC
+Finding the Knowledge Frontier
+The Companion pings the student with a brief, conversational diagnostic — not a quiz, but a probe. It asks 3 to 5 questions designed to locate the precise edge of the student's current knowledge. The output is a Frontier: the boundary between what is known and where confusion begins.
+This Frontier populates the Brain Map with initial Yellow and Gray nodes and determines the Companion's starting mode. A student who can answer all 5 questions confidently begins at a different Frontier than one who struggles on question 2. No two diagnostic sessions are identical.
+3
+ACTIVE TUTORING
+Guided Node Traversal
+The Companion walks the student through book nodes starting from the Frontier. It cycles dynamically between Socratic, Explainer, and Motivator modes based on real-time signals. This is the primary phase — it can last minutes or weeks depending on content depth.
+If avoidance is detected: Socratic Wall activated — refuses to give the answer, constructs question path toward self-discovery. If engagement is high: deepens Socratic path and surfaces cross-concept links from Brain Map. If comprehension is confirmed: marks node Yellow → Green, updates Brain Map, may trigger Orchestrator unlock.
+4
+INTERVENTION
+The Wall Protocol
+If the student fails 3 or more times on the same concept, or frustration signals exceed threshold, the Companion exits tutoring mode and activates the full Intervention Protocol. This is the most critical feature of the entire module.
+Step 1: Immediate empathy acknowledgment + re-anchor to Green Node. Step 2: Alternative explanation using Brain Map analogy path. Step 3: If still blocked → escalate to Simulation (F03) for experiential unblocking or Formula Forge (F17) for derivation gaps. Step 4: After resolution, return to tutoring with new scaffolding strategy applied.
+5
+VALIDATION
+Unlocking the Arena
+Once mastery signals are high across a concept cluster, the Companion issues a final Socratic confirmation exchange — not a formal test, but a natural conversation — then issues an Arena invitation (F05). This is the transition from knowing to proving.
+The Companion does not abandon the student in the Arena. It reviews Arena performance post-session and uses results to update the Brain Map with high-confidence Green or Red classifications. A failed Arena session triggers a return to Active Tutoring with targeted remediation on the specific failure points identified.
+6. Future Possibilities — The Roadmap
+The current implementation is the foundation. These are the capabilities that transform the Companion from a tutor module into a lifelong learning companion.
+Phase 1 — Near Term
+6.1  Emotional Mirroring
+The Companion learns each student's personality over sessions. If a student responds well to humor, the Companion adapts to become The Funny Tutor. If they prefer clinical precision and direct language, it becomes The Professor. Tone, pacing, and personality are adaptive — not fixed at deployment.
+Impact: Student retention increases measurably when the AI's communication style matches the learner's preferred interaction mode. This feature converts the Companion from a tool into a relationship.
+6.2  Voice-First Mode (F10)
+Full natural-language voice dialogue. The student can learn while walking, commuting, or doing low-attention tasks. The Companion manages the complete Socratic flow through audio — including detecting hesitation, confidence, and confusion from vocal cues such as pauses, filler words, and speech velocity.
+Impact: Unlocks 2 to 3 additional hours per day of learning time per student by converting passive commute and movement time into active tutoring sessions.
+Phase 2 — Mid Term
+6.3  Mesh-Network Peer Pairing
+If two students in the same geographic mesh are both stuck on the same concept at the same time, the Companion detects the convergence and suggests a temporary collaborative session — opening a structured chat room with guided discussion prompts and a shared whiteboard.
+Example: "Hey, Rahul is also stuck on this same concept right now. I've opened a temporary chat room for you two to figure it out together."
+6.4  Long-Term Learning Arcs
+The Companion remembers the student's full history across years. It knows that they struggled with Fractions in 3rd grade and uses that specific history to build better scaffolding when Algebra appears in 8th grade. Spaced repetition becomes truly personalised rather than algorithmically fixed.
+Impact: Subject silos dissolve over time. Every area of mastery — regardless of subject — becomes a potential analogical bridge to new learning. The Companion becomes a lifelong intellectual companion, not a per-year tool.
+Phase 3 — Long Term
+6.5  Cross-Subject Intelligence
+The Brain Map eventually spans all subjects simultaneously. The Companion detects when mastery in Music Theory — specifically rhythm and note fractions — can be used to explain the mathematics of wave frequencies in Physics. Every subject becomes connected in one unified knowledge graph per student.
+6.6  Predictive Intervention
+Using historical data across the student cohort, the Companion learns that students who struggle with a specific concept in week 3 will almost certainly struggle with a related concept in week 7. It begins pre-emptive scaffolding weeks before the Wall forms — shifting from reactive intervention to proactive failure prevention.
+PHASE
+CAPABILITY
+STRATEGIC VALUE
+Phase 1
+Emotional Mirroring + Voice-First (F10)
+Converts the Companion from a tool into a relationship; adds passive learning hours
+Phase 2
+Mesh Peer Pairing + Long-Term Learning Arcs
+Enables social learning and multi-year continuity; dramatically deepens retention
+Phase 3
+Cross-Subject Intelligence + Predictive Intervention
+Breaks subject silos; shifts from reactive to proactive failure prevention at scale
+7. Quick Reference Summary
+Module Identity
+Module ID
+F01
+Name
+The Companion
+Role
+Pedagogical Guardian / Interface to the Brain Map
+Primary Function
+Context-aware, state-switching AI tutor and OS orchestrator
+Operating Modes
+Socratic · Explainer · Motivator · Intervener · Orchestrator
+Inputs
+Student messages, behavioural signals, Brain Map state, time data
+Outputs
+Tutoring dialogue, Brain Map updates, cross-module triggers
+Integrated Modules
+Arena (F05), Simulation (F03), Formula Forge (F17), Voice (F10)
+Core Metric
+Green Node count on Brain Map at end of learning period
+Key Principles
+The Companion is never passive — it monitors, initiates, and intervenes without being asked.
+It reads the Brain Map before every session — no interaction is context-free.
+It distinguishes avoidance from genuine confusion and responds differently to each.
+It detects The Wall at attempt 3, not attempt 5 — early enough to prevent dropout.
+It never delivers blank-slate explanations — every bridge is built from an existing Green Node.
+Its discomfort is intentional — resisting the shortcut is the core pedagogical act.
+It does not manage modules — it orchestrates the entire learning OS from a single point.

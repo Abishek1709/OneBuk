@@ -1,0 +1,36 @@
+# OneBuk — Complete Python Dependencies
+# Authoritative Version from ONEBUK_MASTER.md
+
+# --- Web framework ---
+fastapi==0.115.0
+uvicorn[standard]==0.31.0
+python-multipart==0.0.12
+sse-starlette==2.1.3
+
+# --- Database ---
+aiosqlite==0.20.0
+
+# --- Data / graph ---
+networkx==3.4
+numpy==2.1.1
+
+# --- Auth ---
+python-jose[cryptography]==3.3.0
+passlib[bcrypt]==1.7.4
+
+# --- Pydantic ---
+pydantic==2.9.2
+pydantic-settings==2.5.2
+
+# --- HTTP client ---
+httpx==0.27.2
+
+# --- PDF processing ---
+pymupdf==1.24.11
+
+# --- Embeddings ---
+sentence-transformers==3.2.0
+psutil==6.1.1
+
+# NOTE: llama-cpp-python is handled via Ollama on laptop
+# llama-cpp-python==0.3.2

@@ -1,0 +1,72 @@
+{
+  "version": "1.0",
+  "subject": "physics",
+  "total": 50,
+  "misconceptions": [
+    {
+      "id": "M001",
+      "topic": "mechanics",
+      "subtopic": "force",
+      "statement": "Heavier objects fall faster than lighter objects in air",
+      "correct_model": "In a vacuum all objects fall at the same rate. In air, air resistance causes differences.",
+      "diagnostic_question": "A bowling ball and a tennis ball are dropped in a vacuum. Which hits first?",
+      "options": ["A) Bowling ball", "B) Tennis ball", "C) They hit at the same time", "D) Depends on the height"],
+      "correct_option": "C",
+      "misconception_options": ["A", "B"],
+      "severity": "high",
+      "prerequisite_concepts": ["gravity", "free_fall"]
+    },
+    {
+      "id": "M002",
+      "topic": "mechanics",
+      "subtopic": "force",
+      "statement": "A force is needed to keep an object moving at constant speed",
+      "correct_model": "Newton's First Law: an object in motion stays in motion unless acted on by a net force.",
+      "diagnostic_question": "A puck slides on frictionless ice. How much force is needed to keep it moving?",
+      "options": ["A) A small force", "B) Weight-equivalent force", "C) Zero force", "D) Speed-proportional force"],
+      "correct_option": "C",
+      "misconception_options": ["A", "D"],
+      "severity": "high",
+      "prerequisite_concepts": ["inertia", "newtons_first_law"]
+    },
+    {
+      "id": "M003",
+      "topic": "mechanics",
+      "subtopic": "force",
+      "statement": "When two objects collide, the heavier one exerts more force",
+      "correct_model": "Newton's Third Law: forces in a collision are equal and opposite.",
+      "diagnostic_question": "A truck collides with a car. Which experiences a larger force?",
+      "options": ["A) The truck", "B) The car", "C) Both experience the same force", "D) Neither"],
+      "correct_option": "C",
+      "misconception_options": ["A", "B"],
+      "severity": "high",
+      "prerequisite_concepts": ["newtons_third_law"]
+    },
+    {
+      "id": "M004",
+      "topic": "mechanics",
+      "subtopic": "energy",
+      "statement": "Moving objects have a 'force' stored inside them",
+      "correct_model": "Moving objects have kinetic energy, not stored force.",
+      "diagnostic_question": "A ball rolls off a table. What keeps it moving horizontally as it falls?",
+      "options": ["A) Stored force", "B) Inertia", "C) Gravity", "D) Air push"],
+      "correct_option": "B",
+      "misconception_options": ["A", "C"],
+      "severity": "medium",
+      "prerequisite_concepts": ["inertia", "kinetic_energy"]
+    },
+    {
+      "id": "M005",
+      "topic": "mechanics",
+      "subtopic": "acceleration",
+      "statement": "If an object is not moving, no forces act on it",
+      "correct_model": "Stationary objects can have balanced forces summing to zero.",
+      "diagnostic_question": "A book sits still on a table. Which is true?",
+      "options": ["A) No forces act", "B) Only gravity acts", "C) Gravity and normal force sum to zero", "D) Table pushes up harder than gravity"],
+      "correct_option": "C",
+      "misconception_options": ["A", "B"],
+      "severity": "medium",
+      "prerequisite_concepts": ["equilibrium"]
+    }
+  ]
+}

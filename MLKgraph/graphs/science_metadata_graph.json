@@ -1,0 +1,91 @@
+{
+  "EC_01": {
+    "difficulty": 1,
+    "estimated_learning_time_minutes": 25,
+    "concept_importance": 5,
+    "cognitive_level": "foundational",
+    "question_weight": 1.0,
+    "review_priority": 0.9
+  },
+
+  "EC_02": {
+    "difficulty": 2,
+    "estimated_learning_time_minutes": 35,
+    "concept_importance": 5,
+    "cognitive_level": "foundational",
+    "question_weight": 1.1,
+    "review_priority": 0.9
+  },
+
+  "EC_03": {
+    "difficulty": 3,
+    "estimated_learning_time_minutes": 40,
+    "concept_importance": 5,
+    "cognitive_level": "conceptual",
+    "question_weight": 1.2,
+    "review_priority": 0.85
+  },
+
+  "EC_04": {
+    "difficulty": 3,
+    "estimated_learning_time_minutes": 35,
+    "concept_importance": 4,
+    "cognitive_level": "conceptual",
+    "question_weight": 1.2,
+    "review_priority": 0.85
+  },
+
+  "EC_05": {
+    "difficulty": 4,
+    "estimated_learning_time_minutes": 45,
+    "concept_importance": 5,
+    "cognitive_level": "analytical",
+    "question_weight": 1.4,
+    "review_priority": 0.8
+  },
+
+  "EC_06": {
+    "difficulty": 4,
+    "estimated_learning_time_minutes": 35,
+    "concept_importance": 4,
+    "cognitive_level": "application",
+    "question_weight": 1.3,
+    "review_priority": 0.75
+  },
+
+  "EC_07": {
+    "difficulty": 4,
+    "estimated_learning_time_minutes": 35,
+    "concept_importance": 4,
+    "cognitive_level": "application",
+    "question_weight": 1.3,
+    "review_priority": 0.75
+  },
+
+  "EC_08": {
+    "difficulty": 4,
+    "estimated_learning_time_minutes": 40,
+    "concept_importance": 5,
+    "cognitive_level": "analytical",
+    "question_weight": 1.4,
+    "review_priority": 0.8
+  },
+
+  "EC_09": {
+    "difficulty": 3,
+    "estimated_learning_time_minutes": 30,
+    "concept_importance": 4,
+    "cognitive_level": "conceptual",
+    "question_weight": 1.2,
+    "review_priority": 0.8
+  },
+
+  "EC_10": {
+    "difficulty": 3,
+    "estimated_learning_time_minutes": 25,
+    "concept_importance": 4,
+    "cognitive_level": "application",
+    "question_weight": 1.1,
+    "review_priority": 0.8
+  }
+}

@@ -1,0 +1,24 @@
+ONEBUK_LEARNER_NARRATIVE_ENGINE.md:1019: # ── Module-level singleton ────────────────────────────────────────────────────
+ONEBUK_LEARNER_NARRATIVE_ENGINE.md:1025: """Return the module-level TutoringCore singleton."""
+ONEBUK_MASTER.md:1094: B9.  backend/data/misconceptions.json (TECHNICAL_SPEC §9 + §23, all M001–M050)
+ONEBUK_MASTER.md:1138: F10. frontend/src/store/useStore.js  (TECHNICAL_SPEC §13)
+ONEBUK_MASTER.md:1168: -d '{"name":"TestStudent","pin":"1234"}' | python3 -c "import sys,json; print(json.load(sys.stdin)['token'])")
+ONEBUK_TECHNICAL_SPEC (1).md:4378: -d '{"name":"TestStudent","pin":"1234"}' | python3 -m json.tool
+ONEBUK_TECHNICAL_SPEC (1).md:4566: <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%234f46e5'/><text x='50%25' y='50%25' dominant-baseline='central' text-anchor='middle' font-size='18' font-family='sans-serif' font-weight='bold' fill='white'>O</text></svg>" />
+ONEBUK_TECHNICAL_SPEC (1).md:4570: <script type="module" src="/src/main.jsx"></script>
+ONEBUK_TECHNICAL_SPEC (1).md:4705: ## 23. Additional Backend Data — Misconceptions M016–M050
+ONEBUK_TECHNICAL_SPEC (1).md:4809: "id": "M023",
+ONEBUK_TECHNICAL_SPEC (1).md:5335: "misconception_targets": ["M023", "M025"]
+ONEBUK_TECHNICAL_SPEC (1).md:5381: Step 23: frontend/package.json
+ONEBUK_TECHNICAL_SPEC (1).md:6723: ADMIN_PIN = "teacher1234"   # Claude Code: make this configurable via .env
+ONEBUK_TECHNICAL_SPEC (1).md:7087: ADMIN_PIN=teacher1234
+ONEBUK_TECHNICAL_SPEC.md:4378: -d '{"name":"TestStudent","pin":"1234"}' | python3 -m json.tool
+ONEBUK_TECHNICAL_SPEC.md:4566: <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%234f46e5'/><text x='50%25' y='50%25' dominant-baseline='central' text-anchor='middle' font-size='18' font-family='sans-serif' font-weight='bold' fill='white'>O</text></svg>" />
+ONEBUK_TECHNICAL_SPEC.md:4570: <script type="module" src="/src/main.jsx"></script>
+ONEBUK_TECHNICAL_SPEC.md:4705: ## 23. Additional Backend Data — Misconceptions M016–M050
+ONEBUK_TECHNICAL_SPEC.md:4809: "id": "M023",
+ONEBUK_TECHNICAL_SPEC.md:5335: "misconception_targets": ["M023", "M025"]
+ONEBUK_TECHNICAL_SPEC.md:5381: Step 23: frontend/package.json
+ONEBUK_TECHNICAL_SPEC.md:6723: ADMIN_PIN = "teacher1234"   # Claude Code: make this configurable via .env
+ONEBUK_TECHNICAL_SPEC.md:7087: ADMIN_PIN=teacher1234
+SYSTEM_EVOLUTION.md:65: - **Haptic/Voice Feedback**: Mastery breakthrough signals for F10 Voice Mode.

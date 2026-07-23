@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IAECLS | Knowledge Synthesis Inspector</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Space+Grotesk:wght@300;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-deep: #05050a;
+            --bg-panel: #0d0d1a;
+            --accent-primary: #4f46e5;
+            --accent-secondary: #06b6d4;
+            --text-main: #e2e8f0;
+            --text-dim: #94a3b8;
+            --border: rgba(255, 255, 255, 0.05);
+            --neon-glow: 0 0 20px rgba(79, 70, 229, 0.3);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background: var(--bg-deep);
+            color: var(--text-main);
+            font-family: 'Outfit', sans-serif;
+            overflow-x: hidden;
+            line-height: 1.6;
+        }
+
+        .container { max-width: 1400px; margin: 0 auto; padding: 2rem; }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 3rem;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 1.5rem;
+        }
+
+        .brand h1 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 2.2rem;
+            font-weight: 800;
+            background: linear-gradient(to right, #fff, var(--accent-secondary));
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .badge {
+            background: rgba(79, 70, 229, 0.1);
+            color: var(--accent-secondary);
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            border: 1px solid rgba(6, 182, 212, 0.3);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 3rem;
+        }
+
+        .stat-card {
+            background: var(--bg-panel);
+            padding: 1.5rem;
+            border-radius: 16px;
+            border: 1px solid var(--border);
+            text-align: center;
+            transition: transform 0.3s ease;
+        }
+
+        .stat-card:hover { transform: translateY(-5px); border-color: var(--accent-primary); }
+
+        .stat-card .value { font-size: 2.5rem; font-weight: 800; color: #fff; display: block; }
+        .stat-card .label { color: var(--text-dim); font-size: 0.9rem; }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 2rem;
+        }
+
+        .section-title {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 1.4rem;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .section-title i { color: var(--accent-secondary); }
+
+        .card {
+            background: var(--bg-panel);
+            border-radius: 20px;
+            padding: 1.5rem;
+            border: 1px solid var(--border);
+            margin-bottom: 2rem;
+        }
+
+        .concept-list { display: flex; flex-direction: column; gap: 1rem; }
+
+        .concept-item {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.25rem;
+            transition: all 0.2s ease;
+        }
+
+        .concept-item:hover { background: rgba(255, 255, 255, 0.04); border-color: var(--accent-primary); }
+
+        .concept-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 0.75rem;
+        }
+
+        .concept-name { font-size: 1.2rem; font-weight: 600; color: #fff; }
+        .concept-type { font-size: 0.75rem; color: var(--accent-secondary); background: rgba(6, 182, 212, 0.1); padding: 0.2rem 0.6rem; border-radius: 4px; }
+
+        .concept-definition { color: var(--text-dim); font-size: 0.95rem; margin-bottom: 1rem; }
+
+        .concept-meta {
+            display: flex;
+            gap: 1.5rem;
+            font-size: 0.85rem;
+            color: var(--text-dim);
+            border-top: 1px solid var(--border);
+            padding-top: 0.75rem;
+        }
+
+        .meta-item i { margin-right: 0.4rem; color: var(--accent-primary); }
+
+        .formula-box {
+            background: #1e1b4b;
+            color: #818cf8;
+            padding: 0.75rem;
+            border-radius: 8px;
+            font-family: 'Space Grotesk', monospace;
+            margin-top: 0.75rem;
+            border: 1px solid rgba(129, 140, 248, 0.2);
+        }
+
+        .misconception-card {
+            border-left: 4px solid #ef4444;
+            padding-left: 1rem;
+            margin-bottom: 1.25rem;
+        }
+
+        .error-text { color: #fca5a5; font-weight: 600; display: block; margin-bottom: 0.25rem; }
+        .correction-text { color: #4ade80; font-size: 0.9rem; }
+
+        .empty-state {
+            text-align: center;
+            padding: 4rem;
+            color: var(--text-dim);
+        }
+
+        .empty-state i { font-size: 3rem; margin-bottom: 1rem; opacity: 0.3; }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: var(--bg-deep); }
+        ::-webkit-scrollbar-thumb { background: #2d2d3a; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--accent-primary); }
+
+        .refresh-btn {
+            background: var(--accent-primary);
+            color: #fff;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .refresh-btn:hover { background: #4338ca; box-shadow: var(--neon-glow); }
+
+        @keyframes pulse {
+            0% { opacity: 0.6; }
+            50% { opacity: 1; }
+            100% { opacity: 0.6; }
+        }
+
+        .loading-shimmer { animation: pulse 1.5s infinite; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="brand">
+                <h1>KNOWLEDGE SYNTHESIS</h1>
+                <p style="color: var(--text-dim); font-size: 0.9rem;">Canonical Graph & Pedagogical Rules Inspector</p>
+            </div>
+            <div style="display: flex; gap: 1rem; align-items: center;">
+                <span class="badge"><i class="fas fa-brain"></i> Phase 2 Logic Active</span>
+                <button class="refresh-btn" onclick="loadData()">
+                    <i class="fas fa-sync-alt" id="refresh-icon"></i> Refresh Data
+                </button>
+            </div>
+        </header>
+
+        <div class="stats-grid" id="stats-container">
+            <div class="stat-card"><span class="value">--</span><span class="label">Total Concepts</span></div>
+            <div class="stat-card"><span class="value">--</span><span class="label">Relationships</span></div>
+            <div class="stat-card"><span class="value">--</span><span class="label">Formulas</span></div>
+            <div class="stat-card"><span class="value">--</span><span class="label">Learned Rules</span></div>
+        </div>
+
+        <div class="main-grid">
+            <div class="content-area">
+                <h2 class="section-title"><i class="fas fa-project-diagram"></i> Consolidated Concepts</h2>
+                <div class="card">
+                    <div id="concept-list" class="concept-list">
+                        <div class="empty-state">
+                            <i class="fas fa-search"></i>
+                            <p>No knowledge graph synthesized yet.<br>Upload a PDF and select chapters to begin.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="sidebar">
+                <h2 class="section-title"><i class="fas fa-exclamation-triangle"></i> Learned Misconceptions</h2>
+                <div class="card" id="misconception-list">
+                    <div class="empty-state">
+                        <p style="font-size: 0.9rem;">No dynamic rules generated yet. Student failures trigger this loop.</p>
+                    </div>
+                </div>
+
+                <h2 class="section-title"><i class="fas fa-link"></i> Dependency Map</h2>
+                <div class="card" id="dependency-list" style="font-size: 0.85rem; color: var(--text-dim);">
+                    <div class="empty-state">
+                        <p>No connections established.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        async function loadData() {
+            const btn = document.getElementById('refresh-icon');
+            btn.classList.add('fa-spin');
+            
+            try {
+                const response = await fetch('/api/dynamic_graph');
+                const data = await response.json();
+                renderGraph(data);
+            } catch (error) {
+                console.error("Fetch Error:", error);
+            } finally {
+                btn.classList.remove('fa-spin');
+            }
+        }
+
+        function renderGraph(data) {
+            const conceptList = document.getElementById('concept-list');
+            const misList = document.getElementById('misconception-list');
+            const depList = document.getElementById('dependency-list');
+            const statsGrid = document.getElementById('stats-container');
+
+            // 1. Flatten concepts
+            let allConcepts = [];
+            for (let sub in data.concepts) {
+                for (let chap in data.concepts[sub]) {
+                    allConcepts = allConcepts.concat(data.concepts[sub][chap]);
+                }
+            }
+
+            // 2. Render Stats
+            const relCount = Object.keys(data.dependencies || {}).length;
+            const formulaCount = Object.keys(data.formulas || {}).length;
+            const misCount = Object.keys(data.dynamic_misconceptions || {}).length;
+
+            statsGrid.innerHTML = `
+                <div class="stat-card"><span class="value">${allConcepts.length}</span><span class="label">Total Concepts</span></div>
+                <div class="stat-card"><span class="value">${relCount}</span><span class="label">Relationships</span></div>
+                <div class="stat-card"><span class="value">${formulaCount}</span><span class="label">Formulas</span></div>
+                <div class="stat-card"><span class="value">${misCount}</span><span class="label">Learned Rules</span></div>
+            `;
+
+            // 3. Render Concepts
+            if (allConcepts.length > 0) {
+                conceptList.innerHTML = allConcepts.map(c => `
+                    <div class="concept-item">
+                        <div class="concept-header">
+                            <span class="concept-name">${c.name}</span>
+                            <span class="concept-type">${c.concept_type || 'theory'}</span>
+                        </div>
+                        <p class="concept-definition">${c.core_principle?.scientific_definition || 'No definition extracted.'}</p>
+                        
+                        ${data.formulas[c.id] ? `<div class="formula-box"><i class="fas fa-square-root-alt"></i> ${data.formulas[c.id].primary || data.formulas[c.id]}</div>` : ''}
+
+                        <div class="concept-meta">
+                            <span class="meta-item"><i class="fas fa-check-circle"></i> Confidence: ${(c.confidence * 100).toFixed(0)}%</span>
+                            <span class="meta-item"><i class="fas fa-database"></i> Support: ${c.support_count || 1} chunks</span>
+                            <span class="meta-item"><i class="fas fa-layer-group"></i> ID: ${c.id}</span>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            // 4. Render Misconceptions
+            const misEntries = Object.entries(data.dynamic_misconceptions);
+            if (misEntries.length > 0) {
+                misList.innerHTML = misEntries.map(([concept, rules]) => `
+                    <div style="margin-bottom: 1.5rem;">
+                        <h4 style="font-size: 0.9rem; color: var(--accent-secondary); margin-bottom: 0.75rem;">${concept}</h4>
+                        ${rules.map(r => `
+                            <div class="misconception-card">
+                                <span class="error-text">ERROR: ${r.error}</span>
+                                <span class="correction-text">AI FIX: ${r.correction}</span>
+                            </div>
+                        `).join('')}
+                    </div>
+                `).join('');
+            } else {
+                misList.innerHTML = '<div class="empty-state"><p>No dynamic rules generated yet.</p></div>';
+            }
+
+            // 5. Render Dependencies
+            const depEntries = Object.entries(data.dependencies);
+            if (depEntries.length > 0) {
+                depList.innerHTML = depEntries.map(([id, deps]) => `
+                    <div style="margin-bottom: 0.5rem;">
+                        <span style="color: #fff;">${id}</span> <i class="fas fa-long-arrow-alt-right" style="margin: 0 0.5rem; opacity: 0.5;"></i> ${deps.join(', ')}
+                    </div>
+                `).join('');
+            } else {
+                depList.innerHTML = '<div class="empty-state"><p>No connections established.</p></div>';
+            }
+        }
+
+        // Auto-load on entry
+        window.onload = loadData;
+    </script>
+</body>
+</html>

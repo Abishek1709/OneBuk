@@ -1,0 +1,50 @@
+{
+  "EC_01": [
+    {"q": "What is the smallest unit of electric charge?", "a": "1.6 x 10^-19 C", "b": "1 C", "c": "9.1 x 10^-31 C", "d": "1.6 x 10^-16 C", "cor": "A", "m_a": "Correct", "m_b": "magnitude_confusion", "m_c": "confuses_mass_with_charge", "m_d": "exponent_error", "desc": "elementary charge (e) is approx 1.6 x 10^-19 C.", "diff": "L1"},
+    {"q": "A body is positively charged. This means it has:", "a": "Gained protons", "b": "Lost electrons", "c": "Gained electrons", "d": "Lost protons", "cor": "B", "m_a": "protons_move_misconception", "m_b": "Correct", "m_c": "sign_confusion", "m_d": "protons_move_misconception", "desc": "Charging happens by transfer of electrons.", "diff": "L2"},
+    {"q": "Distance between charges is doubled. The force becomes:", "a": "2x", "b": "1/2x", "c": "1/4x", "d": "4x", "cor": "C", "m_a": "direct_proportionality_misconception", "m_b": "inverse_linear_misconception", "m_c": "Correct", "m_d": "square_proportionality_misconception", "desc": "Inverse Square Law: F ∝ 1/r².", "diff": "L3"},
+    {"q": "If an object has 10^18 electrons. What is its total charge?", "a": "-0.16 C", "b": "0.16 C", "c": "-1.6 C", "d": "1.6 C", "cor": "A", "m_a": "Correct", "m_b": "sign_confusion", "m_c": "decimal_error", "m_d": "calculation_error", "desc": "Q = n*e = 10^18 * (-1.6x10^-19) = -0.16 C.", "diff": "L4"}
+  ],
+  "EC_02": [
+    {"q": "Direction of conventional current?", "a": "- to +", "b": "+ to -", "c": "Same as electrons", "d": "None", "cor": "B", "m_a": "electron_flow_confusion", "m_b": "Correct", "m_c": "electron_flow_confusion", "m_d": "random_guessing", "desc": "Current flows + to -.", "diff": "L1"},
+    {"q": "1 Ampere = ?", "a": "1 J/s", "b": "1 C/s", "c": "1 V/ohm", "d": "B & C", "cor": "D", "m_a": "power_confusion", "m_b": "incomplete_understanding", "m_c": "incomplete_understanding", "m_d": "Correct", "desc": "I = Q/t and I = V/R.", "diff": "L2"},
+    {"q": "0.5A for 10 minutes. Total charge?", "a": "5 C", "b": "50 C", "c": "300 C", "d": "600 C", "cor": "C", "m_a": "unit_conversion_ignored", "m_b": "unit_conversion_partial", "m_c": "Correct", "m_d": "wrong_formula", "desc": "Q = I*t = 0.5 * 600 = 300C.", "diff": "L3"},
+    {"q": "A circuit breaks. The current becomes:", "a": "Infinite", "b": "Depends on battery", "c": "Zero", "d": "Same as before", "cor": "C", "m_a": "short_circuit_confusion", "m_b": "continuity_misconception", "m_c": "Correct", "m_d": "persistence_misconception", "desc": "Breaking path causes I = 0.", "diff": "L4"}
+  ],
+  "EC_03": [
+    {"q": "Device for measuring Potential Difference?", "a": "Ammeter", "b": "Voltmeter", "c": "Galvanometer", "d": "Rheostat", "cor": "B", "m_a": "instrument_confusion", "m_b": "Correct", "m_c": "instrument_confusion", "m_d": "instrument_confusion", "desc": "Voltmeter measures tension.", "diff": "L1"},
+    {"q": "1 Volt definition?", "a": "1 J per C", "b": "1 C per J", "c": "1 A per ohm", "d": "1 J per s", "cor": "A", "m_a": "Correct", "m_b": "inverted_formula", "m_c": "resistance_confusion", "m_d": "power_confusion", "desc": "V = W / Q.", "diff": "L2"},
+    {"q": "Work to move 4C across 12V?", "a": "3 J", "b": "48 J", "c": "16 J", "d": "8 J", "cor": "B", "m_a": "inverted_formula", "m_b": "Correct", "m_c": "addition_error", "m_d": "subtraction_error", "desc": "W = V * Q = 12 * 4 = 48J.", "diff": "L3"},
+    {"q": "If current in a 5 ohm resistor is 2A, the potential difference across it is:", "a": "10V", "b": "2.5V", "c": "7V", "d": "25V", "cor": "A", "m_a": "Correct", "m_b": "division_error", "m_c": "addition_error", "m_d": "square_error", "desc": "V = IR = 2 * 5 = 10V.", "diff": "L4"}
+  ],
+  "EC_04": [
+    {"q": "Wire length doubles, resistance will:", "a": "Same", "b": "Double", "c": "Halve", "d": "4x", "cor": "B", "m_a": "no_effect_misconception", "m_b": "Correct", "m_c": "inverse_relation_error", "m_d": "area_confusion", "desc": "R ∝ L.", "diff": "L1"},
+    {"q": "Resistivity depends on:", "a": "Length", "b": "Area", "c": "Material/Temp", "d": "Shape", "cor": "C", "m_a": "resistance_confusion", "m_b": "resistance_confusion", "m_c": "Correct", "m_d": "resistance_confusion", "desc": "Intrinsic property.", "diff": "L2"},
+    {"q": "Wire stretched to double length. Resistance?", "a": "2R", "b": "4R", "c": "R/2", "d": "R/4", "cor": "B", "m_a": "volume_conservation_ignored", "m_b": "Correct", "m_c": "volume_conservation_ignored", "m_d": "inverse_relation_error", "desc": "L doubles, Area halves -> 4R.", "diff": "L3"},
+    {"q": "Double length and double diameter. New Resistance?", "a": "2R", "b": "1/2R", "c": "R", "d": "4R", "cor": "B", "m_a": "linear_diameter_error", "m_b": "Correct", "m_c": "no_effect_misconception", "m_d": "squared_scaling_error", "desc": "L -> 2L, A -> 4A (d²). R = ρ(2L)/(4A) = 1/2 R.", "diff": "L4"}
+  ],
+  "EC_07": [
+    {"q": "Home appliances connected in?", "a": "Series", "b": "Parallel", "c": "Mixed", "d": "None", "cor": "B", "m_a": "series_circuit_confusion", "m_b": "Correct", "m_c": "random_guessing", "m_d": "random_guessing", "desc": "Constant 220V.", "diff": "L1"},
+    {"q": "Two 10 ohm resistors in parallel?", "a": "20 ohms", "b": "10 ohms", "c": "5 ohms", "d": "1 ohm", "cor": "C", "m_a": "series_calculation_error", "m_b": "no_effect_misconception", "m_c": "Correct", "m_d": "math_error", "desc": "1/R = 2/10 -> R=5.", "diff": "L2"},
+    {"q": "Add resistor in parallel. Total resistance?", "a": "Increase", "b": "Decrease", "c": "No change", "d": "Voltage up", "cor": "B", "m_a": "series_circuit_confusion", "m_b": "Correct", "m_c": "no_effect_misconception", "m_d": "voltage_misconception", "desc": "More paths reduce R.", "diff": "L3"},
+    {"q": "If 12V is across two parallel resistors of 4 and 6 ohms, the total current is:", "a": "2A", "b": "5A", "c": "10A", "d": "12A", "cor": "B", "m_a": "series_error", "m_b": "Correct", "m_c": "divider_error", "m_d": "calculation_error", "desc": "12/4 + 12/6 = 3 + 2 = 5A.", "diff": "L4"}
+  ],
+  "EC_08": [
+    {"q": "Commercial energy unit?", "a": "J", "b": "W", "c": "kWh", "d": "A", "cor": "C", "m_a": "scientific_unit_confusion", "m_b": "power_unit_confusion", "m_c": "Correct", "m_d": "current_unit_confusion", "desc": "kWh = 1 unit.", "diff": "L1"},
+    {"q": "NOT a Power formula?", "a": "VI", "b": "I²R", "c": "V²/R", "d": "V/I", "cor": "D", "m_a": "formula_confusion", "m_b": "formula_confusion", "m_c": "formula_confusion", "m_d": "Correct", "desc": "V/I is Resistance.", "diff": "L2"},
+    {"q": "100W bulb, 5h daily, 30 days. Energy?", "a": "15 kWh", "b": "1.5 kWh", "c": "150 kWh", "d": "500 kWh", "cor": "A", "m_a": "Correct", "m_b": "decimal_error", "m_c": "days_ignored", "m_d": "math_error", "desc": "0.1kW * 150h = 15kWh.", "diff": "L3"},
+    {"q": "Max power of 10-ohm heater on 200V?", "a": "2kW", "b": "4kW", "c": "20W", "d": "40W", "cor": "B", "m_a": "linear_scaling_error", "m_b": "Correct", "m_c": "square_error", "m_d": "decimal_error", "desc": "P = V²/R = 200²/10 = 4000W = 4kW.", "diff": "L4"}
+  ],
+  "EC_09": [
+    {"q": "Joule's Law heating H = ?", "a": "VIt", "b": "IRt", "c": "V²It", "d": "I²Rt", "cor": "D", "m_a": "alternative_formula", "m_b": "formula_confusion", "m_c": "formula_confusion", "m_d": "Correct", "desc": "H ∝ I²Rt.", "diff": "L1"},
+    {"q": "Indandescent bulb filament?", "a": "Cu", "b": "Al", "c": "W", "d": "NiCr", "cor": "C", "m_a": "conductor_confusion", "m_b": "conductor_confusion", "m_c": "Correct", "m_d": "heater_element_confusion", "desc": "Tungsten (high MP).", "diff": "L2"},
+    {"q": "5-ohm heater, 4A, 10s. Heat?", "a": "200J", "b": "400J", "c": "800J", "d": "1600J", "cor": "C", "m_a": "formula_confusion", "m_b": "math_error", "m_c": "Correct", "m_d": "square_error", "desc": "H = 16*5*10 = 800J.", "diff": "L3"},
+    {"q": "If current in a resistor doubles, heat produced in same time:", "a": "Doubles", "b": "Quadruples", "c": "Remains same", "d": "Halves", "cor": "B", "m_a": "linear_scaling_error", "m_b": "Correct", "m_c": "no_effect_misconception", "m_d": "inverse_relation_error", "desc": "H ∝ I². 2² = 4.", "diff": "L4"}
+  ],
+  "EC_10": [
+    {"q": "Fuse wire should have?", "a": "High MP", "b": "Low MP", "c": "High R", "d": "B & C", "cor": "D", "m_a": "heater_element_confusion", "m_b": "incomplete_understanding", "m_c": "incomplete_understanding", "m_d": "Correct", "desc": "Low MP to break, High R to heat.", "diff": "L1"},
+    {"q": "MCB principle?", "a": "Heat", "b": "Mag", "c": "Chem", "d": "A & B", "cor": "D", "m_a": "incomplete_understanding", "m_b": "incomplete_understanding", "m_c": "random_guessing", "m_d": "Correct", "desc": "Thermal-magnetic.", "diff": "L2"},
+    {"q": "5A fuse, 2.2kW, 220V circuit. Safe?", "a": "Yes", "b": "No, blow", "c": "Yes, overheat", "d": "Maybe", "cor": "B", "m_a": "calculation_error", "m_b": "Correct", "m_c": "misconception", "m_d": "random_guessing", "desc": "10A > 5A.", "diff": "L3"},
+    {"q": "Grounding a metal appliance prevents:", "a": "Overheating", "b": "Short circuit", "c": "Electric shock", "d": "High bills", "cor": "C", "m_a": "thermal_misconception", "m_b": "topology_confusion", "m_c": "Correct", "m_d": "economic_misconception", "desc": "Current flows to Earth instead of user.", "diff": "L4"}
+  ]
+}

@@ -1,0 +1,107 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Your Learning Journey</title>
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-base:    #07090f;
+            --bg-surface: #0e1220;
+            --bg-card:    #151c2e;
+            --bg-hover:   #1c2540;
+            --text-1:     #eef2ff;
+            --text-2:     #7c8fba;
+            --text-3:     #3a4d6b;
+            --green:      #1fdb96;
+            --amber:      #f5a822;
+            --blue:       #4d9eff;
+            --red:        #f04f6a;
+            --purple:     #b57bff;
+            --border:     rgba(255,255,255,0.06);
+            --border-md:  rgba(255,255,255,0.11);
+            --ease:       cubic-bezier(0.4,0,0.2,1);
+            --font:       'Sora', -apple-system, sans-serif;
+        }
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: var(--font);
+            background: var(--bg-base);
+            color: var(--text-1);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* â”€â”€ HEADER â”€â”€ */
+        header {
+            height: 56px;
+            padding: 0 22px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--border);
+            background: var(--bg-surface);
+            flex-shrink: 0;
+            z-index: 20;
+            gap: 16px;
+        }
+        .hdr-brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+        .hdr-logo {
+            width: 30px; height: 30px; border-radius: 8px;
+            background: linear-gradient(135deg, #4d9eff, #1fdb96);
+         
+<truncated 45214 bytes>
+ath.min(...vArr), vMax = Math.max(...vArr);
+    const vR   = (vMax - vMin) || 1;
+    const pad  = 8;
+    const n    = vArr.length;
+
+    ctx.strokeStyle = '#b57bff';
+    ctx.lineWidth   = 1.5;
+    ctx.beginPath();
+    for (let i = 0; i < n; i++) {
+        const x = (i / (n - 1)) * w;
+        const y = h - pad - ((vArr[i] - vMin) / vR) * (h - 2 * pad);
+        i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+}
+
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// D3 GRAPH â€” safe enter/update/exit
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+function buildGraph(data) {
+    const nodes   = data.nodes   || [];
+    const edges   = data.edges   || [];
+    const riskSet = new Set((data.acse_alerts || []).map(a => a.concept));
+
+    // â”€â”€ Links â”€â”€
+    gLink = gLink.data(edges, d => (d.source.id ?? d.source) + 'â†’' + (d.target.id ?? d.target));
+    gLink.exit().remove();
+    gLink = gLink.enter().append('line').attr('marker-end','url(#arr)')
+        .merge(gLink);
+    gLink.attr('class', d => {
+        const tid = d.target.id ?? d.target;
+        const tn  = nodes.find(n => n.id === tid);
+        return (tn && (riskSet.has(tn.id) || riskSet.has(tn.name))) ? 'link risk' : 'link';
+    });
+
+    // â”€â”€ Nodes â”€â”€
+    gNode = gNode.data(nodes, d => d.id);
+    gNode.exit().remove();
+
+    const entered = gNode.enter().append('g')
+        .attr('class','node')
+        .call(d3.drag()
+            .on('start', (e,d) => { if (!e.active) simulation.alphaTarget(0.3).restart(); d.fx = d.x; d.fy = d.y; })
+            .on('drag',  (e,d) => { d.fx = e.x; d.fy = e.y; })
+            .on('end',   (e,d) => { if (!e.active) simulation.alphaTarget(0); d.fx = null; d.fy = null; }))
+        .on('click', (e,d) => { e.stopPropagation(); 
+<truncated 2975 bytes>
+
+NOTE: The output was truncated because it was too long. Use a more targeted query or a smaller range to get the information you need.

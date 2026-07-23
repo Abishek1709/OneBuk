@@ -1,0 +1,22 @@
+{
+  "book_id": "BIO_VAL",
+  "version": "v3",
+  "concepts": {
+    "Dynamic_Subject": {
+      "Chapter_BIO_VAL": []
+    }
+  },
+  "formulas": {},
+  "dependencies": {},
+  "validation": {
+    "errors": [],
+    "warnings": [
+      {
+        "type": "low_coverage",
+        "message": "Coverage is 0.0%, below 90% threshold."
+      }
+    ],
+    "confidence_score": 0.98
+  },
+  "corrections": []
+}

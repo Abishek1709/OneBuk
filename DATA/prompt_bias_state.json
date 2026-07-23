@@ -1,0 +1,13 @@
+{
+  "formula_errors": 6,
+  "definition_errors": 3,
+  "relationship_errors": 0,
+  "misconception_gaps": 0,
+  "total_extractions": 3,
+  "prompt_weights": {
+    "formula_emphasis": 1.3000000000000003,
+    "definition_emphasis": 1.3000000000000003,
+    "relationship_emphasis": 0.8499999999999999,
+    "misconception_emphasis": 1.0
+  }
+}

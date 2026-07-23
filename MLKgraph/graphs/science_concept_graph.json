@@ -1,0 +1,62 @@
+{
+  "EC_01": {
+    "name": "Electric Charge",
+    "subject": "Science",
+    "chapter": "Electric Circuits",
+    "concept_type": "theory"
+  },
+  "EC_02": {
+    "name": "Electric Current",
+    "subject": "Science",
+    "chapter": "Electric Circuits",
+    "concept_type": "theory"
+  },
+  "EC_03": {
+    "name": "Electric Potential Difference",
+    "subject": "Science",
+    "chapter": "Electric Circuits",
+    "concept_type": "theory"
+  },
+  "EC_04": {
+    "name": "Resistance",
+    "subject": "Science",
+    "chapter": "Electric Circuits",
+    "concept_type": "theory"
+  },
+  "EC_05": {
+    "name": "Ohm's Law",
+    "subject": "Science",
+    "chapter": "Electric Circuits",
+    "concept_type": "law"
+  },
+  "EC_06": {
+    "name": "Series Circuit",
+    "subject": "Science",
+    "chapter": "Electric Circuits",
+    "concept_type": "application"
+  },
+  "EC_07": {
+    "name": "Parallel Circuit",
+    "subject": "Science",
+    "chapter": "Electric Circuits",
+    "concept_type": "application"
+  },
+  "EC_08": {
+    "name": "Electric Power",
+    "subject": "Science",
+    "chapter": "Electric Circuits",
+    "concept_type": "derived_concept"
+  },
+  "EC_09": {
+    "name": "Heating Effect of Current",
+    "subject": "Science",
+    "chapter": "Electric Circuits",
+    "concept_type": "phenomenon"
+  },
+  "EC_10": {
+    "name": "Safety Devices (Fuse & MCB)",
+    "subject": "Science",
+    "chapter": "Electric Circuits",
+    "concept_type": "application"
+  }
+}

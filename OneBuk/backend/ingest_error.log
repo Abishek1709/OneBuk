@@ -1,0 +1,5 @@
+Traceback (most recent call last):
+  File "C:\Users\abish\OneDrive\Desktop\Offline_Ai\OneBuk\backend\pipeline\ingest_orchestrator.py", line 89, in run
+    logger.info(f"Ingestion complete for book {book_id}: {stats}")
+                                                          ^^^^^
+NameError: name 'stats' is not defined

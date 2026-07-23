@@ -1,0 +1,78 @@
+﻿RUNNING ARBITRATED COGNITIVE TUTOR TESTS...
+
+
+=================================
+--- CASE 1: Prediction (Voltage vs Current) ---
+
+[META OUTCOMES]
+{
+  "anticipation_used": true,
+  "root_cause_detected": false,
+  "cognitive_load": "OPTIMAL",
+  "strategy": "RETEACH_DEEPLY",
+  "behavior_detected": "standard_error"
+}
+
+[LAYERED EXPLANATIONS STRIPPED BY ARBITRATOR]
+  [SURFACE] Before we continue, remember: Voltage and Current are fundamentally different.
+
+It's easy to confuse them, but they are different. Specifically, Voltage is the electrical force or pressure that pushes the charge, whereas Current is the property of Current. Let's review Voltage. It's a foundational part of this system.
+  [CORE] Before we continue, remember: Voltage and Current are fundamentally different.
+
+It's easy to confuse them, but they are different. Specifically, Voltage is the electrical force or pressure that pushes the charge, whereas Current is the property of Current. Let's review Voltage. It's a foundational part of this system. Think of voltage like the pressure forcing water through a hose. The harder the push, the higher the voltage. Remember, these properties interact but are distinct.
+  [DEEP] Before we continue, remember: Voltage and Current are fundamentally different.
+
+It's easy to confuse them, but they are different. Specifically, Voltage is the electrical force or pressure that pushes the charge, whereas Current is the property of Current. Let's review Voltage. It's a foundational part of this system. Think of voltage like the pressure forcing water through a hose. The harder the push, the higher the voltage. Remember, these properties interact but are distinct. This happens because at the microscopic level, these forces are explicitly decoupled. Keep this model in mind for the next questions.
+
+=================================
+--- CASE 2: Root Cause (Charge before Current) ---
+
+[META OUTCOMES]
+{
+  "anticipation_used": false,
+  "root_cause_detected": true,
+  "cognitive_load": "OPTIMAL",
+  "strategy": "RETEACH_PREREQUISITE",
+  "behavior_detected": "hesitation"
+}
+
+[LAYERED EXPLANATIONS STRIPPED BY ARBITRATOR]
+  [SURFACE] Before we master this, we have to fix a foundational understanding. Before we continue, we need to make sure you fully understand Charge first.
+  [CORE] Before we master this, we have to fix a foundational understanding. Before we continue, we need to make sure you fully understand Charge first. Let's cover that prerequisite now.
+  [DEEP] Before we master this, we have to fix a foundational understanding. Before we continue, we need to make sure you fully understand Charge first. Let's cover that prerequisite now.
+
+=================================
+--- CASE 3: Cognitive Overload ---
+
+[META OUTCOMES]
+{
+  "anticipation_used": false,
+  "root_cause_detected": false,
+  "cognitive_load": "HIGH",
+  "strategy": "TARGETED_EXPLANATION",
+  "behavior_detected": "hesitation"
+}
+
+[LAYERED EXPLANATIONS STRIPPED BY ARBITRATOR]
+  [SURFACE] Let's strip away the noise. Just focus on this one core idea: Let's review Resistance. It's a foundational part of this system.
+  [CORE] Let's strip away the noise. Just focus on this one core idea: Let's review Resistance. It's a foundational part of this system. Remember, these properties interact but are distinct.
+  [DEEP] Let's strip away the noise. Just focus on this one core idea: Let's review Resistance. It's a foundational part of this system. Remember, these properties interact but are distinct.
+
+=================================
+--- CASE 5: Behavior Detection (Rote Learning) ---
+
+[META OUTCOMES]
+{
+  "anticipation_used": false,
+  "root_cause_detected": false,
+  "cognitive_load": "OPTIMAL",
+  "strategy": "PROGRESSIVE_HINT_CHAIN",
+  "behavior_detected": "rote_learning"
+}
+
+[LAYERED EXPLANATIONS STRIPPED BY ARBITRATOR]
+  [SURFACE] You've memorized the correct conclusion, but let's understand the actual 'WHY' behind it.
+  [CORE] You've memorized the correct conclusion, but let's understand the actual 'WHY' behind it.
+  [DEEP] You've memorized the correct conclusion, but let's understand the actual 'WHY' behind it. 
+
+Consider this: If you have a battery completely disconnected from a circuit, does it still have voltage?

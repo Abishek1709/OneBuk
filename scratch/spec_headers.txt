@@ -1,0 +1,234 @@
+Line 1: # OneBuk — Technical Implementation Documentation
+Line 2: ## AI-Native Physics Learning OS · Offline · Raspberry Pi 4 (8GB) · Gemma 1B
+Line 14: ## Table of Contents
+Line 38: ## 1. Project Overview
+Line 40: ### What is OneBuk?
+Line 54: ### Core Constraints (Non-Negotiable)
+Line 63: ### Technology Stack
+Line 83: ## 2. System Architecture
+Line 115: ### Request Flow
+Line 130: ### Memory Budget (Pi 4, 8GB)
+Line 144: ## 3. Hardware & OS Setup
+Line 146: ### Prerequisites (done by human before running scripts)
+Line 153: ### OS Configuration (run on Pi as `pi` user)
+Line 156: # Update system
+Line 159: # Install system dependencies
+Line 170: # Verify versions
+Line 175: # Set up swap (important for compile steps)
+Line 181: # Set CPU governor to performance
+Line 187: ## 4. Complete Directory Structure
+Line 265: ## 5. Installation Scripts
+Line 267: ### scripts/setup.sh
+Line 270: #!/bin/bash
+Line 280: # --- Backend Python environment ---
+Line 287: # llama-cpp-python needs special flags for Pi ARM64
+Line 295: # --- Download model ---
+Line 299: # --- Frontend ---
+Line 307: # --- Database ---
+Line 319: # --- Systemd services ---
+Line 341: ### scripts/download_model.sh
+Line 344: #!/bin/bash
+Line 349: # Hugging Face direct download — lmstudio-community mirror (reliable)
+Line 352: # NOTE TO CLAUDE CODE: The URL above is a fallback. Primary target model is:
+Line 353: # bartowski/gemma-2-1b-it-GGUF  file: gemma-2-1b-it-Q4_K_M.gguf (~700MB)
+Line 354: # Use this URL:
+Line 372: ### scripts/build_frontend.sh
+Line 375: #!/bin/bash
+Line 384: # Copy built files to backend static dir so FastAPI can serve them
+Line 390: ### scripts/start_dev.sh
+Line 393: #!/bin/bash
+Line 394: # Development mode: runs both servers with hot reload
+Line 398: # Start backend in background
+Line 404: # Start frontend dev server
+Line 420: ## 6. Backend — FastAPI Application
+Line 422: ### backend/requirements.txt
+Line 436: # llama-cpp-python installed separately in setup.sh with cmake flags
+Line 439: ### backend/config.py
+Line 490: ### backend/database.py
+Line 604: ## 7. LLM Engine — Gemma 1B via llama-cpp-python
+Line 606: ### backend/models/llm.py
+Line 624: # ─── Singleton ──────────────────────────────────────────────────────────────
+Line 650: # ─── Gemma chat template ─────────────────────────────────────────────────────
+Line 681: # ─── Async inference ─────────────────────────────────────────────────────────
+Line 750: ## 8. Database Schema
+Line 780: ## 9. Misconception Taxonomy Data
+Line 782: ### backend/data/misconceptions.json
+Line 1021: ## 10. Concept Graph Data
+Line 1023: ### backend/data/physics_graph.json
+Line 1589: ## 11. Challenge Bank Data
+Line 1591: ### backend/data/challenges.json
+Line 1671: ## 12. All API Routes — Full Implementation
+Line 1673: ### backend/models/misconception_engine.py
+Line 1740: ### backend/models/concept_graph.py
+Line 1837: ### backend/models/challenge_evaluator.py
+Line 1896: ### backend/routes/auth.py
+Line 1934: # Dependency: get current student_id from Authorization header
+Line 1980: ### backend/routes/diagnostic.py
+Line 2061: ### backend/routes/graph.py
+Line 2113: ### backend/routes/chat.py
+Line 2297: ### backend/routes/challenge.py
+Line 2395: ### backend/routes/simulation.py
+Line 2462: ### backend/main.py
+Line 2479: # Import all routers
+Line 2509: # CORS — allow all origins (offline LAN use)
+Line 2518: # API routes
+Line 2526: # Health check
+Line 2531: # Serve React frontend (production)
+Line 2544: ## 13. System Prompt Library
+Line 2546: ### backend/prompts.py
+Line 2636: ## 14. Frontend — React Application
+Line 2638: ### frontend/package.json
+Line 2670: ### frontend/vite.config.js
+Line 2700: ### frontend/tailwind.config.js
+Line 2728: ### frontend/src/index.css
+Line 2779: ### frontend/src/api/client.js
+Line 2846: ### frontend/src/store/useStore.js
+Line 2909: ### frontend/src/main.jsx
+Line 2925: ### frontend/src/App.jsx
+Line 2965: ## 15. All React Pages
+Line 2967: ### frontend/src/pages/WelcomePage.jsx
+Line 3078: ### frontend/src/pages/DiagnosticPage.jsx
+Line 3231: ### frontend/src/pages/GraphPage.jsx
+Line 3356: ### frontend/src/pages/LearningPage.jsx
+Line 3520: ### frontend/src/pages/SimulationPage.jsx
+Line 3612: ## 16. All React Components
+Line 3614: ### frontend/src/components/ConceptGraph.jsx
+Line 3727: ### frontend/src/components/ChatInterface.jsx
+Line 3814: ### frontend/src/components/AgentSelector.jsx
+Line 3884: ### frontend/src/components/MasteryBar.jsx
+Line 3924: ### frontend/src/components/ChallengePanel.jsx
+Line 4052: ### frontend/src/components/SimulationCanvas.jsx
+Line 4270: ## 17. Systemd & Nginx Configuration
+Line 4272: ### systemd/onebuk-backend.service
+Line 4289: # Give Gemma 1B time to load on startup
+Line 4296: ### systemd/onebuk-nginx.conf
+Line 4344: ## 18. Configuration & Environment
+Line 4346: ### backend/.env (optional overrides)
+Line 4349: # Uncomment and edit to override defaults from config.py
+Line 4351: # DEBUG=true
+Line 4352: # N_CTX=1024         # reduce if you get out-of-memory errors
+Line 4353: # N_THREADS=4
+Line 4354: # MAX_TOKENS=256     # reduce for faster (but shorter) responses
+Line 4355: # TEMPERATURE=0.7
+Line 4360: ## 19. Startup & Testing Checklist
+Line 4364: ### Service Health Checks
+Line 4367: # 1. Backend health
+Line 4369: # Expected: {"status":"ok","app":"OneBuk","version":"1.0.0"}
+Line 4371: # 2. Model loaded
+Line 4373: # Expected: JSON with "questions" array of 20 items
+Line 4375: # 3. Register a test student
+Line 4379: # Expected: {"token": "...", "student_id": 1, "name": "TestStudent"}
+Line 4381: # 4. Graph loads (use token from step 3)
+Line 4385: # Expected: JSON with "nodes", "edges", "recommended" arrays
+Line 4387: # 5. Check systemd service
+Line 4389: # Expected: Active: active (running)
+Line 4392: ### Frontend Checks
+Line 4395: # Verify build output exists
+Line 4397: # Expected: index.html, assets/
+Line 4399: # Verify nginx is serving correctly
+Line 4401: # Expected: HTTP/1.1 200 OK
+Line 4404: ### Memory Usage Check
+Line 4407: # Run this after ~5 minutes of operation to verify memory is stable
+Line 4409: # Expected: Used < 3GB (Gemma 1B + OS + all services)
+Line 4411: # Check process memory
+Line 4413: # RSS column should show ~800MB-1.2GB
+Line 4416: ### LLM Response Test
+Line 4419: # After registering and getting a token:
+Line 4422: # Start a learning session (this calls Gemma 1B — may take 10-30s)
+Line 4427: # Expected: JSON with "opening_message" containing a Socratic question from Gemma
+Line 4432: ## 20. Performance Notes for Raspberry Pi 4
+Line 4461: ## 21. README.md
+Line 4466: # OneBuk
+Line 4470: ## Quick Start
+Line 4473: # One-time setup (requires internet for model download)
+Line 4476: # After setup — access from any device on same WiFi:
+Line 4477: # http://[raspberry-pi-ip-address]
+Line 4479: # Check Pi IP address:
+Line 4483: ## What it does
+Line 4491: ## Tech
+Line 4498: ## Useful commands
+Line 4501: # View backend logs
+Line 4504: # Restart backend
+Line 4507: # Development mode (hot reload, no nginx)
+Line 4510: # Rebuild frontend after changes
+Line 4514: ## AI Response Speed
+Line 4528: ## 22. Remaining Files — Complete Implementations
+Line 4530: ### backend/models/__init__.py
+Line 4533: # Makes models/ a Python package
+Line 4549: ### backend/routes/__init__.py
+Line 4552: # Makes routes/ a Python package
+Line 4555: ### frontend/index.html
+Line 4575: ### frontend/postcss.config.js
+Line 4586: ### frontend/src/components/BeliefMap.jsx
+Line 4705: ## 23. Additional Backend Data — Misconceptions M016–M050
+Line 5204: ## 24. Additional Challenge Entries — Complete Set
+Line 5354: ## 25. Claude Code Implementation Order
+Line 5415: ## 26. Offline Font Fallback (Fully Air-Gapped Operation)
+Line 5423: # Add this to scripts/setup.sh before the frontend build step:
+Line 5470: ## 27. Complete Simulation Engine — All Types
+Line 5475: ### frontend/src/components/SimulationCanvas.jsx — Full Replacement
+Line 6248: ## 28. Profile & Progress Page
+Line 6250: ### frontend/src/pages/ProfilePage.jsx
+Line 6429: ## 29. Error Boundary Component
+Line 6431: ### frontend/src/components/ErrorBoundary.jsx
+Line 6508: ## 30. Backup & Restore Scripts
+Line 6510: ### scripts/backup.sh
+Line 6513: #!/bin/bash
+Line 6514: # Creates a timestamped backup of the OneBuk database and model.
+Line 6515: # Safe to run at any time — does not stop the service.
+Line 6525: # Database — SQLite safe copy using sqlite3 .backup command
+Line 6530: # Config
+Line 6535: # Metadata file
+Line 6547: # Compress
+Line 6554: # Keep only the last 10 backups
+Line 6560: ### scripts/restore.sh
+Line 6563: #!/bin/bash
+Line 6564: # Restores OneBuk database from a backup archive.
+Line 6565: # Usage: bash scripts/restore.sh /path/to/onebuk_20241028_120000.tar.gz
+Line 6587: # Stop backend
+Line 6590: # Restore database
+Line 6594: # Restart backend
+Line 6603: ### scripts/update.sh
+Line 6606: #!/bin/bash
+Line 6607: # Pull latest OneBuk code (if using git) and rebuild frontend.
+Line 6608: # Run after making changes to the codebase.
+Line 6615: # Backup first
+Line 6619: # Rebuild frontend
+Line 6623: # Restart backend to pick up any Python changes
+Line 6638: ## 31. Network Configuration — Hosting on Classroom LAN
+Line 6640: ### Raspberry Pi as a WiFi Hotspot (optional — no router needed)
+Line 6645: ### scripts/setup_hotspot.sh
+Line 6648: #!/bin/bash
+Line 6649: # Converts the Pi into a WiFi access point named "OneBuk".
+Line 6650: # Students connect to "OneBuk" WiFi, then open http://192.168.4.1
+Line 6657: # hostapd config
+Line 6676: # dnsmasq config
+Line 6683: # Static IP for wlan0
+Line 6705: ## 32. Admin Route — Teacher Dashboard
+Line 6707: ### backend/routes/admin.py
+Line 6808: ### frontend/src/pages/AdminPage.jsx
+Line 7006: ## 33. Performance Tuning for Pi 4
+Line 7008: ### backend/models/llm.py — Pi-Optimised Additions
+Line 7055: ## 34. Complete .env.example
+Line 7057: ### backend/.env.example
+Line 7060: # OneBuk Backend Configuration
+Line 7061: # Copy this file to .env and edit values as needed.
+Line 7062: # All values below are the defaults from config.py.
+Line 7064: # ── LLM ──────────────────────────────────────────────────────
+Line 7065: # Path to Gemma GGUF model file
+Line 7068: # Context window size — reduce to 1024 if seeing memory warnings
+Line 7071: # CPU threads — 4 for Pi 4 (all cores). Reduce to 3 if Pi runs hot.
+Line 7074: # Max tokens per response — reduce to 256 for faster but shorter answers
+Line 7077: # Temperature — 0.7 is balanced. Lower = more predictable, Higher = more creative
+Line 7080: # ── Security ─────────────────────────────────────────────────
+Line 7081: # CHANGE THIS in any deployment shared with others
+Line 7084: # ── Admin ─────────────────────────────────────────────────────
+Line 7085: # Teacher dashboard PIN — change before sharing with students
+Line 7086: # Note: also update ADMIN_PIN in backend/routes/admin.py
+Line 7089: # ── Database ─────────────────────────────────────────────────
+Line 7092: # ── Debug ────────────────────────────────────────────────────
+Line 7098: ## 35. Loading Screen Component
+Line 7100: ### frontend/src/components/LoadingScreen.jsx
+Line 7168: ## 36. Matter.js Download in Setup Script
+Line 7187: ## 37. Final File Count & Completion Checklist
+Line 7269: # Run after setup — should all return OK
