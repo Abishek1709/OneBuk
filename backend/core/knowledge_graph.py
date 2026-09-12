@@ -76,6 +76,10 @@ class KnowledgeGraph:
                 for dep in c.get("dependencies", []):
                     self.graph.add_edge(dep, cid)
 
+    def get_all_concepts(self) -> List[str]:
+        """Returns all concept IDs in the graph."""
+        return list(self.graph.nodes)
+
     def get_prerequisites(self, concept_id: str) -> List[str]:
         """Returns direct prerequisites that must be mastered before concept_id."""
         if concept_id not in self.graph:
