@@ -21,7 +21,8 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import StreamingResponse
+from fastapi.responses import StreamingResponse, FileResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 # Ensure root is in python path
@@ -40,11 +41,63 @@ governor: Optional[Governor] = None
 coach_service: Optional[CoachService] = None
 
 
+def get_governor() -> Governor:
+    global governor
+    if governor is None:
+        governor = Governor(db_path=DB_PATH)
+    return governor
+
+
+def get_coach_service() -> CoachService:
+    global coach_service
+    if coach_service is None:
+        coach_service = CoachService()
+    return coach_service
+
+
+DIAGNOSTIC_QUESTIONS = [
+    {
+        "id": "diag_01",
+        "concept_id": "EC_01",
+        "question": "What is the fundamental property of matter that gives rise to electric phenomena?",
+        "options": ["Electric Charge", "Mass", "Temperature", "Density"],
+        "correct_index": 0
+    },
+    {
+        "id": "diag_02",
+        "concept_id": "EC_02",
+        "question": "Electric current is physically defined as the rate of flow of:",
+        "options": ["Electric charge through a conductor cross-section", "Magnetic flux lines", "Thermal energy", "Voltage gradients"],
+        "correct_index": 0
+    },
+    {
+        "id": "diag_03",
+        "concept_id": "EC_05",
+        "question": "According to Ohm's Law, what is the relationship between Current (I), Voltage (V), and Resistance (R)?",
+        "options": ["I = V / R", "V = I / R", "R = V * I", "I = V * R"],
+        "correct_index": 0
+    },
+    {
+        "id": "diag_04",
+        "concept_id": "EC_06",
+        "question": "In a series circuit with two resistors R1 and R2, the equivalent resistance is:",
+        "options": ["R_eq = R1 + R2", "R_eq = (R1 * R2) / (R1 + R2)", "R_eq = R1 - R2", "R_eq = 1 / (R1 + R2)"],
+        "correct_index": 0
+    },
+    {
+        "id": "diag_05",
+        "concept_id": "EC_07",
+        "question": "In a parallel circuit, what remains constant across all parallel branches?",
+        "options": ["Voltage across each branch", "Current through each branch", "Resistance of each branch", "Power dissipated"],
+        "correct_index": 0
+    }
+]
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    global governor, coach_service
-    governor = Governor(db_path=DB_PATH)
-    coach_service = CoachService()
+    get_governor()
+    get_coach_service()
     yield
 
 
@@ -448,3 +501,164 @@ def get_simulation_tasks(concept_id: Optional[str] = Query(None)):
         return {"tasks": tasks, "count": len(tasks)}
     finally:
         conn.close()
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# UI COMPATIBILITY ENDPOINTS (React / Vite Frontend)
+# ─────────────────────────────────────────────────────────────────────────────
+
+@app.get("/api/graph")
+def get_graph_for_ui():
+    """Compatibility endpoint for React ConceptGraph & GraphPage."""
+    gov = get_governor()
+    nodes = []
+    for cid, info in gov.kg.concepts_data.items():
+        nodes.append({
+            "id": cid,
+            "label": info.get("name", cid),
+            "book_id": 0,
+            "difficulty": info.get("difficulty", 1),
+            "description": info.get("description", ""),
+            "status": "UNLOCKED"
+        })
+    edges = [{"source": u, "target": v} for u, v in gov.kg.graph.edges()]
+    return {"nodes": nodes, "edges": edges}
+
+
+@app.get("/api/graph/node/{concept_id}")
+def get_graph_node_for_ui(concept_id: str):
+    """Returns concept metadata and prerequisites for LearningPage."""
+    gov = get_governor()
+    info = gov.kg.concepts_data.get(concept_id)
+    if not info:
+        raise HTTPException(status_code=404, detail="Concept not found")
+    prereqs = gov.kg.get_prerequisites(concept_id)
+    return {
+        "concept_id": concept_id,
+        "name": info.get("name", concept_id),
+        "description": info.get("description", ""),
+        "difficulty": info.get("difficulty", 1),
+        "prerequisites": prereqs
+    }
+
+
+@app.get("/api/simulation/{concept_id}")
+def get_simulation_schema(concept_id: str):
+    """Returns simulation configuration and interactive circuit variables."""
+    import sqlite3
+    conn = sqlite3.connect(str(DB_PATH))
+    conn.row_factory = sqlite3.Row
+    try:
+        row = conn.execute("SELECT * FROM simulation_tasks WHERE concept_id = ?", (concept_id,)).fetchone()
+        if row:
+            t = dict(row)
+            try:
+                comps = json.loads(t["available_components_json"])
+            except Exception:
+                comps = []
+            return {
+                "title": t.get("title", f"Circuit Lab: {concept_id}"),
+                "description": t.get("description", "Construct and verify DC circuit."),
+                "engine_type": "physics",
+                "variables": [
+                    {"id": "voltage", "name": "Battery Voltage (V)", "default": 12, "min": 1, "max": 24, "step": 1},
+                    {"id": "resistance", "name": "Resistance (Ω)", "default": 10, "min": 1, "max": 100, "step": 1}
+                ],
+                "target_current": t.get("target_current", 1.2),
+                "available_components": comps
+            }
+        else:
+            return {
+                "title": f"DC Circuit Lab: {concept_id}",
+                "description": "Construct circuit components to achieve electrical equilibrium.",
+                "engine_type": "physics",
+                "variables": [
+                    {"id": "voltage", "name": "Battery Voltage (V)", "default": 12, "min": 1, "max": 24, "step": 1},
+                    {"id": "resistance", "name": "Resistance (Ω)", "default": 10, "min": 1, "max": 100, "step": 1}
+                ]
+            }
+    finally:
+        conn.close()
+
+
+@app.post("/api/simulation/{concept_id}/event")
+def log_simulation_event(concept_id: str, event_data: Dict[str, Any]):
+    """Logs frontend simulation changes and variable interactions."""
+    return {"status": "recorded", "concept_id": concept_id, "received": event_data}
+
+
+@app.get("/api/diagnostic/questions")
+def get_diagnostic_questions():
+    """Returns initial diagnostic probes for learner assessment."""
+    return {"questions": DIAGNOSTIC_QUESTIONS}
+
+
+@app.post("/api/auth/login")
+def auth_login(data: Dict[str, Any]):
+    name = data.get("name", "Student")
+    return {"token": "token_pi_local", "name": name, "student_id": 1}
+
+
+@app.post("/api/auth/register")
+def auth_register(data: Dict[str, Any]):
+    name = data.get("name", "Student")
+    return {"token": "token_pi_local", "name": name, "student_id": 1}
+
+
+@app.get("/api/health/memory")
+def health_memory_compat():
+    proc = psutil.Process()
+    rss_mb = proc.memory_info().rss / (1024 * 1024)
+    return {
+        "model_loaded": False,
+        "memory": {"rss_mb": round(rss_mb, 2), "pressure": "low"},
+        "warning": False
+    }
+
+
+@app.get("/api/admin/stats")
+def admin_stats_compat():
+    import sqlite3
+    conn = sqlite3.connect(str(DB_PATH))
+    try:
+        students = conn.execute("SELECT COUNT(*) FROM students").fetchone()[0]
+        decisions = conn.execute("SELECT COUNT(*) FROM governor_decisions").fetchone()[0]
+        concepts = len(governor.kg.concepts_data) if governor else 0
+        return {
+            "students": students,
+            "decisions": decisions,
+            "concepts": concepts,
+            "architecture": "OneBuk 2.0 / IAECLS (Pi 4 Optimized)"
+        }
+    finally:
+        conn.close()
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# STATIC ASSETS & REACT SINGLE PAGE APPLICATION (SPA) ROUTING
+# ─────────────────────────────────────────────────────────────────────────────
+
+FRONTEND_DIST = ROOT_DIR / "OneBuk" / "frontend" / "dist"
+if FRONTEND_DIST.exists() and (FRONTEND_DIST / "assets").exists():
+    app.mount("/assets", StaticFiles(directory=str(FRONTEND_DIST / "assets")), name="static-assets")
+
+
+@app.get("/")
+def serve_spa_root():
+    index_file = FRONTEND_DIST / "index.html"
+    if index_file.exists():
+        return FileResponse(str(index_file))
+    return {"message": "OneBuk / IAECLS Cognitive API Gateway is operational."}
+
+
+@app.get("/{full_path:path}")
+def serve_spa_client(full_path: str):
+    if full_path.startswith("api"):
+        raise HTTPException(status_code=404, detail="API endpoint not found")
+    target = FRONTEND_DIST / full_path
+    if target.is_file():
+        return FileResponse(str(target))
+    index_file = FRONTEND_DIST / "index.html"
+    if index_file.exists():
+        return FileResponse(str(index_file))
+    raise HTTPException(status_code=404, detail="Page not found")

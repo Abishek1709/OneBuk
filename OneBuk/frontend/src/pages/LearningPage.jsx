@@ -23,7 +23,7 @@ const LearningPage = () => {
   useEffect(() => {
     const fetchConcept = async () => {
       try {
-        const res = await axios.get(`http://localhost:8001/api/graph/node/${conceptId}`);
+        const res = await axios.get(`/api/graph/node/${conceptId}`);
         setConceptDetails(res.data);
       } catch (err) {
         console.error("Failed to fetch concept details:", err);
@@ -34,7 +34,7 @@ const LearningPage = () => {
 
   const handleStartSession = async (agentType = "discovery") => {
     try {
-      const res = await axios.post('http://localhost:8001/api/chat/session/start', 
+      const res = await axios.post('/api/chat/session/start', 
         { concept_id: conceptId, agent: agentType }
       );
       setSessionId(res.data.session_id);
@@ -49,7 +49,7 @@ const LearningPage = () => {
     
     const fetchStatus = async () => {
       try {
-        const res = await axios.get(`http://localhost:8001/api/chat/session/${sessionId}/status`);
+        const res = await axios.get(`/api/chat/session/${sessionId}/status`);
         setStatus(res.data);
         
         // Show mood modal only if current_mood is completely empty
@@ -70,7 +70,7 @@ const LearningPage = () => {
     if (isSubmittingMood || !sessionId) return;
     setIsSubmittingMood(true);
     try {
-      await axios.post(`http://localhost:8001/api/chat/session/${sessionId}/mood`, { mood });
+      await axios.post(`/api/chat/session/${sessionId}/mood`, { mood });
       setStatus(prev => ({ ...prev, current_mood: mood }));
       setShowMoodModal(false);
     } catch (err) {

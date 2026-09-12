@@ -11,7 +11,7 @@ const DiagnosticPage = () => {
   useEffect(() => {
     const fetchQuestions = async () => {
       try {
-        const res = await axios.get('http://localhost:8001/api/diagnostic/questions');
+        const res = await axios.get('/api/diagnostic/questions');
         setQuestions(res.data.questions || []);
       } catch (err) {
         setError("Failed to load diagnostic questions. Is the backend running?");
@@ -33,7 +33,7 @@ const DiagnosticPage = () => {
     }
     setSubmitting(true);
     try {
-      await axios.post('http://localhost:8001/api/diagnostic/submit', { answers });
+      await axios.post('/api/diagnostic/submit', { answers });
       window.location.href = '/graph';
     } catch (err) {
       alert("Submission failed. Please try again.");

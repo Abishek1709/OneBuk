@@ -5,13 +5,13 @@
     "python_version": "3.12.6",
     "total_ram_gb": 7.86,
     "cpu_count": 8,
-    "timestamp": "2026-09-12 23:58:10"
+    "timestamp": "2026-09-13 00:07:52"
   },
   "results": [
     {
       "category": "System Footprint",
       "metric": "Cold Startup Time",
-      "measured": 0.008,
+      "measured": 0.009,
       "unit": "s",
       "target": "< 3.5 s",
       "passed": true
@@ -19,7 +19,7 @@
     {
       "category": "System Footprint",
       "metric": "Process Idle RAM (RSS)",
-      "measured": 56.22,
+      "measured": 56.49,
       "unit": "MB",
       "target": "< 250.0 MB",
       "passed": true
@@ -27,7 +27,7 @@
     {
       "category": "Database I/O",
       "metric": "1,000 Read Queries (WAL Mode)",
-      "measured": 11.49,
+      "measured": 13.54,
       "unit": "ms",
       "target": "< 15.0 ms",
       "passed": true
@@ -35,7 +35,7 @@
     {
       "category": "Database I/O",
       "metric": "100 Write Transactions (WAL)",
-      "measured": 3.41,
+      "measured": 4.11,
       "unit": "ms",
       "target": "< 50.0 ms",
       "passed": true
@@ -43,7 +43,7 @@
     {
       "category": "Cognitive Core",
       "metric": "BKT + Ebbinghaus Decay Update",
-      "measured": 0.201,
+      "measured": 0.195,
       "unit": "ms",
       "target": "< 1.5 ms",
       "passed": true
@@ -51,7 +51,7 @@
     {
       "category": "Cognitive Core",
       "metric": "Prerequisite Graph Traversal",
-      "measured": 0.031,
+      "measured": 0.032,
       "unit": "ms",
       "target": "< 1.0 ms",
       "passed": true
@@ -59,7 +59,7 @@
     {
       "category": "Physics Solver",
       "metric": "MNA Solver (5 components, 4 nodes)",
-      "measured": 0.07,
+      "measured": 0.072,
       "unit": "ms",
       "target": "< 3.0 ms",
       "passed": true
@@ -75,7 +75,7 @@
     {
       "category": "End-to-End Loop",
       "metric": "Full Closed-Loop Adaptive Cycle",
-      "measured": 15.8,
+      "measured": 14.93,
       "unit": "ms",
       "target": "< 50.0 ms",
       "passed": true

@@ -9,7 +9,7 @@ const PathPage = () => {
   useEffect(() => {
     const fetchPath = async () => {
       try {
-        const res = await axios.get('http://localhost:8001/api/evolution');
+        const res = await axios.get('/api/evolution');
         setMilestones(res.data);
         if (res.data.length > 0) setSelected(res.data[res.data.length - 1]);
       } catch (err) {

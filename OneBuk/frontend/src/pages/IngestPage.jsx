@@ -9,7 +9,7 @@ const IngestPage = () => {
 
   const fetchBooks = async () => {
     try {
-      const res = await axios.get('http://localhost:8001/api/ingest/books');
+      const res = await axios.get('/api/ingest/books');
       setBooks(res.data.books || []);
     } catch (e) {
       console.error("Failed to load books:", e);
@@ -31,7 +31,7 @@ const IngestPage = () => {
 
     setUploading(true);
     try {
-      await axios.post('http://localhost:8001/api/ingest/upload', formData, {
+      await axios.post('/api/ingest/upload', formData, {
         headers: { 'Content-Type': 'multipart/form-data' }
       });
       setFile(null);
@@ -46,7 +46,7 @@ const IngestPage = () => {
   const handleDelete = async (id) => {
     if (!window.confirm("Delete this book and all its extracted concepts?")) return;
     try {
-      await axios.delete(`http://localhost:8001/api/ingest/book/${id}`);
+      await axios.delete(`/api/ingest/book/${id}`);
       fetchBooks();
     } catch (e) {
       alert("Delete failed: " + (e.response?.data?.detail || e.message));

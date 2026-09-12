@@ -9,8 +9,8 @@ const AdminPage = () => {
   const fetchData = async () => {
     try {
       const [statsRes, memRes] = await Promise.allSettled([
-        axios.get('http://localhost:8001/api/admin/stats'),
-        axios.get('http://localhost:8001/api/health/memory')
+        axios.get('/api/admin/stats'),
+        axios.get('/api/health/memory')
       ]);
       if (statsRes.status === 'fulfilled') setStats(statsRes.value.data);
       if (memRes.status === 'fulfilled') setMemory(memRes.value.data);

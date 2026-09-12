@@ -30,7 +30,7 @@ const SimulationPage = () => {
 
       try {
         setLoading(true);
-        const res = await axios.get(`http://localhost:8001/api/simulation/${conceptId}`);
+        const res = await axios.get(`/api/simulation/${conceptId}`);
         setSchema(res.data);
         if (res.data.engine_type === 'stimulation') {
           setActiveTab('stimulation');
@@ -62,7 +62,7 @@ const SimulationPage = () => {
     setVariableState(prev => ({ ...prev, [id]: val }));
     
     // Log the interaction back to the backend asynchronously
-    axios.post(`http://localhost:8001/api/simulation/${conceptId}/event`, {
+    axios.post(`/api/simulation/${conceptId}/event`, {
       action: 'variable_changed',
       variable_id: id,
       new_value: val

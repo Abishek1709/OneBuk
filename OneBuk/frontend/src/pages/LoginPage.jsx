@@ -14,7 +14,7 @@ const LoginPage = () => {
     setError('');
     setLoading(true);
     try {
-      const res = await axios.post('http://localhost:8001/api/auth/login', { name, pin });
+      const res = await axios.post('/api/auth/login', { name, pin });
       localStorage.setItem('token', res.data.token);
       localStorage.setItem('student_name', res.data.name);
       localStorage.setItem('student_id', res.data.student_id);

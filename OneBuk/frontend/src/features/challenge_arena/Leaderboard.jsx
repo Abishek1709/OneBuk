@@ -5,7 +5,7 @@ const Leaderboard = () => {
   const [players, setPlayers] = useState([]);
 
   useEffect(() => {
-    axios.get('http://localhost:8001/api/challenge/arena/leaderboard')
+    axios.get('/api/challenge/arena/leaderboard')
       .then(res => setPlayers(res.data))
       .catch(err => console.error(err));
   }, []);

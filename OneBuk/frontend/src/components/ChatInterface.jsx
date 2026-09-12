@@ -64,7 +64,7 @@ const ChatInterface = ({ sessionId, signals = {}, mood = '' }) => {
     const fetchHistory = async () => {
       try {
         const res = await axios.get(
-          `http://localhost:8001/api/chat/session/${sessionId}/history`
+          `/api/chat/session/${sessionId}/history`
         );
         setMessages(res.data.messages || []);
       } catch (e) {}
@@ -89,7 +89,7 @@ const ChatInterface = ({ sessionId, signals = {}, mood = '' }) => {
 
     try {
       const response = await fetch(
-        'http://localhost:8001/api/chat/message/stream',
+        '/api/chat/message/stream',
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },

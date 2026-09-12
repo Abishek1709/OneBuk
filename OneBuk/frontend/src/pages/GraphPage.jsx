@@ -28,7 +28,7 @@ const GraphPage = () => {
   useEffect(() => {
     const fetchGraph = async () => {
       try {
-        const res = await axios.get('http://localhost:8001/api/graph');
+        const res = await axios.get('/api/graph');
         if (res.data && Array.isArray(res.data.nodes)) {
           setGraphData({
             nodes: res.data.nodes,

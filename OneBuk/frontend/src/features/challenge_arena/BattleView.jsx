@@ -24,11 +24,11 @@ const BattleView = () => {
       try {
         setLoading(true);
         // 1. Find Match (Ghost)
-        const matchRes = await axios.get(`http://localhost:8001/api/challenge/arena/matchmake/${conceptId}`);
+        const matchRes = await axios.get(`/api/challenge/arena/matchmake/${conceptId}`);
         setMatchData(matchRes.data);
         
         // 2. Fetch/Generate Questions
-        const qRes = await axios.get(`http://localhost:8001/api/challenge/concept/${conceptId}`);
+        const qRes = await axios.get(`/api/challenge/concept/${conceptId}`);
         // Limit to 3 for a quick battle
         setQuestions(qRes.data.challenges.slice(0, 3));
         
@@ -76,7 +76,7 @@ const BattleView = () => {
     
     // Submit to backend
     try {
-      await axios.post('http://localhost:8001/api/challenge/evaluate', {
+      await axios.post('/api/challenge/evaluate', {
         challenge_id: currentQ.id || currentQ.challenge_id,
         answer: answer
       });
