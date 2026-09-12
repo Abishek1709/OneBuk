@@ -39,19 +39,39 @@ class StudentBrain:
 
     def __init__(self, db_path: Optional[Path] = None):
         self.db_path = db_path or DB_PATH
+        self._conn = None
 
     def _get_connection(self) -> sqlite3.Connection:
-        conn = sqlite3.connect(str(self.db_path))
-        conn.row_factory = sqlite3.Row
-        conn.execute("PRAGMA foreign_keys = ON;")
-        return conn
+        if self._conn is not None:
+            try:
+                _ = self._conn.total_changes
+            except Exception:
+                self._conn = None
 
-    def get_concept_state(self, student_id: int, concept_id: str) -> Dict[str, Any]:
+        if self._conn is None:
+            self._conn = sqlite3.connect(str(self.db_path), timeout=10.0, check_same_thread=False)
+            self._conn.isolation_level = None
+            self._conn.row_factory = sqlite3.Row
+            self._conn.execute("PRAGMA foreign_keys = ON;")
+            self._conn.execute("PRAGMA journal_mode = WAL;")
+            self._conn.execute("PRAGMA synchronous = NORMAL;")
+            self._conn.execute("PRAGMA busy_timeout = 5000;")
+        return self._conn
+
+    def close(self):
+        if self._conn is not None:
+            try:
+                self._conn.close()
+            except Exception:
+                pass
+            self._conn = None
+
+    def get_concept_state(self, student_id: int, concept_id: str, conn: Optional[sqlite3.Connection] = None) -> Dict[str, Any]:
         """
         Retrieves the full multi-dimensional cognitive state vector for a student on a concept.
         Initializes defaults if row does not exist.
         """
-        conn = self._get_connection()
+        conn = conn or self._get_connection()
         cursor = conn.cursor()
         
         # Ensure student exists
@@ -86,13 +106,11 @@ class StudentBrain:
             cursor.execute("SELECT * FROM student_concept_state WHERE student_id = ? AND concept_id = ?", (student_id, concept_id))
             row = cursor.fetchone()
 
-        state = dict(row)
-        conn.close()
-        return state
+        return dict(row)
 
-    def get_micro_skills(self, student_id: int, concept_id: str) -> Dict[str, float]:
+    def get_micro_skills(self, student_id: int, concept_id: str, conn: Optional[sqlite3.Connection] = None) -> Dict[str, float]:
         """Returns all micro-skill scores for a concept."""
-        conn = self._get_connection()
+        conn = conn or self._get_connection()
         cursor = conn.cursor()
 
         # Fetch skills assigned to this concept
@@ -109,7 +127,6 @@ class StudentBrain:
         for skill in available_skills:
             result[skill] = existing_scores.get(skill, 0.50)
 
-        conn.close()
         return result
 
     def apply_evidence(self, evidence: LearningEvidence) -> Dict[str, Any]:
@@ -126,7 +143,8 @@ class StudentBrain:
         concept_id = evidence.concept_id
 
         # 1. Fetch current state
-        state = self.get_concept_state(student_id, concept_id)
+        conn = self._get_connection()
+        state = self.get_concept_state(student_id, concept_id, conn=conn)
         now = datetime.now()
 
         p_learned = float(state["p_learned"])
@@ -230,7 +248,6 @@ class StudentBrain:
         # 4. Update Micro-Skills
         micro_skills_updated = {}
         if evidence.skill_id:
-            conn = self._get_connection()
             cur = conn.cursor()
             cur.execute("""
                 SELECT score FROM student_micro_skill_state 
@@ -249,8 +266,6 @@ class StudentBrain:
                     score = excluded.score,
                     last_updated = excluded.last_updated;
             """, (student_id, concept_id, evidence.skill_id, new_ms, now.isoformat()))
-            conn.commit()
-            conn.close()
             micro_skills_updated[evidence.skill_id] = new_ms
 
         # 5. Compute Effective Mastery Score
@@ -265,7 +280,6 @@ class StudentBrain:
             status = "IN_PROGRESS"
 
         # 6. Save updated state back to SQLite
-        conn = self._get_connection()
         conn.execute("""
             UPDATE student_concept_state SET
                 p_learned = ?,
@@ -300,10 +314,9 @@ class StudentBrain:
             concept_id
         ))
         conn.commit()
-        conn.close()
 
-        updated_state = self.get_concept_state(student_id, concept_id)
-        updated_state["micro_skills"] = self.get_micro_skills(student_id, concept_id)
+        updated_state = self.get_concept_state(student_id, concept_id, conn=conn)
+        updated_state["micro_skills"] = self.get_micro_skills(student_id, concept_id, conn=conn)
         return updated_state
 
     def apply_temporal_decay(self, student_id: int, concept_id: str, elapsed_days: float) -> Dict[str, Any]:
@@ -326,6 +339,5 @@ class StudentBrain:
             WHERE student_id = ? AND concept_id = ?
         """, (new_stability, new_mastery, status, student_id, concept_id))
         conn.commit()
-        conn.close()
 
         return self.get_concept_state(student_id, concept_id)

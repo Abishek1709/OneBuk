@@ -1,0 +1,87 @@
+{
+  "telemetry": {
+    "platform": "Windows-11-10.0.26200-SP0",
+    "processor": "Intel64 Family 6 Model 158 Stepping 10, GenuineIntel",
+    "python_version": "3.12.6",
+    "total_ram_gb": 7.86,
+    "cpu_count": 8,
+    "timestamp": "2026-09-12 23:58:10"
+  },
+  "results": [
+    {
+      "category": "System Footprint",
+      "metric": "Cold Startup Time",
+      "measured": 0.008,
+      "unit": "s",
+      "target": "< 3.5 s",
+      "passed": true
+    },
+    {
+      "category": "System Footprint",
+      "metric": "Process Idle RAM (RSS)",
+      "measured": 56.22,
+      "unit": "MB",
+      "target": "< 250.0 MB",
+      "passed": true
+    },
+    {
+      "category": "Database I/O",
+      "metric": "1,000 Read Queries (WAL Mode)",
+      "measured": 11.49,
+      "unit": "ms",
+      "target": "< 15.0 ms",
+      "passed": true
+    },
+    {
+      "category": "Database I/O",
+      "metric": "100 Write Transactions (WAL)",
+      "measured": 3.41,
+      "unit": "ms",
+      "target": "< 50.0 ms",
+      "passed": true
+    },
+    {
+      "category": "Cognitive Core",
+      "metric": "BKT + Ebbinghaus Decay Update",
+      "measured": 0.201,
+      "unit": "ms",
+      "target": "< 1.5 ms",
+      "passed": true
+    },
+    {
+      "category": "Cognitive Core",
+      "metric": "Prerequisite Graph Traversal",
+      "measured": 0.031,
+      "unit": "ms",
+      "target": "< 1.0 ms",
+      "passed": true
+    },
+    {
+      "category": "Physics Solver",
+      "metric": "MNA Solver (5 components, 4 nodes)",
+      "measured": 0.07,
+      "unit": "ms",
+      "target": "< 3.0 ms",
+      "passed": true
+    },
+    {
+      "category": "Hardware Bridge",
+      "metric": "GPIO Continuity Pulse Check",
+      "measured": 0.0001,
+      "unit": "ms",
+      "target": "< 1.0 ms",
+      "passed": true
+    },
+    {
+      "category": "End-to-End Loop",
+      "metric": "Full Closed-Loop Adaptive Cycle",
+      "measured": 15.8,
+      "unit": "ms",
+      "target": "< 50.0 ms",
+      "passed": true
+    }
+  ],
+  "all_passed": true,
+  "total_tests": 9,
+  "passed_tests": 9
+}
