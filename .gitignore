@@ -2,10 +2,18 @@
 .venv/
 venv/
 env/
+ai_env/
 
 # Python cache
 __pycache__/
-*.pyc
+**/__pycache__/
+*.py[cod]
+*$py.class
+
+# Node / Frontend
+node_modules/
+dist/
+build/
 
 # Local AI models
 local_model/
