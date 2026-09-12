@@ -161,7 +161,7 @@ class StudentBrain:
         strength = evidence.strength
         conf = evidence.confidence
 
-        if sig in ("CONCEPTUAL_SUCCESS", "SIMULATION_TARGET_REACHED", "HINT_ASSISTED_SUCCESS"):
+        if sig in ("CONCEPTUAL_SUCCESS", "SIMULATION_TARGET_REACHED", "HINT_ASSISTED_SUCCESS", "HARDWARE_CONTINUITY_VERIFIED"):
             # SUCCESS PATH
             mistake_streak = 0
             
@@ -183,6 +183,9 @@ class StudentBrain:
             if evidence.source == "simulation_action":
                 exp_mastery = min(100.0, exp_mastery + 25.0 * strength)
                 app_mastery = min(100.0, app_mastery + 20.0 * strength)
+            elif evidence.source == "hardware_gpio_event":
+                exp_mastery = min(100.0, exp_mastery + 30.0 * strength)
+                app_mastery = min(100.0, app_mastery + 25.0 * strength)
             elif evidence.source == "mcq_assessment":
                 con_mastery = min(100.0, con_mastery + 15.0 * strength)
                 if "calc" in evidence.observation.lower():

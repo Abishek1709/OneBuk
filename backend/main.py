@@ -32,6 +32,7 @@ if str(ROOT_DIR) not in sys.path:
 from backend.core.governor import Governor
 from backend.core.coach_service import CoachService
 from backend.core.pedagogy_engine import PedagogicalDirective
+from backend.core.hardware_bridge import default_bridge, HardwareBridge
 
 DB_PATH = ROOT_DIR / "DATABASE" / "onebuk.db"
 
@@ -85,6 +86,19 @@ class SimulationInteractionRequest(BaseModel):
     task_id: str
     circuit_components: List[Dict[str, Any]]
     target_current: Optional[float] = None
+
+
+class HardwareToggleRequest(BaseModel):
+    state: bool
+
+
+class HardwareInteractionRequest(BaseModel):
+    student_id: int
+    session_id: str
+    concept_id: str
+    is_connected: bool
+    pin_source: int = 17
+    pin_detector: int = 27
 
 
 class HealthResponse(BaseModel):
@@ -338,3 +352,99 @@ def get_graph_topology(student_id: Optional[int] = Query(None)):
         "edges": edges,
         "unlocked_concepts": unlocked
     }
+
+
+@app.get("/api/v1/hardware/status")
+def get_hardware_status():
+    """Returns the current state of the Raspberry Pi 4 GPIO pins and bridge mode."""
+    return default_bridge.get_raw_status()
+
+
+@app.post("/api/v1/hardware/toggle")
+def toggle_hardware_virtual_state(req: HardwareToggleRequest):
+    """Toggles virtual hardware continuity state for testing or UI simulation."""
+    default_bridge.toggle_virtual_state(req.state)
+    return default_bridge.get_raw_status()
+
+
+@app.post("/api/v1/hardware/event")
+def handle_hardware_event(req: HardwareInteractionRequest):
+    """
+    Ingests physical breadboard continuity evidence directly into the closed cognitive loop.
+    Updates the Student Brain's experimental and application mastery.
+    """
+    global governor, coach_service
+    if not governor or not coach_service:
+        governor = Governor(db_path=DB_PATH)
+        coach_service = CoachService()
+
+    trace = governor.process_hardware_event(
+        student_id=req.student_id,
+        session_id=req.session_id,
+        concept_id=req.concept_id,
+        is_connected=req.is_connected,
+        pin_source=req.pin_source,
+        pin_detector=req.pin_detector
+    )
+
+    directive_dict = trace["intervention"]
+    directive = PedagogicalDirective(
+        strategy=directive_dict["strategy"],
+        action_type=directive_dict["action_type"],
+        target_concept=directive_dict["target_concept"],
+        allow_direct_answer=directive_dict["allow_direct_answer"],
+        scaffolding_level=directive_dict["scaffolding_level"],
+        instruction_for_coach=directive_dict["instruction_for_coach"],
+        target_task_type=directive_dict["target_task_type"]
+    )
+
+    concept_info = governor.kg.concepts_data.get(req.concept_id, {})
+    concept_name = concept_info.get("name", req.concept_id)
+
+    coach_text = coach_service.generate_complete(
+        directive=directive,
+        concept_name=concept_name,
+        student_answer="hardware_breadboard"
+    )
+
+    return {
+        "cycle_id": trace["cycle_id"],
+        "decision_id": trace["decision_id"],
+        "timestamp": trace["timestamp"],
+        "student_id": trace["student_id"],
+        "concept_id": trace["concept_id"],
+        "observation": trace["observation"],
+        "evidence": trace["evidence"],
+        "state_before": trace["state_before"],
+        "state_after": trace["state_after"],
+        "diagnosis": trace["diagnosis"],
+        "governor_rationale": trace["governor_rationale"],
+        "intervention": trace["intervention"],
+        "coach_message": coach_text
+    }
+
+
+@app.get("/api/v1/simulation/tasks")
+def get_simulation_tasks(concept_id: Optional[str] = Query(None)):
+    """
+    Returns the interactive simulation challenges from the curriculum database.
+    """
+    import sqlite3
+    conn = sqlite3.connect(str(DB_PATH))
+    conn.row_factory = sqlite3.Row
+    try:
+        if concept_id:
+            rows = conn.execute("SELECT * FROM simulation_tasks WHERE concept_id = ?", (concept_id,)).fetchall()
+        else:
+            rows = conn.execute("SELECT * FROM simulation_tasks").fetchall()
+        tasks = []
+        for r in rows:
+            t = dict(r)
+            try:
+                t["available_components"] = json.loads(t["available_components_json"])
+            except Exception:
+                t["available_components"] = []
+            tasks.append(t)
+        return {"tasks": tasks, "count": len(tasks)}
+    finally:
+        conn.close()

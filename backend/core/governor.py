@@ -322,3 +322,107 @@ class Governor:
             conn.close()
         except Exception as e:
             print(f"⚠️ Warning persisting decision: {e}")
+
+    def process_hardware_event(
+        self,
+        student_id: int,
+        session_id: str,
+        concept_id: str,
+        is_connected: bool,
+        pin_source: int = 17,
+        pin_detector: int = 27
+    ) -> Dict[str, Any]:
+        """
+        Processes a real-world physical GPIO continuity event from the Raspberry Pi 4.
+        Updates experimental and application mastery and produces full machine-readable trace.
+        """
+        cycle_id = f"cyc_{uuid.uuid4().hex[:12]}"
+        now = datetime.now().isoformat()
+
+        # 1. State Before
+        state_before = self.brain.get_concept_state(student_id, concept_id)
+        state_before["micro_skills"] = self.brain.get_micro_skills(student_id, concept_id)
+
+        # 2. Raw Observation
+        raw_observation = {
+            "interaction_type": "HARDWARE_GPIO",
+            "concept_id": concept_id,
+            "pin_source": pin_source,
+            "pin_detector": pin_detector,
+            "is_connected": is_connected,
+            "timestamp": now
+        }
+
+        # 3. Evidence Extraction
+        evidence = self.evidence_engine.evaluate_hardware_event(
+            student_id=student_id,
+            session_id=session_id,
+            concept_id=concept_id,
+            is_connected=is_connected,
+            pin_source=pin_source,
+            pin_detector=pin_detector
+        )
+
+        # 4. Student Brain Update
+        state_after = self.brain.apply_evidence(evidence)
+
+        # 5. Knowledge Graph Context
+        prerequisites = self.kg.get_prerequisites(concept_id)
+        prereq_states = {p: self.brain.get_concept_state(student_id, p).get("mastery_score", 0.0) for p in prerequisites}
+        kg_context = {
+            "concept_id": concept_id,
+            "prerequisites": prerequisites,
+            "prerequisite_masteries": prereq_states,
+            "successors": self.kg.get_successors(concept_id)
+        }
+
+        # 6. Diagnosis
+        diagnosis = self.diagnostic.diagnose(evidence, state_after, student_id)
+
+        # 7. Pedagogical Directive
+        directive = self.pedagogy.arbitrate(diagnosis, state_after)
+
+        # 8. Rationale
+        status_text = "CLOSED (continuity verified)" if is_connected else "OPEN (loop broken)"
+        governor_rationale = [
+            f"Observed hardware breadboard circuit via GPIO Pin {pin_source} -> Pin {pin_detector}.",
+            f"Physical state: {status_text}.",
+            f"Emitted evidence '{evidence.signal_type}' with confidence {evidence.confidence:.2f}.",
+            f"Experimental mastery transitioned to {state_after['experimental_mastery']:.1f}%.",
+            f"Pedagogical directive: '{directive.strategy}'."
+        ]
+
+        decision_id = f"dec_{uuid.uuid4().hex[:12]}"
+        decision_record = {
+            "decision_id": decision_id,
+            "cycle_id": cycle_id,
+            "student_id": student_id,
+            "session_id": session_id,
+            "decision_type": directive.action_type,
+            "target_concept_id": directive.target_concept,
+            "strategy": directive.strategy,
+            "rationale": governor_rationale,
+            "confidence": diagnosis.confidence,
+            "timestamp": now
+        }
+
+        decision_trace = {
+            "cycle_id": cycle_id,
+            "decision_id": decision_id,
+            "timestamp": now,
+            "student_id": student_id,
+            "session_id": session_id,
+            "concept_id": concept_id,
+            "observation": raw_observation,
+            "evidence": evidence.to_dict(),
+            "state_before": self._format_state_summary(state_before),
+            "state_after": self._format_state_summary(state_after),
+            "knowledge_graph_context": kg_context,
+            "diagnosis": diagnosis.to_dict(),
+            "governor_rationale": governor_rationale,
+            "intervention": directive.to_dict(),
+            "learner_outcome": "PHYSICAL_CONTINUITY_SUCCESS" if is_connected else "PHYSICAL_LOOP_INCOMPLETE"
+        }
+
+        self._persist_decision(decision_record, decision_trace)
+        return decision_trace

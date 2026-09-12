@@ -321,6 +321,56 @@ class EvidenceEngine:
         self._persist(interaction_id, student_id, session_id, concept_id, "SOCRATIC", metadata, 0.0, 0, evidence)
         return evidence
 
+    def evaluate_hardware_event(
+        self,
+        student_id: int,
+        session_id: str,
+        concept_id: str,
+        is_connected: bool,
+        pin_source: int = 17,
+        pin_detector: int = 27
+    ) -> LearningEvidence:
+        """
+        Evaluates physical circuit breadboard continuity from Raspberry Pi GPIO.
+        """
+        interaction_id = f"int_{uuid.uuid4().hex[:12]}"
+        evidence_id = f"ev_{uuid.uuid4().hex[:12]}"
+        now = datetime.now().isoformat()
+
+        if is_connected:
+            signal_type = "HARDWARE_CONTINUITY_VERIFIED"
+            observation = f"Physical circuit loop closed; continuity verified across GPIO Pin {pin_source} -> Pin {pin_detector}."
+            strength = 0.95
+        else:
+            signal_type = "HARDWARE_CIRCUIT_OPEN"
+            observation = f"Physical circuit loop open between GPIO Pin {pin_source} and Pin {pin_detector}."
+            strength = 0.50
+
+        confidence = self.get_calibrated_confidence("hardware_gpio_event", signal_type)
+        metadata = {
+            "pin_source": pin_source,
+            "pin_detector": pin_detector,
+            "is_connected": is_connected
+        }
+
+        evidence = LearningEvidence(
+            evidence_id=evidence_id,
+            interaction_id=interaction_id,
+            student_id=student_id,
+            concept_id=concept_id,
+            skill_id="circuit_topology",
+            source="hardware_gpio_event",
+            signal_type=signal_type,
+            observation=observation,
+            strength=strength,
+            confidence=confidence,
+            metadata=metadata,
+            timestamp=now
+        )
+
+        self._persist(interaction_id, student_id, session_id, concept_id, "HARDWARE", metadata, 0.0, 0, evidence)
+        return evidence
+
     def _is_numerical_slip(self, answer_text: str) -> bool:
         """Heuristic checking for common minor arithmetic slips."""
         return bool(re.search(r"calc_error|off_by_one|\b2\.4\b|\b2\.5\b", answer_text, re.IGNORECASE))
