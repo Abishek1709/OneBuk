@@ -1,0 +1,328 @@
+"""
+OneBuk / IAECLS — Student Brain Engine (Phase 0.5 / Slice 1)
+===========================================================
+Authoritative Cognitive Digital Twin of the student.
+Tracks multi-dimensional mastery:
+- Time-Aware Bayesian Knowledge Tracing (P_L)
+- Ebbinghaus Memory Stability & Temporal Decay (S_t)
+- Effective Mastery: M_t = P_L * S_t * 100
+- 5 Cognitive Dimensions (Recall, Conceptual, Numerical, Application, Experimental)
+- Granular Micro-Skills and Misconception Histories
+- Zero neural network noise; mathematically grounded and fully auditable.
+"""
+
+import math
+import sqlite3
+from typing import Dict, Any, Optional
+from datetime import datetime
+from pathlib import Path
+from backend.core.evidence_engine import LearningEvidence
+
+DB_PATH = Path(__file__).resolve().parent.parent.parent / "DATABASE" / "onebuk.db"
+
+
+class StudentBrain:
+    """
+    Authoritative student state model.
+    Maintains concept states, micro-skill states, and temporal memory stability.
+    """
+
+    DEFAULT_PRIORS = {
+        "p_learned": 0.20,
+        "p_guess": 0.20,
+        "p_slip": 0.10,
+        "p_transition": 0.15,
+        "memory_stability": 0.80,
+        "decay_lambda": 0.05,        # half-life ~ 14 days
+        "confidence_interval": 0.40  # initial high uncertainty
+    }
+
+    def __init__(self, db_path: Optional[Path] = None):
+        self.db_path = db_path or DB_PATH
+
+    def _get_connection(self) -> sqlite3.Connection:
+        conn = sqlite3.connect(str(self.db_path))
+        conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA foreign_keys = ON;")
+        return conn
+
+    def get_concept_state(self, student_id: int, concept_id: str) -> Dict[str, Any]:
+        """
+        Retrieves the full multi-dimensional cognitive state vector for a student on a concept.
+        Initializes defaults if row does not exist.
+        """
+        conn = self._get_connection()
+        cursor = conn.cursor()
+        
+        # Ensure student exists
+        cursor.execute("INSERT OR IGNORE INTO students (student_id, name) VALUES (?, ?)", (student_id, f"Student_{student_id}"))
+
+        cursor.execute("""
+            SELECT * FROM student_concept_state WHERE student_id = ? AND concept_id = ?
+        """, (student_id, concept_id))
+        row = cursor.fetchone()
+
+        if not row:
+            # Initialize concept state
+            now = datetime.now().isoformat()
+            cursor.execute("""
+                INSERT INTO student_concept_state 
+                (student_id, concept_id, p_learned, memory_stability, mastery_score, p_guess, p_slip, p_transition, 
+                 decay_lambda, confidence_interval, status, last_interaction)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'UNLOCKED', ?)
+            """, (
+                student_id, concept_id,
+                self.DEFAULT_PRIORS["p_learned"],
+                self.DEFAULT_PRIORS["memory_stability"],
+                self.DEFAULT_PRIORS["p_learned"] * self.DEFAULT_PRIORS["memory_stability"] * 100.0,
+                self.DEFAULT_PRIORS["p_guess"],
+                self.DEFAULT_PRIORS["p_slip"],
+                self.DEFAULT_PRIORS["p_transition"],
+                self.DEFAULT_PRIORS["decay_lambda"],
+                self.DEFAULT_PRIORS["confidence_interval"],
+                now
+            ))
+            conn.commit()
+            cursor.execute("SELECT * FROM student_concept_state WHERE student_id = ? AND concept_id = ?", (student_id, concept_id))
+            row = cursor.fetchone()
+
+        state = dict(row)
+        conn.close()
+        return state
+
+    def get_micro_skills(self, student_id: int, concept_id: str) -> Dict[str, float]:
+        """Returns all micro-skill scores for a concept."""
+        conn = self._get_connection()
+        cursor = conn.cursor()
+
+        # Fetch skills assigned to this concept
+        cursor.execute("SELECT skill_id FROM micro_skills WHERE concept_id = ?", (concept_id,))
+        available_skills = [r["skill_id"] for r in cursor.fetchall()]
+
+        cursor.execute("""
+            SELECT skill_id, score FROM student_micro_skill_state 
+            WHERE student_id = ? AND concept_id = ?
+        """, (student_id, concept_id))
+        existing_scores = {r["skill_id"]: float(r["score"]) for r in cursor.fetchall()}
+
+        result = {}
+        for skill in available_skills:
+            result[skill] = existing_scores.get(skill, 0.50)
+
+        conn.close()
+        return result
+
+    def apply_evidence(self, evidence: LearningEvidence) -> Dict[str, Any]:
+        """
+        Core cognitive update rule.
+        Processes an Evidence record and updates:
+        1. Ebbinghaus Memory Stability Decay
+        2. Bayesian Knowledge Tracing posterior (P_L)
+        3. Multi-dimensional sub-scores (Recall, Conceptual, Numerical, Application, Experimental)
+        4. Micro-skill scores
+        5. Uncertainty reduction
+        """
+        student_id = evidence.student_id
+        concept_id = evidence.concept_id
+
+        # 1. Fetch current state
+        state = self.get_concept_state(student_id, concept_id)
+        now = datetime.now()
+
+        p_learned = float(state["p_learned"])
+        memory_stability = float(state["memory_stability"])
+        p_guess = float(state["p_guess"])
+        p_slip = float(state["p_slip"])
+        p_transition = float(state["p_transition"])
+        decay_lambda = float(state["decay_lambda"])
+        confidence_interval = float(state["confidence_interval"])
+
+        def_mastery = float(state["definition_mastery"])
+        con_mastery = float(state["conceptual_mastery"])
+        num_mastery = float(state["numerical_mastery"])
+        app_mastery = float(state["application_mastery"])
+        exp_mastery = float(state["experimental_mastery"])
+        attempts = int(state["attempt_count"]) + 1
+        mistake_streak = int(state["mistake_streak"])
+
+        # 2. Apply Ebbinghaus Memory Decay based on elapsed time
+        last_str = state.get("last_interaction")
+        if last_str:
+            try:
+                last_time = datetime.fromisoformat(last_str)
+                gap_days = (now - last_time).total_seconds() / (24 * 3600)
+                if gap_days > 0.05: # more than ~1 hour
+                    memory_stability = max(0.10, memory_stability * math.exp(-decay_lambda * gap_days))
+            except Exception:
+                pass
+
+        # 3. Process Evidence Signal
+        sig = evidence.signal_type
+        strength = evidence.strength
+        conf = evidence.confidence
+
+        if sig in ("CONCEPTUAL_SUCCESS", "SIMULATION_TARGET_REACHED", "HINT_ASSISTED_SUCCESS"):
+            # SUCCESS PATH
+            mistake_streak = 0
+            
+            # Bayesian update on P_L
+            num = p_learned * (1.0 - p_slip)
+            den = num + (1.0 - p_learned) * p_guess
+            posterior = num / den if den > 0 else p_learned
+            # Transition step weighted by evidence strength
+            p_learned = posterior + (1.0 - posterior) * (p_transition * strength)
+            p_learned = max(0.01, min(0.99, p_learned))
+
+            # Memory reinforcement on success
+            memory_stability = min(1.00, memory_stability + (0.10 * strength) * (1.0 - memory_stability))
+            
+            # Uncertainty reduces as more evidence arrives
+            confidence_interval = max(0.05, confidence_interval * 0.90)
+
+            # Update cognitive dimensions based on source
+            if evidence.source == "simulation_action":
+                exp_mastery = min(100.0, exp_mastery + 25.0 * strength)
+                app_mastery = min(100.0, app_mastery + 20.0 * strength)
+            elif evidence.source == "mcq_assessment":
+                con_mastery = min(100.0, con_mastery + 15.0 * strength)
+                if "calc" in evidence.observation.lower():
+                    num_mastery = min(100.0, num_mastery + 20.0 * strength)
+            elif evidence.source == "socratic_dialogue":
+                con_mastery = min(100.0, con_mastery + 15.0 * strength)
+                def_mastery = min(100.0, def_mastery + 10.0 * strength)
+
+        elif sig == "ROTE_RECALL_CONFIRMED":
+            # High definition recall, but no conceptual gain
+            def_mastery = min(100.0, def_mastery + 80.0 * strength)
+            # Minor BKT update
+            p_learned = min(0.99, p_learned + 0.02)
+
+        elif sig == "GUESS_SUSPECTED":
+            # Quick correct answer; suspect guessing -> do NOT reinforce BKT
+            # Uncertainty increases slightly
+            confidence_interval = min(0.50, confidence_interval + 0.05)
+
+        elif sig == "CALCULATION_SLIP":
+            # Minor arithmetic error; do not penalize conceptual physics severely
+            mistake_streak += 1
+            num_mastery = max(0.0, num_mastery - 10.0)
+            p_learned = max(0.01, p_learned - 0.03)
+
+        elif sig in ("SYSTEMATIC_MISCONCEPTION", "SIMULATION_SHORT_CIRCUIT", "SIMULATION_INCOMPLETE", "GENERAL_ERROR"):
+            # FAILURE PATH
+            mistake_streak += 1
+
+            # Standard BKT penalty
+            num = p_learned * p_slip
+            den = num + (1.0 - p_learned) * (1.0 - p_guess)
+            posterior = num / den if den > 0 else p_learned
+            p_learned = max(0.01, min(0.99, posterior))
+
+            if sig == "SIMULATION_SHORT_CIRCUIT":
+                exp_mastery = max(0.0, exp_mastery - 25.0)
+                con_mastery = max(0.0, con_mastery - 15.0)
+            else:
+                con_mastery = max(0.0, con_mastery - 15.0 * strength)
+
+        # 4. Update Micro-Skills
+        micro_skills_updated = {}
+        if evidence.skill_id:
+            conn = self._get_connection()
+            cur = conn.cursor()
+            cur.execute("""
+                SELECT score FROM student_micro_skill_state 
+                WHERE student_id = ? AND concept_id = ? AND skill_id = ?
+            """, (student_id, concept_id, evidence.skill_id))
+            r = cur.fetchone()
+            curr_ms = float(r["score"]) if r else 0.50
+
+            delta = -0.25 if "MISCONCEPTION" in sig else (+0.15 if "SUCCESS" in sig else -0.10)
+            new_ms = max(0.0, min(1.0, curr_ms + delta))
+
+            cur.execute("""
+                INSERT INTO student_micro_skill_state (student_id, concept_id, skill_id, score, last_updated)
+                VALUES (?, ?, ?, ?, ?)
+                ON CONFLICT(student_id, concept_id, skill_id) DO UPDATE SET
+                    score = excluded.score,
+                    last_updated = excluded.last_updated;
+            """, (student_id, concept_id, evidence.skill_id, new_ms, now.isoformat()))
+            conn.commit()
+            conn.close()
+            micro_skills_updated[evidence.skill_id] = new_ms
+
+        # 5. Compute Effective Mastery Score
+        effective_mastery = p_learned * memory_stability * 100.0
+
+        # Status determination
+        if effective_mastery >= 80.0 and mistake_streak == 0:
+            status = "MASTERED"
+        elif effective_mastery < 40.0 and attempts >= 2:
+            status = "AT_RISK"
+        else:
+            status = "IN_PROGRESS"
+
+        # 6. Save updated state back to SQLite
+        conn = self._get_connection()
+        conn.execute("""
+            UPDATE student_concept_state SET
+                p_learned = ?,
+                memory_stability = ?,
+                mastery_score = ?,
+                confidence_interval = ?,
+                definition_mastery = ?,
+                conceptual_mastery = ?,
+                numerical_mastery = ?,
+                application_mastery = ?,
+                experimental_mastery = ?,
+                attempt_count = ?,
+                mistake_streak = ?,
+                status = ?,
+                last_interaction = ?
+            WHERE student_id = ? AND concept_id = ?
+        """, (
+            p_learned,
+            memory_stability,
+            effective_mastery,
+            confidence_interval,
+            def_mastery,
+            con_mastery,
+            num_mastery,
+            app_mastery,
+            exp_mastery,
+            attempts,
+            mistake_streak,
+            status,
+            now.isoformat(),
+            student_id,
+            concept_id
+        ))
+        conn.commit()
+        conn.close()
+
+        updated_state = self.get_concept_state(student_id, concept_id)
+        updated_state["micro_skills"] = self.get_micro_skills(student_id, concept_id)
+        return updated_state
+
+    def apply_temporal_decay(self, student_id: int, concept_id: str, elapsed_days: float) -> Dict[str, Any]:
+        """Directly evaluates and updates Ebbinghaus decay for a given time gap."""
+        state = self.get_concept_state(student_id, concept_id)
+        decay_lambda = float(state["decay_lambda"])
+        old_stability = float(state["memory_stability"])
+        new_stability = max(0.10, old_stability * math.exp(-decay_lambda * elapsed_days))
+
+        p_learned = float(state["p_learned"])
+        new_mastery = p_learned * new_stability * 100.0
+        status = "AT_RISK" if new_mastery < 50.0 else state["status"]
+
+        conn = self._get_connection()
+        conn.execute("""
+            UPDATE student_concept_state SET
+                memory_stability = ?,
+                mastery_score = ?,
+                status = ?
+            WHERE student_id = ? AND concept_id = ?
+        """, (new_stability, new_mastery, status, student_id, concept_id))
+        conn.commit()
+        conn.close()
+
+        return self.get_concept_state(student_id, concept_id)
