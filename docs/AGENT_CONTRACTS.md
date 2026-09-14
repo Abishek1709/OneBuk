@@ -135,3 +135,21 @@
     "kirchhoff_verified": true
   }
   ```
+
+---
+
+### 2.8 Documentation & Compliance Agent
+- **Input:** `MILESTONE_DELIVERED`, `VALIDATION_GATE_COMPLETED`, or `ARCHITECTURE_HARDENED`.
+- **Processing:** Validates that the corresponding report file exists in `docs/reports/` with naming `YYYY-MM-DD_<Title>.md`, checks required metadata headers (`Title`, `Date`, `Author`, `Status`), and registers entry in `docs/reports/REPORT_REGISTRY.md`.
+- **Execution Script:** `python scripts/monitor_reports.py`
+- **Output:** `DOCUMENTATION_AUDIT_COMPLETED`
+  ```json
+  {
+    "event_type": "DOCUMENTATION_AUDIT_COMPLETED",
+    "report_id": "REP-20260914-01",
+    "report_file": "docs/reports/2026-09-14_Pi4_Validation_Gate_Report.md",
+    "status": "PASS",
+    "registry_synchronized": true
+  }
+  ```
+

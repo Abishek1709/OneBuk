@@ -1,0 +1,62 @@
+# ONEBUK / IAECLS — Master Engineering Report Registry
+**Governing Body:** OneBuk Documentation & Governance Team  
+**Last Updated:** September 14, 2026  
+**Monitoring Tool:** `scripts/monitor_reports.py`  
+**Storage Path:** `docs/reports/`
+
+---
+
+## 1. Governance Policy & Report Standard
+
+All engineering milestone reports, hardware validation gates, architectural pivots, and evaluation assessments must be filed under `docs/reports/` conforming strictly to the OneBuk Documentation Standard:
+
+1. **Naming Standard:** `YYYY-MM-DD_<Descriptive_Title>.md`
+2. **Mandatory Metadata Header:**
+   - `# <Report Title>`
+   - `**Report Title:** <Title>`
+   - `**Date:** YYYY-MM-DD`
+   - `**Author / Team:** <Agent / Sub-team>`
+   - `**Document Version:** X.Y.Z`
+   - `**Status / Verdict:** <DRAFT | UNDER_REVIEW | APPROVED | PASS | FAIL>`
+   - `**Target Environment:** <e.g. Raspberry Pi 4 Model B (8GB) | x86-64 Dev>`
+3. **Registry Obligation:** Any newly generated report must be registered in the table below with a summary, timestamp, and status.
+4. **Automated Audit:** The Documentation Team executes `python scripts/monitor_reports.py` on every major update to verify report integrity, naming format, and registry alignment.
+
+---
+
+## 2. Master Report Index
+
+| Report ID | Date | Report Title | Author / Sub-Team | Category | Status / Verdict | Primary File Path |
+|---|---|---|---|---|---|---|
+| `REP-20260914-01` | 2026-09-14 | Raspberry Pi 4 Physical Validation Gate Report | QA & Hardware Bridge Team | Hardware Validation Gate | **PASS** ✅ | [`docs/reports/2026-09-14_Pi4_Validation_Gate_Report.md`](file:///C:/Users/91861/.gemini/antigravity/scratch/OneBuk/docs/reports/2026-09-14_Pi4_Validation_Gate_Report.md) |
+| `REP-20260912-03` | 2026-09-12 | Slice 3 Hardware Bridge & Linear Simulation Report | Core Physics & Embedded Team | Feature Slice | **APPROVED** ✅ | [`docs/reports/2026-09-12_Slice_3_Hardware_Bridge_Simulation_Report.md`](file:///C:/Users/91861/.gemini/antigravity/scratch/OneBuk/docs/reports/2026-09-12_Slice_3_Hardware_Bridge_Simulation_Report.md) |
+| `REP-20260912-02` | 2026-09-12 | Slice 2 Socratic Coach & API Gateway Report | Dialogue & API Team | Feature Slice | **APPROVED** ✅ | [`docs/reports/2026-09-12_Slice_2_Socratic_Coach_API_Report.md`](file:///C:/Users/91861/.gemini/antigravity/scratch/OneBuk/docs/reports/2026-09-12_Slice_2_Socratic_Coach_API_Report.md) |
+| `REP-20260912-01` | 2026-09-12 | Slice 1 Closed Adaptive Cognitive Loop Report | Cognitive Core & Brain Team | Feature Slice | **APPROVED** ✅ | [`docs/reports/2026-09-12_Slice_1_Adaptive_Cognitive_Loop_Report.md`](file:///C:/Users/91861/.gemini/antigravity/scratch/OneBuk/docs/reports/2026-09-12_Slice_1_Adaptive_Cognitive_Loop_Report.md) |
+
+---
+
+## 3. Report Summaries
+
+### `REP-20260914-01`: Raspberry Pi 4 Physical Validation Gate Report
+- **Date:** 2026-09-14
+- **Scope:** Empirical validation on physical Raspberry Pi 4 Model B (8GB RAM, Quad Cortex-A72 @ 1.5GHz).
+- **Outcomes:** 35/35 unit tests passed; 9/9 hardware benchmarks passed; full cognitive cycle = 14.32 ms; Gemma 3 1B inference = 4.6 t/s; thermals = 50.1°C – 51.6°C with zero throttling (`0x0`); GPIO pin continuity pulse current safe ($66\mu\text{A}$); 10-turn adaptive learner trajectory completed.
+- **Verdict:** **PASS**.
+
+### `REP-20260912-03`: Slice 3 Hardware Bridge & Linear Simulation Report
+- **Date:** 2026-09-12
+- **Scope:** General MNA DC circuit physics solver, physical GPIO continuity detection on Pi 4 pins 17/27 with virtual fallback, and real-time SSE telemetry bridge.
+- **Outcomes:** 7 new unit tests (35/35 total); MNA solver executed in 0.041 ms; dual-mode hardware bridge operational.
+- **Verdict:** **APPROVED**.
+
+### `REP-20260912-02`: Slice 2 Socratic Coach & API Gateway Report
+- **Date:** 2026-09-12
+- **Scope:** Dual-mode Socratic Coach service, Socratic Shield enforcement (zero direct answer disclosure), token budget clamping ($\le 80$ tokens), and FastAPI gateway with 10 REST/SSE endpoints.
+- **Outcomes:** 16 new unit tests (28/28 total); deterministic template responses $< 5$ ms; local GGUF provider operational.
+- **Verdict:** **APPROVED**.
+
+### `REP-20260912-01`: Slice 1 Closed Adaptive Cognitive Loop Report
+- **Date:** 2026-09-12
+- **Scope:** Smallest complete adaptive cognitive loop: Evidence Engine, Student Brain (BKT + Ebbinghaus decay), Knowledge Graph DAG, Diagnostic Engine, and Governor arbitration.
+- **Outcomes:** 12 canonical test scenarios + 50 randomized synthetic learner trajectories passed with zero regressions.
+- **Verdict:** **APPROVED**.

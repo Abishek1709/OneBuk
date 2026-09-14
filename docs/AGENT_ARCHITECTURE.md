@@ -114,3 +114,21 @@ All communication between agents is structured, auditable, and logged:
    - Agents **CANNOT** modify their own source code.
    - Agents can submit **Proposals** (e.g., prompt template adjustments, threshold calibrations, new misconception regex patterns).
    - Every proposal is tested against a regression test suite before being submitted to the human Project Manager for approval.
+
+---
+
+## 6. The Documentation Team & Engineering Report Custody
+
+To guarantee full visibility, reproducibility, and auditability across milestones, the **Documentation Team** operates as the authoritative custodian of all engineering records:
+
+1. **Mandatory Report Storage:**
+   - Every major update, validation gate, architecture hardening pass, or feature slice delivery must generate a structured Markdown report stored on the computer in `docs/reports/`.
+   - File naming convention strictly requires: `YYYY-MM-DD_<Descriptive_Title>.md`.
+   - Standard frontmatter must capture: `Report Title`, `Date`, `Author / Team`, `Document Version`, `Status / Verdict`, and `Target Environment`.
+2. **Master Report Registry (`docs/reports/REPORT_REGISTRY.md`):**
+   - Maintained continuously as the single source of truth for all milestone deliveries.
+   - Summarizes scope, empirical findings, and validation verdicts.
+3. **Automated Continuous Monitoring:**
+   - The Documentation Team runs `python scripts/monitor_reports.py` to audit file compliance, metadata consistency, and registry synchronization.
+   - Any report lacking date, title, or registry linkage triggers an immediate governance violation.
+
