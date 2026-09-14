@@ -120,3 +120,32 @@ When mastery of prerequisite node $A$ drops below $50\%$:
    $$\text{Risk}(B) = (1.0 - \frac{M_t(A)}{100}) \cdot \gamma^d \quad (\gamma = 0.75)$$
 3. If $\text{Risk}(B) > 0.40$, flag node $B$ with status `AT_RISK_DEPENDENCY_WEAK` in the visual Brain Map and session planner.
 4. Execution time: $< 1$ millisecond on Cortex-A72. Zero neural network parameters.
+
+---
+
+## 5. Longitudinal Trajectories & Spaced Review Protocol (Phase 5.1)
+
+To support long-term learner development across arbitrary calendar timelines, the Student Brain implements multi-session persistence and automated due-review detection:
+
+### 5.1 Multi-Student Profile Isolation
+* Distinct student records in `students` with isolated cognitive states in `student_concept_state` and `student_micro_skill_state`.
+* Zero cross-learner state contamination; attempts, decays, and streaks are fully partitioned by `student_id`.
+
+### 5.2 Session Lifecycles (`learning_sessions`)
+* Tracks session boundaries (`started_at`, `ended_at`), session type (`LEARNING`, `WARMUP`, `REMEDIATION`), and summary performance.
+* Allows auditing learner evolution across days, weeks, and terms.
+
+### 5.3 Versioned & Configurable Retention Parameters (`ebbinghaus_config`)
+Ebbinghaus decay parameters are treated as configurable and calibratable parameters, stored in `ebbinghaus_config`:
+* $\lambda_{\text{default}}$: Base exponential decay rate (default: $0.05$).
+* $M_{\text{threshold}}$: Review urgency trigger threshold (default: $65.0\%$).
+* Spaced intervals: Tiered review intervals in days: $[1.0, 3.0, 7.0, 14.0, 30.0]$.
+* Stability reinforcement boost: Incremental memory consolidation upon retrieval practice (default: $+0.20$).
+
+### 5.4 Automated Due-Review & Spaced Retrieval Warmup
+1. **Startup Evaluation:** On `evaluate_session_start()`, Governor projects decayed effective mastery $M(t) = P(L_t) \cdot S_0 e^{-\lambda \Delta t} \cdot 100$ without modifying database state.
+2. **Interception:** If elapsed time exceeds review intervals or $M(t) < M_{\text{threshold}}$, Governor intercepts new content and issues a `SPACED_RETRIEVAL_WARMUP` directive.
+3. **Memory Consolidation:** Passing the retrieval warmup reinforces stability:
+   $$S_t \leftarrow \min(1.0, \, S_t + \beta \cdot (1 - S_t))$$
+   The Governor records the consolidation and transitions the learner back to curriculum progression.
+

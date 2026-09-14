@@ -266,11 +266,49 @@ def init_db():
     );
     """)
 
+    # 15. LEARNING SESSIONS (Session Persistence & History)
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS learning_sessions (
+        session_id TEXT PRIMARY KEY,
+        student_id INTEGER NOT NULL,
+        started_at DATETIME NOT NULL,
+        ended_at DATETIME,
+        session_type TEXT DEFAULT 'LEARNING',
+        summary_json TEXT,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (student_id) REFERENCES students(student_id) ON DELETE CASCADE
+    );
+    """)
+
+    # 16. EBBINGHAUS RETENTION CONFIGURATION (Versioned Parameters)
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS ebbinghaus_config (
+        config_version TEXT PRIMARY KEY,
+        decay_lambda_default REAL DEFAULT 0.05,
+        review_threshold_mastery REAL DEFAULT 65.0,
+        min_stability_floor REAL DEFAULT 0.10,
+        spacing_intervals_days_json TEXT DEFAULT '[1.0, 3.0, 7.0, 14.0, 30.0]',
+        warmup_max_concepts INTEGER DEFAULT 2,
+        stability_reinforcement_boost REAL DEFAULT 0.20,
+        is_active BOOLEAN DEFAULT 1,
+        description TEXT,
+        updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    );
+    """)
+
+    cursor.execute("""
+    INSERT OR IGNORE INTO ebbinghaus_config 
+    (config_version, decay_lambda_default, review_threshold_mastery, min_stability_floor, 
+     spacing_intervals_days_json, warmup_max_concepts, stability_reinforcement_boost, is_active, description)
+    VALUES ('1.0.0', 0.05, 65.0, 0.10, '[1.0, 3.0, 7.0, 14.0, 30.0]', 2, 0.20, 1, 'Standard Leitner-Ebbinghaus Default Calibration')
+    """)
+
     # Performance Indexes
     cursor.execute("CREATE INDEX IF NOT EXISTS idx_concept_state ON student_concept_state(student_id, concept_id);")
     cursor.execute("CREATE INDEX IF NOT EXISTS idx_evidence_concept ON learning_evidence(student_id, concept_id);")
     cursor.execute("CREATE INDEX IF NOT EXISTS idx_prereq_concept ON prerequisites(concept_id);")
     cursor.execute("CREATE INDEX IF NOT EXISTS idx_gov_decisions ON governor_decisions(student_id, session_id);")
+    cursor.execute("CREATE INDEX IF NOT EXISTS idx_sessions_student ON learning_sessions(student_id, started_at);")
 
     conn.commit()
     print("Base schema initialized successfully.")

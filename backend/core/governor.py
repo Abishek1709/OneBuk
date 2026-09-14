@@ -83,6 +83,96 @@ class Governor:
             "micro_skills": state.get("micro_skills", {})
         }
 
+    # ─────────────────────────────────────────────────────────────────────────
+    # SESSION LIFECYCLE & RETRIEVAL WARMUP ORCHESTRATION
+    # ─────────────────────────────────────────────────────────────────────────
+
+    def start_session(
+        self,
+        student_id: int,
+        session_type: str = "LEARNING",
+        started_at: Optional[datetime] = None
+    ) -> str:
+        """Starts a persistent learning session."""
+        return self.brain.start_session(student_id, session_type=session_type, started_at=started_at)
+
+    def end_session(
+        self,
+        session_id: str,
+        summary: Optional[Dict[str, Any]] = None,
+        ended_at: Optional[datetime] = None
+    ) -> bool:
+        """Ends an active learning session."""
+        return self.brain.end_session(session_id, summary=summary, ended_at=ended_at)
+
+    def evaluate_session_start(
+        self,
+        student_id: int,
+        session_id: str,
+        current_timestamp: Optional[datetime] = None
+    ) -> Dict[str, Any]:
+        """
+        Evaluates learner state at session initiation.
+        Scans for due reviews / memory decay across simulated calendar dates.
+        If decay is detected, intercepts and routes a SPACED_RETRIEVAL_WARMUP directive.
+        Otherwise, confirms readiness for topological curriculum advance.
+        """
+        eval_time = current_timestamp or datetime.now()
+        due_reviews = self.brain.get_due_reviews(student_id, at_time=eval_time)
+
+        if due_reviews:
+            target_item = due_reviews[0]
+            target_cid = target_item["concept_id"]
+            cinfo = self.kg.concepts_data.get(target_cid, {})
+            cname = cinfo.get("name", target_cid)
+
+            directive = self.pedagogy.create_warmup_directive(
+                concept_id=target_cid,
+                concept_name=cname,
+                reason=target_item["reason"]
+            )
+
+            decision_id = f"dec_{uuid.uuid4().hex[:12]}"
+            rationale = [
+                f"Session startup audit at {eval_time.isoformat()}: Detected {len(due_reviews)} concept(s) requiring review.",
+                f"Primary target '{target_cid}' ({cname}): Gap={target_item['gap_days']} days, Projected Mastery={target_item['projected_mastery']:.1f}%.",
+                f"Triggered condition: '{target_item['reason']}'. Intercepting new progression with Spaced Retrieval Warmup."
+            ]
+
+            decision_record = {
+                "decision_id": decision_id,
+                "student_id": student_id,
+                "session_id": session_id,
+                "decision_type": directive.action_type,
+                "target_concept_id": target_cid,
+                "strategy": directive.strategy,
+                "rationale": rationale,
+                "confidence": 0.95,
+                "timestamp": eval_time.isoformat()
+            }
+
+            trace = {
+                "decision_id": decision_id,
+                "timestamp": eval_time.isoformat(),
+                "student_id": student_id,
+                "session_id": session_id,
+                "concept_id": target_cid,
+                "status": "WARMUP_REQUIRED",
+                "intervention": directive.to_dict(),
+                "governor_rationale": rationale,
+                "due_reviews": due_reviews
+            }
+            self._persist_decision(decision_record, trace)
+            return trace
+
+        return {
+            "status": "READY_TO_ADVANCE",
+            "student_id": student_id,
+            "session_id": session_id,
+            "timestamp": eval_time.isoformat(),
+            "due_reviews": []
+        }
+
     def process_mcq_action(
         self,
         student_id: int,
@@ -92,13 +182,14 @@ class Governor:
         selected_answer_text: str,
         is_correct: bool,
         response_time_seconds: float,
-        hints_requested: int = 0
+        hints_requested: int = 0,
+        timestamp: Optional[datetime] = None
     ) -> Dict[str, Any]:
         """
         Executes one full adaptive cycle for an MCQ interaction.
         """
         cycle_id = f"cyc_{uuid.uuid4().hex[:12]}"
-        now = datetime.now().isoformat()
+        now = (timestamp or datetime.now()).isoformat()
 
         # 1. State Before
         state_before = self.brain.get_concept_state(student_id, concept_id)
@@ -129,7 +220,20 @@ class Governor:
         )
 
         # 4. Student Brain State Update
-        state_after = self.brain.apply_evidence(evidence)
+        state_after = self.brain.apply_evidence(evidence, timestamp=timestamp)
+
+        # 4b. Spaced Retrieval Reinforcement Check
+        if is_correct:
+            gap_days = 0.0
+            last_int = state_before.get("last_interaction")
+            if last_int:
+                try:
+                    last_time = datetime.fromisoformat(last_int)
+                    gap_days = ((timestamp or datetime.now()) - last_time).total_seconds() / (24 * 3600)
+                except Exception:
+                    pass
+            if gap_days >= 1.0 or float(state_before.get("memory_stability", 1.0)) < 0.70:
+                state_after = self.brain.reinforce_memory(student_id, concept_id, timestamp=timestamp)
 
         # 5. Knowledge Graph Context
         prerequisites = self.kg.get_prerequisites(concept_id)
@@ -200,13 +304,14 @@ class Governor:
         concept_id: str,
         task_id: str,
         circuit_components: List[Dict[str, Any]],
-        target_current: float
+        target_current: float,
+        timestamp: Optional[datetime] = None
     ) -> Dict[str, Any]:
         """
         Executes one full adaptive cycle for a Circuit Simulation interaction.
         """
         cycle_id = f"cyc_{uuid.uuid4().hex[:12]}"
-        now = datetime.now().isoformat()
+        now = (timestamp or datetime.now()).isoformat()
 
         # 1. State Before
         state_before = self.brain.get_concept_state(student_id, concept_id)
@@ -237,7 +342,7 @@ class Governor:
         )
 
         # 4. Student Brain State Update
-        state_after = self.brain.apply_evidence(evidence)
+        state_after = self.brain.apply_evidence(evidence, timestamp=timestamp)
 
         # 5. Knowledge Graph Context
         prerequisites = self.kg.get_prerequisites(concept_id)
@@ -333,14 +438,15 @@ class Governor:
         concept_id: str,
         is_connected: bool,
         pin_source: int = 17,
-        pin_detector: int = 27
+        pin_detector: int = 27,
+        timestamp: Optional[datetime] = None
     ) -> Dict[str, Any]:
         """
         Processes a real-world physical GPIO continuity event from the Raspberry Pi 4.
         Updates experimental and application mastery and produces full machine-readable trace.
         """
         cycle_id = f"cyc_{uuid.uuid4().hex[:12]}"
-        now = datetime.now().isoformat()
+        now = (timestamp or datetime.now()).isoformat()
 
         # 1. State Before
         state_before = self.brain.get_concept_state(student_id, concept_id)
@@ -367,7 +473,7 @@ class Governor:
         )
 
         # 4. Student Brain Update
-        state_after = self.brain.apply_evidence(evidence)
+        state_after = self.brain.apply_evidence(evidence, timestamp=timestamp)
 
         # 5. Knowledge Graph Context
         prerequisites = self.kg.get_prerequisites(concept_id)

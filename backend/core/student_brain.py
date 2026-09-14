@@ -12,8 +12,10 @@ Tracks multi-dimensional mastery:
 """
 
 import math
+import uuid
+import json
 import sqlite3
-from typing import Dict, Any, Optional
+from typing import Dict, Any, Optional, List
 from datetime import datetime
 from pathlib import Path
 from backend.core.evidence_engine import LearningEvidence
@@ -65,6 +67,105 @@ class StudentBrain:
             except Exception:
                 pass
             self._conn = None
+
+    # ─────────────────────────────────────────────────────────────────────────
+    # MULTI-STUDENT PROFILES & SESSIONS
+    # ─────────────────────────────────────────────────────────────────────────
+
+    def create_student(self, name: str, grade_level: str = "K-12") -> int:
+        """Registers a new independent student profile."""
+        conn = self._get_connection()
+        cursor = conn.cursor()
+        cursor.execute("INSERT INTO students (name, grade_level) VALUES (?, ?)", (name, grade_level))
+        conn.commit()
+        return cursor.lastrowid
+
+    def list_students(self) -> List[Dict[str, Any]]:
+        """Returns all registered student profiles."""
+        conn = self._get_connection()
+        cursor = conn.cursor()
+        cursor.execute("SELECT student_id, name, grade_level, active_session_id, created_at FROM students ORDER BY student_id ASC")
+        return [dict(r) for r in cursor.fetchall()]
+
+    def get_student(self, student_id: int) -> Optional[Dict[str, Any]]:
+        """Fetches a single student profile."""
+        conn = self._get_connection()
+        cursor = conn.cursor()
+        cursor.execute("SELECT student_id, name, grade_level, active_session_id, created_at FROM students WHERE student_id = ?", (student_id,))
+        row = cursor.fetchone()
+        return dict(row) if row else None
+
+    def start_session(self, student_id: int, session_type: str = "LEARNING", started_at: Optional[datetime] = None) -> str:
+        """Starts a new learning session and links it to the student."""
+        session_id = f"sess_{uuid.uuid4().hex[:12]}"
+        start_time = (started_at or datetime.now()).isoformat()
+        conn = self._get_connection()
+        conn.execute("""
+            INSERT INTO learning_sessions (session_id, student_id, started_at, session_type)
+            VALUES (?, ?, ?, ?)
+        """, (session_id, student_id, start_time, session_type))
+        conn.execute("UPDATE students SET active_session_id = ? WHERE student_id = ?", (session_id, student_id))
+        conn.commit()
+        return session_id
+
+    def end_session(self, session_id: str, summary: Optional[Dict[str, Any]] = None, ended_at: Optional[datetime] = None) -> bool:
+        """Closes a learning session with optional summary."""
+        end_time = (ended_at or datetime.now()).isoformat()
+        summary_str = json.dumps(summary) if summary else None
+        conn = self._get_connection()
+        cursor = conn.cursor()
+        cursor.execute("""
+            UPDATE learning_sessions 
+            SET ended_at = ?, summary_json = ?
+            WHERE session_id = ?
+        """, (end_time, summary_str, session_id))
+        cursor.execute("UPDATE students SET active_session_id = NULL WHERE active_session_id = ?", (session_id,))
+        conn.commit()
+        return cursor.rowcount > 0
+
+    def get_session(self, session_id: str) -> Optional[Dict[str, Any]]:
+        """Fetches details of a specific session."""
+        conn = self._get_connection()
+        cursor = conn.cursor()
+        cursor.execute("""
+            SELECT session_id, student_id, started_at, ended_at, session_type, summary_json, created_at
+            FROM learning_sessions WHERE session_id = ?
+        """, (session_id,))
+        row = cursor.fetchone()
+        return dict(row) if row else None
+
+    def list_student_sessions(self, student_id: int) -> List[Dict[str, Any]]:
+        """Returns all sessions recorded for a student."""
+        conn = self._get_connection()
+        cursor = conn.cursor()
+        cursor.execute("""
+            SELECT session_id, student_id, started_at, ended_at, session_type, summary_json, created_at
+            FROM learning_sessions WHERE student_id = ? ORDER BY started_at DESC
+        """, (student_id,))
+        return [dict(r) for r in cursor.fetchall()]
+
+    def get_ebbinghaus_config(self, version: str = "1.0.0") -> Dict[str, Any]:
+        """Loads versioned Ebbinghaus retention and spacing parameters from SQLite."""
+        conn = self._get_connection()
+        cursor = conn.cursor()
+        cursor.execute("SELECT * FROM ebbinghaus_config WHERE config_version = ? AND is_active = 1", (version,))
+        row = cursor.fetchone()
+        if row:
+            cfg = dict(row)
+            try:
+                cfg["spacing_intervals_days"] = json.loads(cfg["spacing_intervals_days_json"])
+            except Exception:
+                cfg["spacing_intervals_days"] = [1.0, 3.0, 7.0, 14.0, 30.0]
+            return cfg
+        return {
+            "config_version": "1.0.0",
+            "decay_lambda_default": 0.05,
+            "review_threshold_mastery": 65.0,
+            "min_stability_floor": 0.10,
+            "spacing_intervals_days": [1.0, 3.0, 7.0, 14.0, 30.0],
+            "warmup_max_concepts": 2,
+            "stability_reinforcement_boost": 0.20
+        }
 
     def get_concept_state(self, student_id: int, concept_id: str, conn: Optional[sqlite3.Connection] = None) -> Dict[str, Any]:
         """
@@ -129,7 +230,7 @@ class StudentBrain:
 
         return result
 
-    def apply_evidence(self, evidence: LearningEvidence) -> Dict[str, Any]:
+    def apply_evidence(self, evidence: LearningEvidence, timestamp: Optional[datetime] = None) -> Dict[str, Any]:
         """
         Core cognitive update rule.
         Processes an Evidence record and updates:
@@ -145,7 +246,7 @@ class StudentBrain:
         # 1. Fetch current state
         conn = self._get_connection()
         state = self.get_concept_state(student_id, concept_id, conn=conn)
-        now = datetime.now()
+        now = timestamp or datetime.now()
 
         p_learned = float(state["p_learned"])
         memory_stability = float(state["memory_stability"])
@@ -338,6 +439,142 @@ class StudentBrain:
                 status = ?
             WHERE student_id = ? AND concept_id = ?
         """, (new_stability, new_mastery, status, student_id, concept_id))
+        conn.commit()
+
+        return self.get_concept_state(student_id, concept_id)
+
+    # ─────────────────────────────────────────────────────────────────────────
+    # DUE-REVIEW DETECTION & RETRIEVAL REINFORCEMENT
+    # ─────────────────────────────────────────────────────────────────────────
+
+    def project_concept_state(
+        self,
+        student_id: int,
+        concept_id: str,
+        at_time: datetime,
+        config_version: str = "1.0.0"
+    ) -> Dict[str, Any]:
+        """
+        Projects concept cognitive state at a future simulated timestamp WITHOUT mutating SQLite.
+        Computes decayed memory stability and effective mastery.
+        """
+        state = self.get_concept_state(student_id, concept_id)
+        last_str = state.get("last_interaction")
+        if not last_str:
+            return state
+
+        try:
+            last_time = datetime.fromisoformat(last_str)
+            gap_days = max(0.0, (at_time - last_time).total_seconds() / (24 * 3600))
+        except Exception:
+            return state
+
+        cfg = self.get_ebbinghaus_config(config_version)
+        decay_lambda = float(state.get("decay_lambda", cfg["decay_lambda_default"]))
+        floor = float(cfg.get("min_stability_floor", 0.10))
+        curr_stability = float(state["memory_stability"])
+
+        decayed_stability = max(floor, curr_stability * math.exp(-decay_lambda * gap_days))
+        p_learned = float(state["p_learned"])
+        projected_mastery = p_learned * decayed_stability * 100.0
+
+        projected = dict(state)
+        projected["projected_at"] = at_time.isoformat()
+        projected["gap_days"] = round(gap_days, 2)
+        projected["memory_stability"] = round(decayed_stability, 4)
+        projected["mastery_score"] = round(projected_mastery, 2)
+        projected["is_decayed"] = gap_days > 0.5 and (decayed_stability < curr_stability)
+        return projected
+
+    def get_due_reviews(
+        self,
+        student_id: int,
+        at_time: Optional[datetime] = None,
+        config_version: str = "1.0.0"
+    ) -> List[Dict[str, Any]]:
+        """
+        Identifies concepts due for spaced review or retrieval warmup.
+        Criteria:
+        1. Student previously attempted the concept (attempt_count > 0).
+        2. Effective projected mastery < review_threshold_mastery OR
+           Elapsed time >= spacing interval for concept's review tier.
+        """
+        eval_time = at_time or datetime.now()
+        cfg = self.get_ebbinghaus_config(config_version)
+        threshold = float(cfg["review_threshold_mastery"])
+        intervals = cfg["spacing_intervals_days"]
+
+        conn = self._get_connection()
+        cursor = conn.cursor()
+        cursor.execute("""
+            SELECT concept_id FROM student_concept_state 
+            WHERE student_id = ? AND attempt_count > 0
+        """, (student_id,))
+        rows = cursor.fetchall()
+
+        due_reviews = []
+        for r in rows:
+            cid = r["concept_id"]
+            proj = self.project_concept_state(student_id, cid, at_time=eval_time, config_version=config_version)
+            gap_days = proj.get("gap_days", 0.0)
+            mastery = proj.get("mastery_score", 100.0)
+
+            is_due = False
+            reason = None
+            if mastery < threshold:
+                is_due = True
+                reason = "MASTERY_DECAY"
+            elif gap_days >= intervals[0]:  # At least 1 day has elapsed
+                is_due = True
+                reason = "SPACED_INTERVAL_ELAPSED"
+
+            if is_due:
+                urgency = round((100.0 - mastery) + min(gap_days * 5.0, 50.0), 2)
+                due_reviews.append({
+                    "concept_id": cid,
+                    "reason": reason,
+                    "gap_days": gap_days,
+                    "projected_mastery": mastery,
+                    "current_stability": proj["memory_stability"],
+                    "urgency_score": urgency
+                })
+
+        due_reviews.sort(key=lambda x: x["urgency_score"], reverse=True)
+        return due_reviews[:cfg.get("warmup_max_concepts", 2)]
+
+    def reinforce_memory(
+        self,
+        student_id: int,
+        concept_id: str,
+        boost: Optional[float] = None,
+        timestamp: Optional[datetime] = None
+    ) -> Dict[str, Any]:
+        """
+        Reinforces memory stability following successful spaced retrieval or review.
+        Bumps stability and updates last_interaction to current time.
+        """
+        cfg = self.get_ebbinghaus_config()
+        reinforcement_boost = boost or float(cfg.get("stability_reinforcement_boost", 0.20))
+        now = timestamp or datetime.now()
+
+        state = self.get_concept_state(student_id, concept_id)
+        current_stability = float(state["memory_stability"])
+        p_learned = float(state["p_learned"])
+
+        new_stability = min(1.00, current_stability + reinforcement_boost * (1.0 - current_stability))
+        new_mastery = p_learned * new_stability * 100.0
+        new_status = "MASTERED" if new_mastery >= 80.0 else ("IN_PROGRESS" if new_mastery >= 40.0 else "AT_RISK")
+
+        conn = self._get_connection()
+        conn.execute("""
+            UPDATE student_concept_state SET
+                memory_stability = ?,
+                mastery_score = ?,
+                status = ?,
+                mistake_streak = 0,
+                last_interaction = ?
+            WHERE student_id = ? AND concept_id = ?
+        """, (round(new_stability, 4), round(new_mastery, 2), new_status, now.isoformat(), student_id, concept_id))
         conn.commit()
 
         return self.get_concept_state(student_id, concept_id)

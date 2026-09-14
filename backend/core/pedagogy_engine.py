@@ -162,3 +162,25 @@ class PedagogyEngine:
             instruction_for_coach="Continue guided inquiry on current learning objective.",
             target_task_type="MCQ"
         )
+
+    def create_warmup_directive(
+        self,
+        concept_id: str,
+        concept_name: str = "",
+        reason: str = "SPACED_RETRIEVAL_WARMUP"
+    ) -> PedagogicalDirective:
+        """
+        Creates a specialized low-stakes retrieval warmup directive.
+        Used at session start when decayed prior concepts are detected.
+        """
+        target = concept_name or concept_id
+        return PedagogicalDirective(
+            strategy="SPACED_RETRIEVAL_WARMUP",
+            action_type="WARMUP",
+            target_concept=concept_id,
+            allow_direct_answer=False,
+            scaffolding_level="MINIMAL",
+            instruction_for_coach=f"Conduct a 30-second low-stakes retrieval warmup on foundational concept '{target}' to reactivate memory stability before new material.",
+            target_task_type="MCQ"
+        )
+

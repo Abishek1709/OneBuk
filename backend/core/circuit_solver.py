@@ -53,28 +53,28 @@ class MNACircuitSolver:
 
         all_nodes = set()
         for c in components:
-            ctype = c.get("type", "").capitalize()
+            ctype = str(c.get("type", "")).lower()
             val = float(c.get("value", 0.0))
-            n_pos = str(c.get("node_pos", "1"))
-            n_neg = str(c.get("node_neg", "0"))
+            n_pos = str(c.get("node_pos", c.get("node1", "1")))
+            n_neg = str(c.get("node_neg", c.get("node2", "0")))
             all_nodes.add(n_pos)
             all_nodes.add(n_neg)
 
-            if ctype in ("Resistor", "Bulb"):
+            if ctype in ("resistor", "bulb"):
                 resistors.append({
                     "id": c.get("id", f"R{len(resistors)+1}"),
                     "r": max(0.0001, val), # clamp near-zero to avoid div by zero
                     "pos": n_pos,
                     "neg": n_neg
                 })
-            elif ctype == "Wire":
+            elif ctype == "wire":
                 resistors.append({
                     "id": c.get("id", f"W{len(resistors)+1}"),
                     "r": 0.0001, # ideal wire modeled as negligible resistance
                     "pos": n_pos,
                     "neg": n_neg
                 })
-            elif ctype in ("Battery", "Powersource"):
+            elif ctype in ("battery", "powersource", "dc_source", "source"):
                 voltage_sources.append({
                     "id": c.get("id", f"V{len(voltage_sources)+1}"),
                     "v": val,
@@ -92,6 +92,7 @@ class MNACircuitSolver:
                 "total_current": 0.0,
                 "total_voltage": 0.0,
                 "r_eq": 0.0,
+                "equivalent_resistance": 0.0,
                 "kcl_verified": False,
                 "kvl_verified": False
             }
@@ -115,6 +116,7 @@ class MNACircuitSolver:
                 "total_current": 999.0,
                 "total_voltage": voltage_sources[0]["v"],
                 "r_eq": 0.0,
+                "equivalent_resistance": 0.0,
                 "kcl_verified": False,
                 "kvl_verified": False
             }
@@ -176,6 +178,7 @@ class MNACircuitSolver:
                 "total_current": 0.0,
                 "total_voltage": voltage_sources[0]["v"],
                 "r_eq": float("inf"),
+                "equivalent_resistance": float("inf"),
                 "kcl_verified": False,
                 "kvl_verified": False
             }
