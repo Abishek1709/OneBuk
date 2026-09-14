@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OneBuk Mission Control</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<!-- HEADER                                                                 -->
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<header class="header">
+    <div class="header-left">
+        <div class="header-logo">
+            ⚡ OneBuk <span>Mission Control</span>
+        </div>
+    </div>
+    <div class="header-right">
+        <span id="clock" style="color: var(--text-secondary); font-size: 13px; font-variant-numeric: tabular-nums;"></span>
+    </div>
+</header>
+
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<!-- PI STATUS BAR                                                          -->
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<div class="pi-status-bar">
+    <div class="pi-metric">
+        <span class="status-dot unknown" id="pi-dot"></span>
+        <span class="label">Pi 4</span>
+        <span class="value" id="pi-status">Connecting...</span>
+    </div>
+    <div class="pi-metric">
+        <span class="label">Latency</span>
+        <span class="value" id="pi-latency">—</span>
+    </div>
+    <div class="pi-metric">
+        <span class="label">Temp</span>
+        <span id="pi-temp-badge" class="temp-badge cool">—</span>
+    </div>
+    <div class="pi-metric">
+        <span class="label">RAM</span>
+        <div class="progress-bar"><div class="fill low" id="pi-ram-fill" style="width: 0%"></div></div>
+        <span class="value" id="pi-ram-text">—</span>
+    </div>
+    <div class="pi-metric">
+        <span class="label">CPU</span>
+        <div class="progress-bar"><div class="fill low" id="pi-cpu-fill" style="width: 0%"></div></div>
+        <span class="value" id="pi-cpu-text">—</span>
+    </div>
+    <div class="pi-metric">
+        <span class="label">Throttle</span>
+        <span class="value" id="pi-throttle" style="font-size: 12px;">—</span>
+    </div>
+    <div class="pi-metric">
+        <span class="label">Uptime</span>
+        <span class="value" id="pi-uptime">—</span>
+    </div>
+    <div class="pi-metric" style="margin-left: auto;">
+        <span class="label" id="pi-last-updated" style="font-size: 11px; color: var(--text-muted);">—</span>
+    </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<!-- NAVIGATION TABS                                                        -->
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<nav class="nav-tabs">
+    <div class="nav-tab active" data-tab="tasks">📋 Tasks</div>
+    <div class="nav-tab" data-tab="tickets">🐛 QA Tickets</div>
+    <div class="nav-tab" data-tab="meetings">📅 Meetings</div>
+    <div class="nav-tab" data-tab="reports">📊 Reports</div>
+</nav>
+
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<!-- MAIN CONTENT                                                           -->
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<main class="main-content">
+
+    <!-- ─── TASKS PANEL ──────────────────────────────────────────────── -->
+    <div class="tab-panel active" id="panel-tasks">
+        <div class="section-header">
+            <div>
+                <div class="section-title">Task Board</div>
+                <div class="section-subtitle">Agent Village task assignments</div>
+            </div>
+            <button class="btn btn-primary" onclick="openModal('task')">+ New Task</button>
+        </div>
+        <div class="kanban-board" id="kanban-board">
+            <div class="kanban-column column-TODO">
+                <div class="kanban-column-header">To Do <span class="count" id="count-TODO">0</span></div>
+                <div class="kanban-cards" id="col-TODO"></div>
+            </div>
+            <div class="kanban-column column-IN_PROGRESS">
+                <div class="kanban-column-header">In Progress <span class="count" id="count-IN_PROGRESS">0</span></div>
+                <div class="kanban-cards" id="col-IN_PROGRESS"></div>
+            </div>
+            <div class="kanban-column column-DONE">
+                <div class="kanban-column-header">Done <span class="count" id="count-DONE">0</span></div>
+                <div class="kanban-cards" id="col-DONE"></div>
+            </div>
+            <div class="kanban-column column-BLOCKED">
+                <div class="kanban-column-header">Blocked <span class="count" id="count-BLOCKED">0</span></div>
+                <div class="kanban-cards" id="col-BLOCKED"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ─── TICKETS PANEL ────────────────────────────────────────────── -->
+    <div class="tab-panel" id="panel-tickets">
+        <div class="section-header">
+            <div>
+                <div class="section-title">QA Ticket Tracker</div>
+                <div class="section-subtitle">Bugs, enhancements, and regressions</div>
+            </div>
+            <button class="btn btn-primary" onclick="openModal('ticket')">+ New Ticket</button>
+        </div>
+        <div class="filters-bar">
+            <select id="filter-ticket-status" onchange="loadTickets()">
+                <option value="">All Statuses</option>
+                <option value="OPEN">Open</option>
+                <option value="IN_PROGRESS">In Progress</option>
+                <option value="RESOLVED">Resolved</option>
+                <option value="CLOSED">Closed</option>
+                <option value="WONTFIX">Won't Fix</option>
+            </select>
+            <select id="filter-ticket-severity" onchange="loadTickets()">
+                <option value="">All Severities</option>
+                <option value="CRITICAL">Critical</option>
+                <option value="HIGH">High</option>
+                <option value="MEDIUM">Medium</option>
+                <option value="LOW">Low</option>
+            </select>
+        </div>
+        <table class="data-table" id="tickets-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Title</th>
+                    <th>Severity</th>
+                    <th>Status</th>
+                    <th>Category</th>
+                    <th>Reported By</th>
+                    <th>Assigned To</th>
+                    <th>Created</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="tickets-body"></tbody>
+        </table>
+        <div class="empty-state" id="tickets-empty" style="display: none;">
+            <div class="empty-icon">🐛</div>
+            <div class="empty-text">No tickets yet. Click "+ New Ticket" to create one.</div>
+        </div>
+    </div>
+
+    <!-- ─── MEETINGS PANEL ───────────────────────────────────────────── -->
+    <div class="tab-panel" id="panel-meetings">
+        <div class="section-header">
+            <div>
+                <div class="section-title">Meeting Log</div>
+                <div class="section-subtitle">Team meetings and decisions</div>
+            </div>
+            <button class="btn btn-primary" onclick="openModal('meeting')">+ Log Meeting</button>
+        </div>
+        <div class="meetings-list" id="meetings-list"></div>
+        <div class="empty-state" id="meetings-empty" style="display: none;">
+            <div class="empty-icon">📅</div>
+            <div class="empty-text">No meetings logged yet. Click "+ Log Meeting" to add one.</div>
+        </div>
+    </div>
+
+    <!-- ─── REPORTS PANEL ────────────────────────────────────────────── -->
+    <div class="tab-panel" id="panel-reports">
+        <div class="section-header">
+            <div>
+                <div class="section-title">Engineering Reports</div>
+                <div class="section-subtitle">From REPORT_REGISTRY.md</div>
+            </div>
+        </div>
+        <div class="reports-grid" id="reports-grid"></div>
+        <div class="empty-state" id="reports-empty" style="display: none;">
+            <div class="empty-icon">📊</div>
+            <div class="empty-text">No reports found in REPORT_REGISTRY.md</div>
+        </div>
+    </div>
+</main>
+
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<!-- MODALS                                                                 -->
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+
+<!-- Task Modal -->
+<div class="modal-overlay" id="modal-task">
+    <div class="modal">
+        <div class="modal-header">
+            <h3 id="modal-task-title">New Task</h3>
+            <button class="modal-close" onclick="closeModal('task')">&times;</button>
+        </div>
+        <div class="modal-body">
+            <input type="hidden" id="task-edit-id">
+            <div class="form-group">
+                <label>Title</label>
+                <input type="text" class="form-control" id="task-title" placeholder="Task title">
+            </div>
+            <div class="form-group">
+                <label>Description</label>
+                <textarea class="form-control" id="task-description" placeholder="What needs to be done?"></textarea>
+            </div>
+            <div class="form-group">
+                <label>Assignee</label>
+                <select class="form-control" id="task-assignee"></select>
+            </div>
+            <div class="form-group">
+                <label>Priority</label>
+                <select class="form-control" id="task-priority">
+                    <option value="LOW">Low</option>
+                    <option value="MEDIUM" selected>Medium</option>
+                    <option value="HIGH">High</option>
+                    <option value="CRITICAL">Critical</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Status</label>
+                <select class="form-control" id="task-status">
+                    <option value="TODO" selected>To Do</option>
+                    <option value="IN_PROGRESS">In Progress</option>
+                    <option value="DONE">Done</option>
+                    <option value="BLOCKED">Blocked</option>
+                </select>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn" onclick="closeModal('task')">Cancel</button>
+            <button class="btn btn-primary" onclick="saveTask()">Save Task</button>
+        </div>
+    </div>
+</div>
+
+<!-- Ticket Modal -->
+<div class="modal-overlay" id="modal-ticket">
+    <div class="modal">
+        <div class="modal-header">
+            <h3 id="modal-ticket-title">New QA Ticket</h3>
+            <button class="modal-close" onclick="closeModal('ticket')">&times;</button>
+        </div>
+        <div class="modal-body">
+            <input type="hidden" id="ticket-edit-id">
+            <div class="form-group">
+                <label>Title</label>
+                <input type="text" class="form-control" id="ticket-title" placeholder="Ticket title">
+            </div>
+            <div class="form-group">
+                <label>Description</label>
+                <textarea class="form-control" id="ticket-description" placeholder="Describe the issue..."></textarea>
+            </div>
+            <div class="form-group">
+                <label>Category</label>
+                <select class="form-control" id="ticket-category">
+                    <option value="BUG">Bug</option>
+                    <option value="ENHANCEMENT">Enhancement</option>
+                    <option value="REGRESSION">Regression</option>
+                    <option value="PERFORMANCE">Performance</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Severity</label>
+                <select class="form-control" id="ticket-severity">
+                    <option value="LOW">Low</option>
+                    <option value="MEDIUM" selected>Medium</option>
+                    <option value="HIGH">High</option>
+                    <option value="CRITICAL">Critical</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Reported By</label>
+                <input type="text" class="form-control" id="ticket-reported-by" value="QA Team">
+            </div>
+            <div class="form-group">
+                <label>Assigned To</label>
+                <select class="form-control" id="ticket-assigned-to"></select>
+            </div>
+            <div class="form-group">
+                <label>Status</label>
+                <select class="form-control" id="ticket-status">
+                    <option value="OPEN" selected>Open</option>
+                    <option value="IN_PROGRESS">In Progress</option>
+                    <option value="RESOLVED">Resolved</option>
+                    <option value="CLOSED">Closed</option>
+                    <option value="WONTFIX">Won't Fix</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Resolution (if resolved)</label>
+                <textarea class="form-control" id="ticket-resolution" placeholder="How was it fixed?"></textarea>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn" onclick="closeModal('ticket')">Cancel</button>
+            <button class="btn btn-primary" onclick="saveTicket()">Save Ticket</button>
+        </div>
+    </div>
+</div>
+
+<!-- Meeting Modal -->
+<div class="modal-overlay" id="modal-meeting">
+    <div class="modal">
+        <div class="modal-header">
+            <h3>Log Meeting</h3>
+            <button class="modal-close" onclick="closeModal('meeting')">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="form-group">
+                <label>Title</label>
+                <input type="text" class="form-control" id="meeting-title" placeholder="Meeting title">
+            </div>
+            <div class="form-group">
+                <label>Date</label>
+                <input type="date" class="form-control" id="meeting-date">
+            </div>
+            <div class="form-group">
+                <label>Attendees</label>
+                <input type="text" class="form-control" id="meeting-attendees" placeholder="e.g. Governor, QA Team, Student Brain">
+            </div>
+            <div class="form-group">
+                <label>Agenda</label>
+                <textarea class="form-control" id="meeting-agenda" placeholder="Discussion topics..."></textarea>
+            </div>
+            <div class="form-group">
+                <label>Decisions</label>
+                <textarea class="form-control" id="meeting-decisions" placeholder="Key decisions and outcomes..."></textarea>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn" onclick="closeModal('meeting')">Cancel</button>
+            <button class="btn btn-primary" onclick="saveMeeting()">Save Meeting</button>
+        </div>
+    </div>
+</div>
+
+<!-- Toast Container -->
+<div class="toast-container" id="toast-container"></div>
+
+<script src="/static/app.js"></script>
+</body>
+</html>

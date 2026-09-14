@@ -20,6 +20,12 @@ REGISTRY_FILE = REPORTS_DIR / "REPORT_REGISTRY.md"
 
 FILENAME_PATTERN = re.compile(r"^(\d{4}-\d{2}-\d{2})_([A-Za-z0-9_]+)\.md$")
 
+if hasattr(sys.stdout, "reconfigure"):
+    try:
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:
+        pass
+
 
 def audit_reports() -> int:
     print("=" * 80)

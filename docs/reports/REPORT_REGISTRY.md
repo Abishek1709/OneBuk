@@ -28,6 +28,7 @@ All engineering milestone reports, hardware validation gates, architectural pivo
 
 | Report ID | Date | Report Title | Author / Sub-Team | Category | Status / Verdict | Primary File Path |
 |---|---|---|---|---|---|---|
+| `REP-20260914-02` | 2026-09-14 | Slice 4 Mission Control Dashboard & System Integration Report | Mission Control, Documentation & Governance Team | Feature Slice | **APPROVED** ✅ | [`docs/reports/2026-09-14_Slice_4_Mission_Control_and_Integration_Report.md`](file:///C:/Users/91861/.gemini/antigravity/scratch/OneBuk/docs/reports/2026-09-14_Slice_4_Mission_Control_and_Integration_Report.md) |
 | `REP-20260914-01` | 2026-09-14 | Raspberry Pi 4 Physical Validation Gate Report | QA & Hardware Bridge Team | Hardware Validation Gate | **PASS** ✅ | [`docs/reports/2026-09-14_Pi4_Validation_Gate_Report.md`](file:///C:/Users/91861/.gemini/antigravity/scratch/OneBuk/docs/reports/2026-09-14_Pi4_Validation_Gate_Report.md) |
 | `REP-20260912-03` | 2026-09-12 | Slice 3 Hardware Bridge & Linear Simulation Report | Core Physics & Embedded Team | Feature Slice | **APPROVED** ✅ | [`docs/reports/2026-09-12_Slice_3_Hardware_Bridge_Simulation_Report.md`](file:///C:/Users/91861/.gemini/antigravity/scratch/OneBuk/docs/reports/2026-09-12_Slice_3_Hardware_Bridge_Simulation_Report.md) |
 | `REP-20260912-02` | 2026-09-12 | Slice 2 Socratic Coach & API Gateway Report | Dialogue & API Team | Feature Slice | **APPROVED** ✅ | [`docs/reports/2026-09-12_Slice_2_Socratic_Coach_API_Report.md`](file:///C:/Users/91861/.gemini/antigravity/scratch/OneBuk/docs/reports/2026-09-12_Slice_2_Socratic_Coach_API_Report.md) |
@@ -36,6 +37,12 @@ All engineering milestone reports, hardware validation gates, architectural pivo
 ---
 
 ## 3. Report Summaries
+
+### `REP-20260914-02`: Slice 4 Mission Control Dashboard & System Integration Report
+- **Date:** 2026-09-14
+- **Scope:** Delivery of the Mission Control web portal (`http://localhost:8501`), Agent Village task Kanban board, QA ticket tracker, meeting logger, and hardened fault-tolerant SSH Pi telemetry poller.
+- **Outcomes:** 8 new components delivered; all 7 core REST endpoints returning HTTP 200; zero-hang 10s SSH timeout enforced; Town Hall Meeting recorded; 5 new tasks assigned.
+- **Verdict:** **APPROVED** ✅.
 
 ### `REP-20260914-01`: Raspberry Pi 4 Physical Validation Gate Report
 - **Date:** 2026-09-14
