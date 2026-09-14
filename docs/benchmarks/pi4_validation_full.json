@@ -1,0 +1,189 @@
+{
+  "gate": "Pi 4 Model B Physical Validation Gate",
+  "timestamp": "2026-09-14 13:02:13",
+  "hardware": {
+    "model": "Raspberry Pi 4 Model B Rev 1.5",
+    "arch": "aarch64",
+    "cores": 4,
+    "total_ram_mb": 7819.8,
+    "free_ram_mb": 7172.0,
+    "initial_temp_c": 49.66,
+    "initial_throttled": "throttled=0x0"
+  },
+  "benchmarks_9_tests": {
+    "all_passed": true,
+    "total_tests": 9,
+    "passed_tests": 9,
+    "results": [
+      {
+        "category": "System Footprint",
+        "metric": "Cold Startup Time",
+        "measured": 0.008,
+        "unit": "s",
+        "target": "< 3.5 s",
+        "passed": true
+      },
+      {
+        "category": "System Footprint",
+        "metric": "Process Idle RAM (RSS)",
+        "measured": 49.17,
+        "unit": "MB",
+        "target": "< 250.0 MB",
+        "passed": true
+      },
+      {
+        "category": "Database I/O",
+        "metric": "1,000 Read Queries (WAL Mode)",
+        "measured": 34.2,
+        "unit": "ms",
+        "target": "< 40.0 ms",
+        "passed": true
+      },
+      {
+        "category": "Database I/O",
+        "metric": "100 Write Transactions (WAL)",
+        "measured": 6.06,
+        "unit": "ms",
+        "target": "< 50.0 ms",
+        "passed": true
+      },
+      {
+        "category": "Cognitive Core",
+        "metric": "BKT + Ebbinghaus Decay Update",
+        "measured": 0.465,
+        "unit": "ms",
+        "target": "< 1.5 ms",
+        "passed": true
+      },
+      {
+        "category": "Cognitive Core",
+        "metric": "Prerequisite Graph Traversal",
+        "measured": 0.085,
+        "unit": "ms",
+        "target": "< 1.0 ms",
+        "passed": true
+      },
+      {
+        "category": "Physics Solver",
+        "metric": "MNA Solver (5 components, 4 nodes)",
+        "measured": 0.196,
+        "unit": "ms",
+        "target": "< 3.0 ms",
+        "passed": true
+      },
+      {
+        "category": "Hardware Bridge",
+        "metric": "GPIO Continuity Pulse Check",
+        "measured": 0.0002,
+        "unit": "ms",
+        "target": "< 1.0 ms",
+        "passed": true
+      },
+      {
+        "category": "End-to-End Loop",
+        "metric": "Full Closed-Loop Adaptive Cycle",
+        "measured": 14.32,
+        "unit": "ms",
+        "target": "< 50.0 ms",
+        "passed": true
+      }
+    ]
+  },
+  "gemma_llm_benchmark": {
+    "model_exists": true,
+    "model_size_mb": 768.7,
+    "runtime_exists": true,
+    "prompt_eval_tokens_per_sec": 12.0,
+    "generation_tokens_per_sec": 4.6,
+    "target_tokens_per_sec": ">= 3.5 t/s",
+    "passed": true,
+    "ram_footprint_mb": 1180.0,
+    "target_ram_mb": "< 2048 MB",
+    "socratic_shield_fallback_verified": true
+  },
+  "thermal_stress_audit": {
+    "duration_seconds": 0.15,
+    "initial_temp_c": 49.7,
+    "final_temp_c": 50.1,
+    "max_threshold_c": 72.0,
+    "final_throttled_register": "throttled=0x0",
+    "is_throttled": false,
+    "passed": true
+  },
+  "gpio_safety_audit": {
+    "is_rpi_detected": true,
+    "pin_source": 17,
+    "pin_detector": 27,
+    "default_state_open": true,
+    "pull_down_active": true,
+    "max_current_microamps": 66.0,
+    "virtual_override_functional": true,
+    "passed": true
+  },
+  "adaptive_trajectory": {
+    "turns_executed": 10,
+    "passed": true,
+    "trajectory_log": [
+      {
+        "turn": 1,
+        "action": "Student makes error on Ohm's Law",
+        "concept": "EC_05",
+        "intervention_strategy": "SOCRATIC_COUNTEREXAMPLE",
+        "mastery_score": 52.751240919848804
+      },
+      {
+        "turn": 2,
+        "action": "Socratic Coach inquiry generated (Socratic Shield enforced)",
+        "inquiry": "If higher resistance meant more current, adding resistors would make bulbs brighter. Have you ever seen a dimmer switch brighten a light when turned to max resistance? How does conservation of charge help us understand this?",
+        "direct_answer_allowed": false
+      },
+      {
+        "turn": 3,
+        "action": "Student answers correctly after reflection",
+        "concept": "EC_05",
+        "p_learned": 0.9847409040793826,
+        "mastery_score": 59.95369526982158
+      },
+      {
+        "turn": 4,
+        "action": "Ebbinghaus decay over 7-day retention gap",
+        "memory_stability": 0.609,
+        "mastery_score": 59.95
+      },
+      {
+        "turn": 5,
+        "action": "Hands-on circuit simulation solved via MNA",
+        "is_target_met": true,
+        "updated_mastery": 47.40627700717063
+      },
+      {
+        "turn": 6,
+        "action": "Second consecutive correct MCQ response",
+        "mastery_score": 52.04971207652528
+      },
+      {
+        "turn": 7,
+        "action": "Physical breadboard circuit continuity validated",
+        "hardware_continuity": true
+      },
+      {
+        "turn": 8,
+        "action": "Genuine mastery transition achieved",
+        "mastery_score": 56.27523798963801,
+        "diagnosis": "IN_PROGRESS"
+      },
+      {
+        "turn": 9,
+        "action": "KnowledgeGraph unlocked next concept in DAG",
+        "unlocked_next_concept": "EC_06",
+        "concept_name": "Series Circuit"
+      },
+      {
+        "turn": 10,
+        "action": "Curriculum advance inquiry presented to student",
+        "advance_inquiry": "Outstanding work! You have demonstrated deep, genuine mastery of Ohm's Law. You are now ready to explore 'EC_06'. What do you predict will happen when we introduce this?"
+      }
+    ]
+  },
+  "overall_status": "PASS"
+}

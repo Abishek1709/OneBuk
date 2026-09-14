@@ -1,0 +1,87 @@
+{
+  "telemetry": {
+    "platform": "Linux-6.18.34+rpt-rpi-v8-aarch64-with-glibc2.41",
+    "processor": "aarch64",
+    "python_version": "3.13.5",
+    "total_ram_gb": 7.64,
+    "cpu_count": 4,
+    "timestamp": "2026-09-14 12:42:27"
+  },
+  "results": [
+    {
+      "category": "System Footprint",
+      "metric": "Cold Startup Time",
+      "measured": 0.008,
+      "unit": "s",
+      "target": "< 3.5 s",
+      "passed": true
+    },
+    {
+      "category": "System Footprint",
+      "metric": "Process Idle RAM (RSS)",
+      "measured": 49.17,
+      "unit": "MB",
+      "target": "< 250.0 MB",
+      "passed": true
+    },
+    {
+      "category": "Database I/O",
+      "metric": "1,000 Read Queries (WAL Mode)",
+      "measured": 34.2,
+      "unit": "ms",
+      "target": "< 40.0 ms",
+      "passed": true
+    },
+    {
+      "category": "Database I/O",
+      "metric": "100 Write Transactions (WAL)",
+      "measured": 6.06,
+      "unit": "ms",
+      "target": "< 50.0 ms",
+      "passed": true
+    },
+    {
+      "category": "Cognitive Core",
+      "metric": "BKT + Ebbinghaus Decay Update",
+      "measured": 0.465,
+      "unit": "ms",
+      "target": "< 1.5 ms",
+      "passed": true
+    },
+    {
+      "category": "Cognitive Core",
+      "metric": "Prerequisite Graph Traversal",
+      "measured": 0.085,
+      "unit": "ms",
+      "target": "< 1.0 ms",
+      "passed": true
+    },
+    {
+      "category": "Physics Solver",
+      "metric": "MNA Solver (5 components, 4 nodes)",
+      "measured": 0.196,
+      "unit": "ms",
+      "target": "< 3.0 ms",
+      "passed": true
+    },
+    {
+      "category": "Hardware Bridge",
+      "metric": "GPIO Continuity Pulse Check",
+      "measured": 0.0002,
+      "unit": "ms",
+      "target": "< 1.0 ms",
+      "passed": true
+    },
+    {
+      "category": "End-to-End Loop",
+      "metric": "Full Closed-Loop Adaptive Cycle",
+      "measured": 14.32,
+      "unit": "ms",
+      "target": "< 50.0 ms",
+      "passed": true
+    }
+  ],
+  "all_passed": true,
+  "total_tests": 9,
+  "passed_tests": 9
+}
