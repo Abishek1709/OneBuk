@@ -22,6 +22,7 @@ class HardwareBridge:
         self.is_rpi = self._detect_rpi() if force_mode is None else (force_mode.upper() == "PHYSICAL")
         self.mode = "PHYSICAL" if self.is_rpi else "VIRTUAL"
         self.virtual_connection_state = False # Default disconnected until student builds circuit
+        self.virtual_override = False # When True, uses virtual state even if on physical Pi
         self.GPIO = None
 
         if self.mode == "PHYSICAL":
@@ -55,29 +56,44 @@ class HardwareBridge:
         Tests physical continuity between a pulse source pin and a detector pin.
         Returns True if the circuit path is closed, False if open.
         """
-        if self.mode == "PHYSICAL" and self.GPIO:
-            try:
-                self.GPIO.setup(pin_source, self.GPIO.OUT)
-                self.GPIO.setup(pin_detector, self.GPIO.IN, pull_up_down=self.GPIO.PUD_DOWN)
-
-                # Pulse source pin HIGH
-                self.GPIO.output(pin_source, self.GPIO.HIGH)
-                is_closed = bool(self.GPIO.input(pin_detector) == self.GPIO.HIGH)
-                self.GPIO.output(pin_source, self.GPIO.LOW)
-                return is_closed
-            except Exception:
-                return False
-        else:
-            # Virtual mode returns the programmed state
+        if self.virtual_override or self.mode != "PHYSICAL" or not self.GPIO:
             return self.virtual_connection_state
+
+        try:
+            self.GPIO.setup(pin_source, self.GPIO.OUT)
+            self.GPIO.setup(pin_detector, self.GPIO.IN, pull_up_down=self.GPIO.PUD_DOWN)
+
+            # Pulse source pin HIGH
+            self.GPIO.output(pin_source, self.GPIO.HIGH)
+            is_closed = bool(self.GPIO.input(pin_detector) == self.GPIO.HIGH)
+            self.GPIO.output(pin_source, self.GPIO.LOW)
+            return is_closed
+        except Exception:
+            return False
 
     def toggle_virtual_state(self, state: bool) -> bool:
         """Sets the virtual continuity state for testing or UI simulation."""
         self.virtual_connection_state = state
+        self.virtual_override = True
         return self.virtual_connection_state
+
+    def reset_hardware(self):
+        """Resets virtual override to read raw physical hardware."""
+        self.virtual_override = False
+        self.virtual_connection_state = False
 
     def get_raw_status(self) -> Dict[str, Any]:
         """Returns the current logic levels of Pin 17 and Pin 27."""
+        if self.virtual_override:
+            return {
+                "mode": self.mode,
+                "is_rpi": (self.mode == "PHYSICAL"),
+                "pin17": self.virtual_connection_state,
+                "pin27": self.virtual_connection_state,
+                "continuity": self.virtual_connection_state,
+                "virtual_override": True
+            }
+
         if self.mode == "PHYSICAL" and self.GPIO:
             try:
                 self.GPIO.setup(17, self.GPIO.IN)
