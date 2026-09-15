@@ -4,6 +4,7 @@ import axios from 'axios';
 import PhysicsEngine from './engines/PhysicsEngine';
 import ConceptEngine from './engines/ConceptEngine';
 import StimulationEngine from './engines/StimulationEngine';
+import CircuitLabEngine from './engines/CircuitLabEngine';
 import VariablePanel from './VariablePanel';
 
 const SimulationPage = () => {
@@ -13,7 +14,11 @@ const SimulationPage = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [variableState, setVariableState] = useState({});
-  const [activeTab, setActiveTab] = useState(conceptId === 'stimulation' || conceptId === 'f03' ? 'stimulation' : 'physics');
+
+  const isCircuitConcept = Boolean(conceptId && (conceptId.startsWith('EC_') || conceptId === 'circuit' || conceptId === 'circuits'));
+  const [activeTab, setActiveTab] = useState(
+    conceptId === 'stimulation' || conceptId === 'f03' ? 'stimulation' : (isCircuitConcept ? 'circuit' : 'physics')
+  );
 
   useEffect(() => {
     const generateSimulation = async () => {
@@ -34,6 +39,8 @@ const SimulationPage = () => {
         setSchema(res.data);
         if (res.data.engine_type === 'stimulation') {
           setActiveTab('stimulation');
+        } else if (res.data.simulation_type === 'circuit' || isCircuitConcept) {
+          setActiveTab('circuit');
         }
         
         // Initialize default variables
@@ -113,6 +120,25 @@ const SimulationPage = () => {
         marginBottom: '20px',
         border: '1px solid rgba(255,255,255,0.08)'
       }}>
+        {isCircuitConcept && (
+          <button 
+            onClick={() => setActiveTab('circuit')}
+            style={{
+              flex: 1,
+              padding: '10px 0',
+              background: activeTab === 'circuit' ? 'linear-gradient(135deg, #0284c7 0%, #0369a1 100%)' : 'transparent',
+              color: '#fff',
+              border: 'none',
+              borderRadius: '12px',
+              cursor: 'pointer',
+              fontWeight: 'bold',
+              boxShadow: activeTab === 'circuit' ? '0 4px 12px rgba(2,132,199,0.3)' : 'none',
+              transition: 'all 0.2s'
+            }}
+          >
+            ⚡ Circuit Learning Lab
+          </button>
+        )}
         <button 
           onClick={() => setActiveTab('physics')}
           style={{
@@ -144,12 +170,14 @@ const SimulationPage = () => {
             transition: 'all 0.2s'
           }}
         >
-          ⚡ Neural Stimulation Lab
+          🧠 Neural Stimulation Lab
         </button>
       </div>
 
       <div style={{ position: 'relative', width: '800px', paddingBottom: '4rem' }}>
-        {activeTab === 'physics' ? (
+        {activeTab === 'circuit' ? (
+          <CircuitLabEngine schema={schema} conceptId={conceptId} />
+        ) : activeTab === 'physics' ? (
           <>
             <VariablePanel 
               variables={schema.variables} 

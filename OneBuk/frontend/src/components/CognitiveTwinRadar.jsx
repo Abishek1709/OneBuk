@@ -62,7 +62,8 @@ export default function CognitiveTwinRadar({ studentId = 1, isOpen, onClose }) {
     return { pct, points: pts };
   });
 
-  const overallMastery = Math.round((brain?.overall_mastery || 0) * 100);
+  const rawMastery = brain?.overall_mastery ?? 0;
+  const overallMastery = Math.round(rawMastery > 1.0 ? rawMastery : rawMastery * 100);
   const statusCounts = brain?.status_counts || { mastered: 0, learning: 0, review_due: 0, unseen: 0 };
 
   return (

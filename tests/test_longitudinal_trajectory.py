@@ -481,6 +481,106 @@ def test_multidimensional_mastery_preservation(test_env):
     assert state["conceptual_mastery"] > 0.0, "MCQ action must boost conceptual mastery"
 
 
+# ─────────────────────────────────────────────────────────────────────────────
+# 6. COMPLETE PERSISTED LEARNER TRAJECTORY (PHASE 5.3 VERIFICATION)
+# ─────────────────────────────────────────────────────────────────────────────
+
+def test_full_persisted_learner_trajectory_phase53(test_env):
+    """
+    Demonstrates one complete, persisted learner trajectory:
+    Profile Selection -> Warmup Probe -> Circuit Interaction with Prediction ->
+    MNA Solver -> Evidence Extraction -> Student Brain 5D Update ->
+    Governor Arbitration & Trace -> Coach Response Generation.
+    """
+    brain = test_env["brain"]
+    governor = test_env["governor"]
+    db_path = test_env["db_path"]
+
+    # 1. Profile Creation & Selection
+    student_id = brain.create_student("Diya Sharma", grade_level="Grade 10")
+    assert student_id > 0
+    profile = brain.get_student(student_id)
+    assert profile["name"] == "Diya Sharma"
+
+    # 2. Session Startup & Retrieval Warmup on prerequisite (EC_01)
+    session_id = governor.start_session(student_id, session_type="CIRCUIT_INQUIRY")
+    assert session_id.startswith("sess_")
+
+    warmup_trace = governor.process_mcq_action(
+        student_id=student_id,
+        session_id=session_id,
+        concept_id="EC_01",
+        question_id="warmup_ec01",
+        selected_answer_text="Electric Charge represents the physical property of matter conserved in closed loops.",
+        is_correct=True,
+        response_time_seconds=11.2
+    )
+    assert warmup_trace["evidence"]["signal_type"] == "CONCEPTUAL_SUCCESS"
+    assert warmup_trace["state_after"]["mastery_score"] > 0.0
+
+    # 3. Circuit Construction & Pre-Simulation Prediction on EC_05
+    circuit_components = [
+        {"id": "B1", "type": "Battery", "value": 9.0, "node_pos": "1", "node_neg": "0"},
+        {"id": "SW1", "type": "Switch", "is_closed": True, "node_pos": "1", "node_neg": "2"},
+        {"id": "R1", "type": "Resistor", "value": 100.0, "node_pos": "2", "node_neg": "3"},
+        {"id": "LED1", "type": "LED", "value": 50.0, "node_pos": "3", "node_neg": "0"}
+    ]
+    prediction = {
+        "predicted_outcome": "LED_ON",
+        "predicted_current_range": "NORMAL",
+        "confidence": 0.88
+    }
+    explanation = "Switch is closed so closed loop exists; 100 Ohm resistor limits current to safe ~60mA."
+    actions = [
+        {"action": "Placed 9V battery", "timestamp": "2026-09-16T10:00:00"},
+        {"action": "Toggled switch to CLOSED", "timestamp": "2026-09-16T10:00:03"},
+        {"action": "Placed 100 Ohm resistor", "timestamp": "2026-09-16T10:00:06"}
+    ]
+
+    # 4. Authoritative Adaptive Simulation Cycle
+    sim_trace = governor.process_simulation_action(
+        student_id=student_id,
+        session_id=session_id,
+        concept_id="EC_05",
+        task_id="SIM_EC_05_01",
+        circuit_components=circuit_components,
+        target_current=0.06,
+        prediction=prediction,
+        actions=actions,
+        response_latency_seconds=15.4,
+        explanation=explanation
+    )
+
+    # 5. Verify Trace and Cognitive Update
+    assert sim_trace["learner_outcome"] == "EMPIRICAL_SUCCESS"
+    ev = sim_trace["evidence"]
+    assert ev["signal_type"] == "SIMULATION_TARGET_REACHED"
+    assert ev["metadata"]["prediction_confirmed"] is True
+    assert ev["metadata"]["response_latency_seconds"] == 15.4
+
+    # 6. Verify 5D Cognitive Twin Updates in SQLite
+    state_after = brain.get_concept_state(student_id, "EC_05")
+    assert state_after["experimental_mastery"] >= 20.0
+    assert state_after["application_mastery"] >= 15.0
+    assert state_after["conceptual_mastery"] >= 10.0  # Confirmed prediction boost
+    assert state_after["p_learned"] > 0.20
+
+    # 7. Verify SQLite Persistence of Decision and Traces
+    conn = sqlite3.connect(str(db_path))
+    conn.row_factory = sqlite3.Row
+    try:
+        dec_row = conn.execute("SELECT * FROM governor_decisions WHERE student_id = ? AND session_id = ?", (student_id, session_id)).fetchall()
+        assert len(dec_row) >= 2, "Both warmup and simulation decisions must be persisted"
+        sim_dec = [r for r in dec_row if r["concept_id"] == "EC_05"][0]
+        assert sim_dec["decision_type"] in ("QUESTION", "EXPLANATION", "REINFORCE_RETRIEVAL", "ADVANCE_NEXT", "NEXT_CONCEPT", "ELABORATE_ANALOGY", "SCAFFOLD_STEP")
+    finally:
+        conn.close()
+
+    # 8. End Session Cleanly
+    governor.end_session(session_id)
+
+
 if __name__ == "__main__":
     import pytest
     pytest.main([__file__, "-v"])
+

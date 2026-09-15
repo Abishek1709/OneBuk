@@ -11,7 +11,7 @@ import re
 import json
 import uuid
 import sqlite3
-from typing import Dict, Any, Optional
+from typing import Dict, Any, Optional, List
 from dataclasses import dataclass, asdict
 from datetime import datetime
 from pathlib import Path
@@ -223,36 +223,98 @@ class EvidenceEngine:
         task_id: str,
         is_success: bool,
         solver_output: Dict[str, Any],
-        components_summary: str
+        components_summary: str,
+        prediction: Optional[Dict[str, Any]] = None,
+        actions: Optional[List[Dict[str, Any]]] = None,
+        response_latency_seconds: Optional[float] = None,
+        explanation: Optional[str] = None
     ) -> LearningEvidence:
         """
-        Evaluates the outcome of a physical or virtual circuit simulation.
+        Evaluates the outcome of a physical or virtual circuit simulation,
+        comparing the learner's pre-simulation hypothesis/prediction against
+        the authoritative MNA solver results.
         """
         interaction_id = f"int_{uuid.uuid4().hex[:12]}"
         evidence_id = f"ev_{uuid.uuid4().hex[:12]}"
         now = datetime.now().isoformat()
 
-        skill_id = "circuit_topology" if "EC_06" in concept_id or "EC_07" in concept_id else "equation_application"
+        skill_id = "circuit_topology" if ("EC_06" in concept_id or "EC_07" in concept_id) else "equation_application"
 
-        if solver_output.get("is_short_circuit"):
+        # Check for open switch vs short circuit vs normal flow
+        is_short = solver_output.get("is_short_circuit", False)
+        error_tag = solver_output.get("error_tag")
+        total_curr = float(solver_output.get("total_current", 0.0))
+        led_states = solver_output.get("led_states", {})
+        switch_states = solver_output.get("switch_states", {})
+
+        any_switch_open = any(st == "open" for st in switch_states.values())
+        any_led_lit = any(l.get("status") == "LIT" for l in led_states.values())
+        any_led_overcurrent = any(l.get("status") == "OVERCURRENT" for l in led_states.values())
+
+        # Analyze prediction alignment
+        pred_confirmed = False
+        pred_outcome = ""
+        if prediction:
+            pred_outcome = str(prediction.get("predicted_outcome", "")).upper()
+            if is_short:
+                pred_confirmed = (pred_outcome in ("SHORT_CIRCUIT", "OVERLOAD"))
+            elif any_switch_open and total_curr < 0.001:
+                pred_confirmed = (pred_outcome in ("NO_CURRENT", "OFF", "OPEN_CIRCUIT", "UNLIT"))
+            elif any_led_lit:
+                pred_confirmed = (pred_outcome in ("LED_ON", "LIT", "FLOW", "SUCCESS"))
+            elif is_success:
+                pred_confirmed = (pred_outcome in ("SUCCESS", "FLOW", "TARGET_MET"))
+
+        if is_short:
             signal_type = "SIMULATION_SHORT_CIRCUIT"
             observation = "Direct short circuit detected across EMF source (zero effective resistance)."
+            if pred_confirmed:
+                observation += " Learner correctly predicted the short circuit hazard."
+            else:
+                observation += " Learner hypothesis failed to anticipate the short circuit condition."
             strength = 0.95
-        elif is_success:
+        elif is_success or (any_led_lit and not any_led_overcurrent and not is_short):
             signal_type = "SIMULATION_TARGET_REACHED"
-            observation = f"Configured circuit successfully. Target current {solver_output.get('target_current')}A achieved within tolerance."
+            observation = f"Configured circuit successfully. Total current {total_curr:.4f}A achieved within stable operating bounds."
+            if any_led_lit:
+                observation += " LED illuminated successfully under forward bias."
+            if pred_confirmed:
+                observation += " Learner prediction matched empirical MNA physics result."
             strength = 0.95
+        elif any_switch_open and total_curr < 0.001:
+            signal_type = "SIMULATION_INCOMPLETE"
+            observation = "Circuit loop is incomplete: one or more switches remain open, preventing current flow."
+            if pred_confirmed:
+                observation += " Learner accurately foresaw that the open switch would block current."
+            strength = 0.75
         else:
             signal_type = "SIMULATION_INCOMPLETE"
-            error_tag = solver_output.get("error_tag", "incorrect_parameters")
-            observation = f"Circuit design did not meet target. Diagnostic flag: {error_tag}."
+            diag_flag = error_tag or "suboptimal_parameters"
+            observation = f"Circuit design did not meet target. Diagnostic flag: {diag_flag}."
+            if pred_outcome and not pred_confirmed:
+                observation += f" Predicted outcome '{pred_outcome}' was disproven by MNA solver."
             strength = 0.70
 
+        # Calibration & Latency penalties
         confidence = self.get_calibrated_confidence("simulation_action", signal_type)
+        if response_latency_seconds is not None and response_latency_seconds < 3.0 and not explanation:
+            # Rushed action without hypothesis explanation
+            confidence = max(0.40, confidence - 0.20)
+            observation += " (Rapid response without deliberation; guess or trial-and-error suspected)."
+
+        if explanation and len(explanation.strip()) >= 6:
+            observation += f" Learner rationale: '{explanation.strip()}'."
+            strength = min(1.0, strength + 0.05)
+
         metadata = {
             "task_id": task_id,
             "solver_output": solver_output,
-            "components": components_summary
+            "components": components_summary,
+            "prediction": prediction,
+            "prediction_confirmed": pred_confirmed,
+            "actions": actions or [],
+            "response_latency_seconds": response_latency_seconds,
+            "explanation": explanation
         }
 
         evidence = LearningEvidence(
@@ -270,7 +332,7 @@ class EvidenceEngine:
             timestamp=now
         )
 
-        self._persist(interaction_id, student_id, session_id, concept_id, "SIMULATION", metadata, 0.0, 0, evidence)
+        self._persist(interaction_id, student_id, session_id, concept_id, "SIMULATION", metadata, response_latency_seconds or 0.0, 0, evidence)
         return evidence
 
     def evaluate_socratic_text(

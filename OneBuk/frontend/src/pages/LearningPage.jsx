@@ -143,14 +143,34 @@ const LearningPage = () => {
 
       {/* Left: Dynamic DNA Profile & Mastery Dashboard Portal */}
       <div style={{ padding: '2.5rem', overflowY: 'auto', background: 'radial-gradient(circle at 10% 10%, #0e1628 0%, #060913 100%)', display: 'flex', flexDirection: 'column', gap: '2rem', borderRight: '1px solid rgba(255,255,255,0.05)' }}>
-        <button 
-          onClick={() => navigate('/graph')} 
-          style={{ background: 'none', border: 'none', color: '#4d9eff', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.9rem', fontWeight: 600, alignSelf: 'flex-start', transition: 'color 0.2s' }}
-          onMouseEnter={(e) => e.currentTarget.style.color = 'var(--accent-neon)'}
-          onMouseLeave={(e) => e.currentTarget.style.color = '#4d9eff'}
-        >
-          ← Back to Brain Map
-        </button>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
+          <button 
+            onClick={() => navigate('/graph')} 
+            style={{ background: 'none', border: 'none', color: '#4d9eff', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.9rem', fontWeight: 600, transition: 'color 0.2s' }}
+            onMouseEnter={(e) => e.currentTarget.style.color = 'var(--accent-neon)'}
+            onMouseLeave={(e) => e.currentTarget.style.color = '#4d9eff'}
+          >
+            ← Back to Brain Map
+          </button>
+          <button
+            onClick={() => navigate(`/simulate/${conceptId}`)}
+            style={{
+              background: 'rgba(56, 189, 248, 0.1)',
+              border: '1px solid rgba(56, 189, 248, 0.3)',
+              borderRadius: '12px',
+              padding: '6px 14px',
+              color: '#38bdf8',
+              fontSize: '0.8rem',
+              fontWeight: 700,
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.35rem'
+            }}
+          >
+            <span>⚡</span> Circuit Lab
+          </button>
+        </div>
 
         <div>
           <h1 style={{ fontSize: '2.2rem', marginBottom: '0.3rem', fontWeight: 800, background: 'linear-gradient(to right, #ffffff, #94a3b8)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
@@ -353,19 +373,18 @@ const LearningPage = () => {
                     </div>
                   </div>
 
-                  {/* Single Premium Start Button */}
-                  <div style={{ marginTop: 'auto', paddingTop: '2rem', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1rem' }}>
+                  {/* Action Buttons: Socratic Chat and Circuit Lab */}
+                  <div style={{ marginTop: 'auto', paddingTop: '2rem', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.75rem', width: '100%', maxWidth: '440px', margin: '0 auto' }}>
                     <button
                       onClick={() => handleStartSession('discovery')}
                       style={{
                         width: '100%',
-                        maxWidth: '420px',
-                        padding: '1.2rem 2rem',
+                        padding: '1.1rem 2rem',
                         background: 'linear-gradient(135deg, #4d9eff 0%, #8b5cf6 50%, #c084fc 100%)',
                         border: 'none',
                         borderRadius: '16px',
                         color: '#fff',
-                        fontSize: '1.1rem',
+                        fontSize: '1.05rem',
                         fontWeight: 800,
                         cursor: 'pointer',
                         transition: 'all 0.3s ease',
@@ -377,7 +396,7 @@ const LearningPage = () => {
                         gap: '0.6rem',
                       }}
                       onMouseEnter={(e) => {
-                        e.currentTarget.style.transform = 'translateY(-3px) scale(1.02)';
+                        e.currentTarget.style.transform = 'translateY(-2px) scale(1.01)';
                         e.currentTarget.style.boxShadow = '0 12px 40px rgba(77, 158, 255, 0.35), 0 4px 12px rgba(139, 92, 246, 0.3)';
                       }}
                       onMouseLeave={(e) => {
@@ -385,11 +404,41 @@ const LearningPage = () => {
                         e.currentTarget.style.boxShadow = '0 8px 32px rgba(77, 158, 255, 0.25), 0 2px 8px rgba(139, 92, 246, 0.2)';
                       }}
                     >
-                      <span style={{ fontSize: '1.3rem' }}>⚡</span>
+                      <span style={{ fontSize: '1.2rem' }}>⚡</span>
                       Start Learning with Nova
                     </button>
-                    <p style={{ color: '#4a5568', fontSize: '0.78rem', textAlign: 'center', maxWidth: '340px', lineHeight: 1.5 }}>
-                      Nova will adapt to your level and suggest the best way to learn this concept together.
+
+                    <button
+                      onClick={() => navigate(`/simulate/${conceptId}`)}
+                      style={{
+                        width: '100%',
+                        padding: '0.85rem 1.5rem',
+                        background: 'rgba(56, 189, 248, 0.1)',
+                        border: '1px solid rgba(56, 189, 248, 0.4)',
+                        borderRadius: '14px',
+                        color: '#38bdf8',
+                        fontSize: '0.95rem',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        transition: 'all 0.2s ease',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: '0.5rem',
+                      }}
+                      onMouseEnter={(e) => {
+                        e.currentTarget.style.background = 'rgba(56, 189, 248, 0.2)';
+                      }}
+                      onMouseLeave={(e) => {
+                        e.currentTarget.style.background = 'rgba(56, 189, 248, 0.1)';
+                      }}
+                    >
+                      <span>🔬</span>
+                      Launch Interactive Circuit Lab
+                    </button>
+
+                    <p style={{ color: '#4a5568', fontSize: '0.78rem', textAlign: 'center', maxWidth: '340px', lineHeight: 1.5, marginTop: '4px' }}>
+                      Construct virtual circuits, hypothesize outcomes, and test against authoritative physics.
                     </p>
                   </div>
                 </>

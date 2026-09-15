@@ -304,11 +304,17 @@ class Governor:
         concept_id: str,
         task_id: str,
         circuit_components: List[Dict[str, Any]],
-        target_current: float,
+        target_current: Optional[float] = None,
+        prediction: Optional[Dict[str, Any]] = None,
+        actions: Optional[List[Dict[str, Any]]] = None,
+        response_latency_seconds: Optional[float] = None,
+        explanation: Optional[str] = None,
         timestamp: Optional[datetime] = None
     ) -> Dict[str, Any]:
         """
-        Executes one full adaptive cycle for a Circuit Simulation interaction.
+        Executes one full adaptive cycle for a Circuit Simulation interaction,
+        incorporating pre-simulation prediction, construction actions, latency,
+        and qualitative rationale into the authoritative cognitive loop.
         """
         cycle_id = f"cyc_{uuid.uuid4().hex[:12]}"
         now = (timestamp or datetime.now()).isoformat()
@@ -327,6 +333,10 @@ class Governor:
             "concept_id": concept_id,
             "components_count": len(circuit_components),
             "solver_output": solver_res,
+            "prediction": prediction,
+            "actions": actions or [],
+            "response_latency_seconds": response_latency_seconds,
+            "explanation": explanation,
             "timestamp": now
         }
 
@@ -338,7 +348,11 @@ class Governor:
             task_id=task_id,
             is_success=is_success,
             solver_output=solver_res,
-            components_summary=f"{len(circuit_components)} components"
+            components_summary=f"{len(circuit_components)} components",
+            prediction=prediction,
+            actions=actions,
+            response_latency_seconds=response_latency_seconds,
+            explanation=explanation
         )
 
         # 4. Student Brain State Update
@@ -364,10 +378,19 @@ class Governor:
         governor_rationale = [
             f"MNA Solver evaluated circuit: Total I = {solver_res['total_current']}A, Req = {solver_res['equivalent_resistance']} Ohm.",
             f"KCL verification: {solver_res['kcl_verified']}. Target met: {is_success}.",
-            f"Emitted evidence '{evidence.signal_type}' with confidence {evidence.confidence:.2f}.",
+            f"Emitted evidence '{evidence.signal_type}' with confidence {evidence.confidence:.2f}."
+        ]
+        if prediction:
+            governor_rationale.append(
+                f"Learner prediction: outcome='{prediction.get('predicted_outcome')}', "
+                f"confirmed={evidence.metadata.get('prediction_confirmed')}."
+            )
+        if response_latency_seconds is not None:
+            governor_rationale.append(f"Interaction latency: {response_latency_seconds:.1f}s.")
+        governor_rationale.extend([
             f"Mastery updated from {state_before['mastery_score']:.1f}% to {state_after['mastery_score']:.1f}%.",
             f"Pedagogical strategy chosen: '{directive.strategy}'."
-        ]
+        ])
 
         decision_id = f"dec_{uuid.uuid4().hex[:12]}"
         decision_record = {

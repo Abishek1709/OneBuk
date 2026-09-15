@@ -140,6 +140,10 @@ class SimulationInteractionRequest(BaseModel):
     task_id: str
     circuit_components: List[Dict[str, Any]]
     target_current: Optional[float] = None
+    prediction: Optional[Dict[str, Any]] = None
+    actions: Optional[List[Dict[str, Any]]] = None
+    response_latency_seconds: Optional[float] = None
+    explanation: Optional[str] = None
 
 
 class HardwareToggleRequest(BaseModel):
@@ -261,7 +265,11 @@ def interact_simulation(req: SimulationInteractionRequest):
         concept_id=req.concept_id,
         task_id=req.task_id,
         circuit_components=req.circuit_components,
-        target_current=req.target_current
+        target_current=req.target_current,
+        prediction=req.prediction,
+        actions=req.actions,
+        response_latency_seconds=req.response_latency_seconds,
+        explanation=req.explanation
     )
 
     directive_dict = trace["intervention"]
@@ -278,10 +286,14 @@ def interact_simulation(req: SimulationInteractionRequest):
     concept_info = governor.kg.concepts_data.get(req.concept_id, {})
     concept_name = concept_info.get("name", req.concept_id)
 
+    student_answer_desc = "circuit construction"
+    if req.prediction:
+        student_answer_desc = f"Hypothesis: {req.prediction.get('predicted_outcome', '')}. Rationale: {req.explanation or 'empirical test'}."
+
     coach_text = coach_service.generate_complete(
         directive=directive,
         concept_name=concept_name,
-        student_answer="simulation_canvas"
+        student_answer=student_answer_desc
     )
 
     return {
@@ -638,6 +650,20 @@ def get_simulation_schema(concept_id: str):
     import sqlite3
     conn = sqlite3.connect(str(DB_PATH))
     conn.row_factory = sqlite3.Row
+
+    default_constrained_components = [
+        {"id": "B1", "type": "Battery", "value": 9.0, "unit": "V", "name": "9V Battery"},
+        {"id": "R1", "type": "Resistor", "value": 100.0, "unit": "Ω", "name": "100Ω Resistor"},
+        {"id": "R2", "type": "Resistor", "value": 50.0, "unit": "Ω", "name": "50Ω Resistor"},
+        {"id": "SW1", "type": "Switch", "is_closed": True, "name": "SPST Switch"},
+        {"id": "LED1", "type": "LED", "value": 50.0, "unit": "Ω", "name": "Green LED"},
+        {"id": "W1", "type": "Wire", "value": 0.0, "name": "Jumper Wire"},
+        {"id": "P1", "type": "Probe", "mode": "voltage", "name": "Multimeter Probe"}
+    ]
+
+    is_circuit = concept_id.startswith("EC_") or concept_id in ("circuits", "ohm", "series_parallel")
+    engine_type = "circuit" if is_circuit else "physics"
+
     try:
         row = conn.execute("SELECT * FROM simulation_tasks WHERE concept_id = ?", (concept_id,)).fetchone()
         if row:
@@ -645,27 +671,39 @@ def get_simulation_schema(concept_id: str):
             try:
                 comps = json.loads(t["available_components_json"])
             except Exception:
-                comps = []
+                comps = default_constrained_components
             return {
+                "task_id": t.get("task_id", f"SIM_{concept_id}_01"),
+                "concept_id": concept_id,
                 "title": t.get("title", f"Circuit Lab: {concept_id}"),
                 "description": t.get("description", "Construct and verify DC circuit."),
                 "engine_type": "physics",
+                "simulation_type": "circuit" if is_circuit else "physics",
                 "variables": [
-                    {"id": "voltage", "name": "Battery Voltage (V)", "default": 12, "min": 1, "max": 24, "step": 1},
-                    {"id": "resistance", "name": "Resistance (Ω)", "default": 10, "min": 1, "max": 100, "step": 1}
+                    {"id": "voltage", "name": "Battery Voltage (V)", "default": 9, "min": 1, "max": 24, "step": 1},
+                    {"id": "resistance", "name": "Resistance (Ω)", "default": 100, "min": 10, "max": 1000, "step": 10}
                 ],
-                "target_current": t.get("target_current", 1.2),
-                "available_components": comps
+                "target_current": float(t.get("target_value", t.get("target_current", 1.2))),
+                "tolerance": float(t.get("tolerance", 0.05)),
+                "hint": t.get("hint", "Verify closed loop and Ohm's law."),
+                "available_components": comps or default_constrained_components
             }
         else:
             return {
+                "task_id": f"SIM_{concept_id}_01",
+                "concept_id": concept_id,
                 "title": f"DC Circuit Lab: {concept_id}",
                 "description": "Construct circuit components to achieve electrical equilibrium.",
                 "engine_type": "physics",
+                "simulation_type": "circuit" if is_circuit else "physics",
                 "variables": [
-                    {"id": "voltage", "name": "Battery Voltage (V)", "default": 12, "min": 1, "max": 24, "step": 1},
-                    {"id": "resistance", "name": "Resistance (Ω)", "default": 10, "min": 1, "max": 100, "step": 1}
-                ]
+                    {"id": "voltage", "name": "Battery Voltage (V)", "default": 9, "min": 1, "max": 24, "step": 1},
+                    {"id": "resistance", "name": "Resistance (Ω)", "default": 100, "min": 10, "max": 1000, "step": 10}
+                ],
+                "target_current": 0.09, # nominal current for 9V across 100 Ohm
+                "tolerance": 0.05,
+                "hint": "Check switch state and total branch resistance.",
+                "available_components": default_constrained_components
             }
     finally:
         conn.close()
@@ -826,7 +864,6 @@ def submit_warmup_response(student_id: int, data: Dict[str, Any]):
     )
 
     if is_correct:
-        gov.brain.reinforce_memory(student_id, concept_id)
         trace["status"] = "WARMUP_PASSED"
         trace["reinforcement_message"] = f"Memory stability reinforced on '{concept_id}'. Ready to explore new topics!"
     else:

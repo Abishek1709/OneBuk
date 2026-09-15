@@ -34,22 +34,23 @@ class MNACircuitSolver:
         self,
         components: List[Dict[str, Any]],
         target_current: Optional[float] = None,
-        tolerance: float = 0.05
+        tolerance: float = 0.05,
+        probes: Optional[List[Dict[str, Any]]] = None
     ) -> Dict[str, Any]:
         """
         Solves the DC circuit network.
-        Component format:
-        {
-          "id": "R1",
-          "type": "Resistor" | "Battery" | "Wire",
-          "value": float (Ohms or Volts),
-          "node_pos": int (or str),
-          "node_neg": int (or str)
-        }
+        Supported Component types:
+        - "Resistor", "Bulb": resistive load (Ohms)
+        - "LED": directional load with forward bias threshold (Ohms)
+        - "Switch": toggleable switch ("open" -> high impedance 1e9 Ohm, "closed" -> 0.0001 Ohm)
+        - "Wire": ideal zero-resistance conductor (0.0001 Ohm)
+        - "Battery", "DC_Source": DC voltage source (Volts)
+        - "Probe": voltage or current measurement point
         """
         # 1. Component Parsing and Node Normalization
         resistors = []
         voltage_sources = []
+        parsed_probes = list(probes or [])
 
         all_nodes = set()
         for c in components:
@@ -57,6 +58,17 @@ class MNACircuitSolver:
             val = float(c.get("value", 0.0))
             n_pos = str(c.get("node_pos", c.get("node1", "1")))
             n_neg = str(c.get("node_neg", c.get("node2", "0")))
+
+            if ctype in ("probe", "measurement"):
+                parsed_probes.append({
+                    "id": c.get("id", f"P{len(parsed_probes)+1}"),
+                    "mode": c.get("mode", "voltage"),
+                    "node_pos": n_pos,
+                    "node_neg": n_neg,
+                    "branch_id": c.get("branch_id", "")
+                })
+                continue
+
             all_nodes.add(n_pos)
             all_nodes.add(n_neg)
 
@@ -65,21 +77,47 @@ class MNACircuitSolver:
                     "id": c.get("id", f"R{len(resistors)+1}"),
                     "r": max(0.0001, val), # clamp near-zero to avoid div by zero
                     "pos": n_pos,
-                    "neg": n_neg
+                    "neg": n_neg,
+                    "type": ctype
+                })
+            elif ctype == "led":
+                led_r = val if val > 0 else 50.0 # nominal load resistance for LED
+                resistors.append({
+                    "id": c.get("id", f"LED{len(resistors)+1}"),
+                    "r": max(0.0001, led_r),
+                    "pos": n_pos,
+                    "neg": n_neg,
+                    "type": "led"
+                })
+            elif ctype == "switch":
+                is_closed = c.get("is_closed")
+                if is_closed is None:
+                    state = str(c.get("state", "closed")).lower()
+                    is_closed = (state == "closed" or state == "on" or c.get("closed", True))
+                r_switch = 0.0001 if is_closed else 1e9
+                resistors.append({
+                    "id": c.get("id", f"SW{len(resistors)+1}"),
+                    "r": r_switch,
+                    "pos": n_pos,
+                    "neg": n_neg,
+                    "type": "switch",
+                    "is_closed": bool(is_closed)
                 })
             elif ctype == "wire":
                 resistors.append({
                     "id": c.get("id", f"W{len(resistors)+1}"),
                     "r": 0.0001, # ideal wire modeled as negligible resistance
                     "pos": n_pos,
-                    "neg": n_neg
+                    "neg": n_neg,
+                    "type": "wire"
                 })
             elif ctype in ("battery", "powersource", "dc_source", "source"):
                 voltage_sources.append({
                     "id": c.get("id", f"V{len(voltage_sources)+1}"),
                     "v": val,
                     "pos": n_pos,
-                    "neg": n_neg
+                    "neg": n_neg,
+                    "type": "battery"
                 })
 
         # 2. Check basic validity
@@ -177,8 +215,8 @@ class MNACircuitSolver:
                 "explanation": "Circuit has disconnected branches or open loops with no path to ground.",
                 "total_current": 0.0,
                 "total_voltage": voltage_sources[0]["v"],
-                "r_eq": float("inf"),
-                "equivalent_resistance": float("inf"),
+                "r_eq": 1e9,
+                "equivalent_resistance": 1e9,
                 "kcl_verified": False,
                 "kvl_verified": False
             }
@@ -216,7 +254,7 @@ class MNACircuitSolver:
         if total_battery_current > 50.0:
             is_short = True
 
-        r_eq = primary_voltage / total_battery_current if total_battery_current > 0.0001 else float("inf")
+        r_eq = primary_voltage / total_battery_current if total_battery_current > 0.0001 else 1e9
 
         # 6. Kirchhoff Verification
         # KCL check: Sum of currents into every node should sum to ~0
@@ -252,6 +290,66 @@ class MNACircuitSolver:
                 else:
                     error_tag = "insufficient_resistance"
 
+        # 7. LED and Switch Domain States
+        led_states = {}
+        for r in resistors:
+            if r.get("type") == "led":
+                cid = r["id"]
+                b_info = branch_currents.get(cid, {})
+                curr = b_info.get("current", 0.0)
+                v_pos = node_voltages.get(r["pos"], 0.0)
+                v_neg = node_voltages.get(r["neg"], 0.0)
+                v_drop = v_pos - v_neg
+                is_fwd = v_drop > 0.001
+                if not is_fwd or curr < 0.005:
+                    status = "UNLIT"
+                    brightness = 0.0
+                elif curr > 0.100:
+                    status = "OVERCURRENT"
+                    brightness = 1.0
+                else:
+                    status = "LIT"
+                    brightness = round(min(1.0, curr / 0.020), 2)
+                led_states[cid] = {
+                    "status": status,
+                    "current_ma": round(curr * 1000.0, 2),
+                    "voltage_drop": round(abs(v_drop), 3),
+                    "brightness": brightness,
+                    "forward_biased": is_fwd
+                }
+
+        switch_states = {}
+        for r in resistors:
+            if r.get("type") == "switch":
+                switch_states[r["id"]] = "closed" if r.get("is_closed") else "open"
+
+        # 8. Measurement Probes (Multimeter Readouts)
+        measurements = {}
+        for p in parsed_probes:
+            pid = p.get("id", f"P{len(measurements)+1}")
+            pmode = str(p.get("mode", "voltage")).lower()
+            if pmode == "voltage":
+                np_name = str(p.get("node_pos", "1"))
+                nn_name = str(p.get("node_neg", "0"))
+                vp = node_voltages.get(np_name, 0.0)
+                vn = node_voltages.get(nn_name, 0.0)
+                measurements[pid] = {
+                    "mode": "voltage",
+                    "value": round(vp - vn, 4),
+                    "unit": "V",
+                    "node_pos": np_name,
+                    "node_neg": nn_name
+                }
+            elif pmode == "current":
+                bid = str(p.get("branch_id", ""))
+                bcurr = branch_currents.get(bid, {}).get("current", 0.0)
+                measurements[pid] = {
+                    "mode": "current",
+                    "value": round(bcurr, 4),
+                    "unit": "A",
+                    "branch_id": bid
+                }
+
         return {
             "is_valid": not is_short and total_battery_current > 0.0001,
             "is_short_circuit": is_short,
@@ -263,6 +361,9 @@ class MNACircuitSolver:
             "node_voltages": node_voltages,
             "branch_currents": branch_currents,
             "source_currents": source_currents,
+            "led_states": led_states,
+            "switch_states": switch_states,
+            "measurements": measurements,
             "kcl_verified": kcl_verified,
             "kvl_verified": True,
             "error_tag": error_tag

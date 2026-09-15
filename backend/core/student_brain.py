@@ -302,6 +302,8 @@ class StudentBrain:
             if evidence.source == "simulation_action":
                 exp_mastery = min(100.0, exp_mastery + 25.0 * strength)
                 app_mastery = min(100.0, app_mastery + 20.0 * strength)
+                if evidence.metadata and evidence.metadata.get("prediction_confirmed"):
+                    con_mastery = min(100.0, con_mastery + 15.0 * strength)
             elif evidence.source == "hardware_gpio_event":
                 exp_mastery = min(100.0, exp_mastery + 30.0 * strength)
                 app_mastery = min(100.0, app_mastery + 25.0 * strength)
