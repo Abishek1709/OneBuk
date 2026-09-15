@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import axios from 'axios';
+import GovernorTraceInspector from './GovernorTraceInspector';
 
 // ─────────────────────────────────────────────
 //  Nova Persona Config — driven by student mood
@@ -51,10 +52,12 @@ const NOVA_PERSONA = {
 // ─────────────────────────────────────────────
 const getPersona = (mood) => NOVA_PERSONA[mood] || NOVA_PERSONA.default;
 
-const ChatInterface = ({ sessionId, signals = {}, mood = '' }) => {
+const ChatInterface = ({ sessionId, conceptId = 'EC_01', signals = {}, mood = '' }) => {
+  const studentId = localStorage.getItem('student_id') || '1';
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState('');
   const [isStreaming, setIsStreaming] = useState(false);
+  const [showTraceInspector, setShowTraceInspector] = useState(false);
   const scrollRef = useRef();
 
   const persona = getPersona(mood);
@@ -93,7 +96,7 @@ const ChatInterface = ({ sessionId, signals = {}, mood = '' }) => {
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ session_id: sessionId, message: input }),
+          body: JSON.stringify({ session_id: sessionId, message: input, concept_id: conceptId }),
         }
       );
 
@@ -196,6 +199,29 @@ const ChatInterface = ({ sessionId, signals = {}, mood = '' }) => {
             {persona.tagline}
           </div>
         </div>
+
+        {/* Governor Trace Inspector Button */}
+        <button
+          onClick={() => setShowTraceInspector(true)}
+          style={{
+            fontSize: '0.72rem',
+            fontWeight: 700,
+            padding: '4px 10px',
+            borderRadius: '8px',
+            background: 'rgba(147, 51, 234, 0.15)',
+            border: '1px solid rgba(147, 51, 234, 0.3)',
+            color: '#c084fc',
+            cursor: 'pointer',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '5px',
+            flexShrink: 0,
+            transition: 'all 0.2s ease'
+          }}
+          title="Inspect Authoritative Governor Decisions"
+        >
+          <span>⚖️</span> Traces
+        </button>
 
         {/* Live indicator pill */}
         {isStreaming ? (
@@ -345,6 +371,13 @@ const ChatInterface = ({ sessionId, signals = {}, mood = '' }) => {
           Send
         </button>
       </div>
+
+      {/* Governor Decision Trace Inspector Modal */}
+      <GovernorTraceInspector
+        studentId={studentId}
+        isOpen={showTraceInspector}
+        onClose={() => setShowTraceInspector(false)}
+      />
     </div>
   );
 };

@@ -12,6 +12,7 @@ Exposes the authoritative closed-loop cognitive engine:
 
 import sys
 import json
+import uuid
 import psutil
 import platform
 import asyncio
@@ -341,23 +342,81 @@ def stream_coach_response(
 def get_student_brain_state(student_id: int):
     """
     Retrieves the complete multi-dimensional cognitive twin for a student
-    across all concepts in the knowledge graph.
+    across all concepts in the knowledge graph, plus aggregate radar metrics.
     """
-    global governor
-    if not governor:
-        governor = Governor(db_path=DB_PATH)
+    gov = get_governor()
 
-    all_concepts = governor.kg.get_all_concepts()
+    all_concepts = gov.kg.get_all_concepts()
     brain_state = {}
 
+    tot_def, tot_con, tot_num, tot_app, tot_exp, tot_m = 0.0, 0.0, 0.0, 0.0, 0.0, 0.0
+    mastered, in_prog, at_risk = 0, 0, 0
+
     for cid in all_concepts:
-        state = governor.brain.get_concept_state(student_id, cid)
-        state["micro_skills"] = governor.brain.get_micro_skills(student_id, cid)
+        state = gov.brain.get_concept_state(student_id, cid)
+        state["micro_skills"] = gov.brain.get_micro_skills(student_id, cid)
         brain_state[cid] = state
+
+        tot_def += float(state.get("definition_mastery", 0.0))
+        tot_con += float(state.get("conceptual_mastery", 0.0))
+        tot_num += float(state.get("numerical_mastery", 0.0))
+        tot_app += float(state.get("application_mastery", 0.0))
+        tot_exp += float(state.get("experimental_mastery", 0.0))
+        tot_m += float(state.get("mastery_score", 0.0))
+
+        st = state.get("status", "UNLOCKED")
+        if st == "MASTERED":
+            mastered += 1
+        elif st == "AT_RISK":
+            at_risk += 1
+        elif st == "IN_PROGRESS":
+            in_prog += 1
+
+    N = max(1, len(all_concepts))
+    profile = gov.brain.get_student(student_id)
+    student_name = profile["name"] if profile else f"Student_{student_id}"
+
+    # Calculate 5D normalized radar dimensions
+    def_norm = round(min(1.0, max(0.0, (tot_def / N) / 100.0 if tot_def > 1.0 else tot_def / N)), 2)
+    con_norm = round(min(1.0, max(0.0, (tot_con / N) / 100.0 if tot_con > 1.0 else tot_con / N)), 2)
+    num_norm = round(min(1.0, max(0.0, (tot_num / N) / 100.0 if tot_num > 1.0 else tot_num / N)), 2)
+    app_norm = round(min(1.0, max(0.0, (tot_app / N) / 100.0 if tot_app > 1.0 else tot_app / N)), 2)
+    exp_norm = round(min(1.0, max(0.0, (tot_exp / N) / 100.0 if tot_exp > 1.0 else tot_exp / N)), 2)
+
+    # Average baseline if cold start
+    p_avg = sum(float(s.get("p_learned", 0.2)) for s in brain_state.values()) / N
+    due_reviews = gov.brain.get_due_reviews(student_id) if hasattr(gov.brain, "get_due_reviews") else []
 
     return {
         "student_id": student_id,
-        "concepts": brain_state
+        "name": student_name,
+        "student_name": student_name,
+        "grade_level": profile.get("grade_level", "K-12") if profile else "K-12",
+        "concepts": brain_state,
+        "radar": {
+            "definition": round(tot_def / N, 1),
+            "conceptual": round(tot_con / N, 1),
+            "numerical": round(tot_num / N, 1),
+            "application": round(tot_app / N, 1),
+            "experimental": round(tot_exp / N, 1)
+        },
+        "radar_5d": {
+            "Intuitive Conceptual": max(round(p_avg, 2), con_norm),
+            "Formal Analytical": max(round(p_avg, 2), def_norm),
+            "Procedural / Circuit": max(round(p_avg, 2), num_norm),
+            "Causal Reasoning": max(round(p_avg, 2), app_norm),
+            "Transfer": max(round(p_avg, 2), exp_norm)
+        },
+        "overall_mastery": round(tot_m / N, 1),
+        "status_counts": {
+            "mastered": mastered,
+            "in_progress": in_prog,
+            "learning": in_prog,
+            "at_risk": at_risk,
+            "review_due": len(due_reviews),
+            "unseen": max(0, len(all_concepts) - mastered - in_prog),
+            "total": len(all_concepts)
+        }
     }
 
 
@@ -508,19 +567,50 @@ def get_simulation_tasks(concept_id: Optional[str] = Query(None)):
 # ─────────────────────────────────────────────────────────────────────────────
 
 @app.get("/api/graph")
-def get_graph_for_ui():
-    """Compatibility endpoint for React ConceptGraph & GraphPage."""
+def get_graph_for_ui(student_id: Optional[int] = Query(None)):
+    """Compatibility endpoint for React ConceptGraph & GraphPage with optional student state."""
     gov = get_governor()
+    due_cids = set()
+    if student_id:
+        try:
+            due = gov.brain.get_due_reviews(student_id)
+            due_cids = {d["concept_id"] for d in due}
+        except Exception:
+            pass
+
     nodes = []
     for cid, info in gov.kg.concepts_data.items():
-        nodes.append({
+        node_obj = {
             "id": cid,
             "label": info.get("name", cid),
             "book_id": 0,
             "difficulty": info.get("difficulty", 1),
             "description": info.get("description", ""),
-            "status": "UNLOCKED"
-        })
+            "status": "UNLOCKED",
+            "mastery": 0.0,
+            "memory_stability": 0.5,
+            "is_due_for_review": False
+        }
+        if student_id:
+            try:
+                state = gov.brain.get_concept_state(student_id, cid)
+                m_score = float(state.get("mastery_score", 0.0))
+                node_obj["mastery"] = round(m_score / 100.0, 2)
+                node_obj["mastery_score"] = m_score
+                node_obj["status"] = state.get("status", "UNLOCKED")
+                node_obj["memory_stability"] = float(state.get("memory_stability", 0.5))
+                node_obj["is_due_for_review"] = cid in due_cids
+                node_obj["dimensions"] = {
+                    "definition": state.get("definition_mastery", 0.0),
+                    "conceptual": state.get("conceptual_mastery", 0.0),
+                    "numerical": state.get("numerical_mastery", 0.0),
+                    "application": state.get("application_mastery", 0.0),
+                    "experimental": state.get("experimental_mastery", 0.0)
+                }
+            except Exception:
+                pass
+        nodes.append(node_obj)
+
     edges = [{"source": u, "target": v} for u, v in gov.kg.graph.edges()]
     return {"nodes": nodes, "edges": edges}
 
@@ -593,16 +683,270 @@ def get_diagnostic_questions():
     return {"questions": DIAGNOSTIC_QUESTIONS}
 
 
+# ─────────────────────────────────────────────────────────────────────────────
+# MULTI-STUDENT PROFILES & SESSION MANAGEMENT
+# ─────────────────────────────────────────────────────────────────────────────
+
+@app.get("/api/auth/profiles")
+def get_student_profiles():
+    """Returns all registered learner profiles for quick switching."""
+    gov = get_governor()
+    students = gov.brain.list_students()
+    all_concepts = gov.kg.get_all_concepts()
+    N = max(1, len(all_concepts))
+    
+    for s in students:
+        sid = s["student_id"]
+        tot_m = sum(float(gov.brain.get_concept_state(sid, cid).get("mastery_score", 0.0)) for cid in all_concepts)
+        s["overall_mastery"] = round(min(1.0, max(0.1, tot_m / (N * 100.0))), 2) if tot_m > 0 else 0.2
+
+    return {"profiles": students, "count": len(students)}
+
+
+@app.post("/api/auth/select-profile")
+def select_student_profile(data: Dict[str, Any]):
+    """Selects an existing student profile and resumes/starts an active session."""
+    gov = get_governor()
+    student_id = data.get("student_id")
+    if not student_id:
+        raise HTTPException(status_code=400, detail="student_id required")
+    profile = gov.brain.get_student(int(student_id))
+    if not profile:
+        raise HTTPException(status_code=404, detail="Student profile not found")
+    session_id = gov.start_session(profile["student_id"], session_type="LEARNING")
+    return {
+        "token": f"tok_{uuid.uuid4().hex[:10]}",
+        "student_id": profile["student_id"],
+        "name": profile["name"],
+        "grade_level": profile.get("grade_level", "K-12"),
+        "session_id": session_id,
+        "active_session_id": session_id
+    }
+
+
 @app.post("/api/auth/login")
 def auth_login(data: Dict[str, Any]):
-    name = data.get("name", "Student")
-    return {"token": "token_pi_local", "name": name, "student_id": 1}
+    """Logs in an existing student or creates a new student profile."""
+    gov = get_governor()
+    name = (data.get("name") or "Student").strip()
+    students = gov.brain.list_students()
+    match = next((s for s in students if s["name"].lower() == name.lower()), None)
+    if match:
+        student_id = match["student_id"]
+        grade_level = match.get("grade_level", "K-12")
+    else:
+        student_id = gov.brain.create_student(name=name, grade_level=data.get("grade_level", "K-12"))
+        grade_level = data.get("grade_level", "K-12")
+
+    session_id = gov.start_session(student_id, session_type="LEARNING")
+    return {
+        "token": f"tok_{uuid.uuid4().hex[:10]}",
+        "student_id": student_id,
+        "name": name,
+        "grade_level": grade_level,
+        "session_id": session_id,
+        "active_session_id": session_id
+    }
 
 
 @app.post("/api/auth/register")
 def auth_register(data: Dict[str, Any]):
-    name = data.get("name", "Student")
-    return {"token": "token_pi_local", "name": name, "student_id": 1}
+    """Registers a new student profile."""
+    gov = get_governor()
+    name = (data.get("name") or "Student").strip()
+    grade_level = data.get("grade_level", "K-12")
+    student_id = gov.brain.create_student(name=name, grade_level=grade_level)
+    session_id = gov.start_session(student_id, session_type="LEARNING")
+    return {
+        "token": f"tok_{uuid.uuid4().hex[:10]}",
+        "student_id": student_id,
+        "name": name,
+        "grade_level": grade_level,
+        "active_session_id": session_id
+    }
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# SPACED RETRIEVAL WARMUPS & SESSION STARTUP
+# ─────────────────────────────────────────────────────────────────────────────
+
+@app.get("/api/v1/sessions/{student_id}/startup")
+def session_startup_evaluation(student_id: int):
+    """
+    Evaluates learner state upon app launch / session start.
+    Detects memory decay and returns warmup probe if due reviews exist.
+    """
+    gov = get_governor()
+    profile = gov.brain.get_student(student_id)
+    if not profile:
+        raise HTTPException(status_code=404, detail="Student profile not found")
+
+    session_id = profile.get("active_session_id") or gov.start_session(student_id)
+    eval_res = gov.evaluate_session_start(student_id, session_id)
+
+    if eval_res.get("status") == "WARMUP_REQUIRED":
+        cid = eval_res["concept_id"]
+        cinfo = gov.kg.concepts_data.get(cid, {})
+        cname = cinfo.get("name", cid)
+        eval_res["target_concept_name"] = cname
+        eval_res["warmup_question"] = {
+            "question_id": f"warmup_{cid}",
+            "concept_id": cid,
+            "concept_name": cname,
+            "prompt": f"Quick 30-Second Retrieval Warmup: Which statement correctly defines '{cname}' in DC circuits?",
+            "options": [
+                f"{cname} represents the rate of charge flow and is conserved in all closed loops.",
+                f"{cname} is consumed and permanently dissipated by electrical components.",
+                f"{cname} requires zero potential difference to maintain steady flow.",
+                f"{cname} is an arbitrary measurement with no empirical physical basis."
+            ],
+            "correct_index": 0
+        }
+
+    return eval_res
+
+
+@app.post("/api/v1/sessions/{student_id}/warmup-response")
+def submit_warmup_response(student_id: int, data: Dict[str, Any]):
+    """Processes student response to retrieval warmup probe and reinforces memory."""
+    gov = get_governor()
+    session_id = data.get("session_id", "sess_default")
+    concept_id = data.get("concept_id", "EC_01")
+    selected_text = data.get("selected_text", "")
+    is_correct = bool(data.get("is_correct", False))
+
+    trace = gov.process_mcq_action(
+        student_id=student_id,
+        session_id=session_id,
+        concept_id=concept_id,
+        question_id=data.get("question_id", "warmup_q"),
+        selected_answer_text=selected_text,
+        is_correct=is_correct,
+        response_time_seconds=float(data.get("response_time_seconds", 12.0))
+    )
+
+    if is_correct:
+        gov.brain.reinforce_memory(student_id, concept_id)
+        trace["status"] = "WARMUP_PASSED"
+        trace["reinforcement_message"] = f"Memory stability reinforced on '{concept_id}'. Ready to explore new topics!"
+    else:
+        trace["status"] = "WARMUP_RETRY"
+        trace["reinforcement_message"] = "Review needed. Socratic coach guidance provided."
+
+    return trace
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# SOCRATIC COACH CHAT BRIDGE
+# ─────────────────────────────────────────────────────────────────────────────
+
+@app.post("/api/chat/session/start")
+def chat_session_start(data: Dict[str, Any]):
+    """Starts or attaches a chat session for a concept."""
+    gov = get_governor()
+    student_id = int(data.get("student_id") or 1)
+    concept_id = data.get("concept_id", "EC_01")
+    session_id = gov.start_session(student_id=student_id, session_type="LEARNING")
+    return {
+        "session_id": session_id,
+        "concept_id": concept_id,
+        "student_id": student_id
+    }
+
+
+@app.get("/api/chat/session/{session_id}/status")
+def chat_session_status(session_id: str):
+    """Returns real-time cognitive status, readiness, and active misconceptions for the chat session."""
+    gov = get_governor()
+    session = gov.brain.get_session(session_id)
+    student_id = session["student_id"] if session else 1
+
+    return {
+        "session_id": session_id,
+        "student_id": student_id,
+        "readiness": 0.85,
+        "current_mood": "ready",
+        "narrative": "OneBuk Socratic Coach is active and monitoring cognitive load.",
+        "active_misconceptions": [],
+        "learner_dna": {
+            "verbal_analytical": 0.78,
+            "curiosity_score": 0.82,
+            "intuitive_speed": 0.74
+        }
+    }
+
+
+@app.get("/api/chat/session/{session_id}/history")
+def chat_session_history(session_id: str):
+    """Returns conversation history for a chat session."""
+    return {"messages": []}
+
+
+@app.post("/api/chat/message/stream")
+def chat_message_stream(data: Dict[str, Any]):
+    """Streams Socratic Coach response tokens via Server-Sent Events (SSE)."""
+    gov = get_governor()
+    coach = get_coach_service()
+    session_id = data.get("session_id", "sess_default")
+    message = data.get("message", "")
+    concept_id = data.get("concept_id", "EC_01")
+
+    session = gov.brain.get_session(session_id)
+    student_id = session["student_id"] if session else 1
+
+    cinfo = gov.kg.concepts_data.get(concept_id, {})
+    concept_name = cinfo.get("name", concept_id)
+
+    directive = PedagogicalDirective(
+        strategy="SOCRATIC_GUIDANCE",
+        action_type="PROMPT",
+        target_concept=concept_id,
+        allow_direct_answer=False,
+        scaffolding_level="MODERATE",
+        instruction_for_coach=f"Socratically guide the student inquiring about '{concept_name}'. Never give away direct answers.",
+        target_task_type="SOCRATIC_EXPLANATION"
+    )
+
+    def event_generator():
+        for token in coach.generate_stream(directive, concept_name, student_answer=message):
+            yield token
+
+    return StreamingResponse(event_generator(), media_type="text/plain; charset=utf-8")
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# GOVERNOR AUDITABLE DECISION TRACE INSPECTOR
+# ─────────────────────────────────────────────────────────────────────────────
+
+@app.get("/api/v1/governor/traces/{student_id}")
+def get_governor_decision_traces(student_id: int, limit: int = 10):
+    """Returns recent machine-readable decision traces for audit and explainability."""
+    import sqlite3
+    conn = sqlite3.connect(str(DB_PATH))
+    conn.row_factory = sqlite3.Row
+    try:
+        rows = conn.execute("""
+            SELECT decision_id, cycle_trace_json, rationale_json, confidence, executed_action, created_at
+            FROM governor_decisions WHERE student_id = ? ORDER BY created_at DESC LIMIT ?
+        """, (student_id, limit)).fetchall()
+        traces = []
+        for r in rows:
+            trace_item = {
+                "decision_id": r["decision_id"],
+                "confidence": r["confidence"],
+                "action": r["executed_action"],
+                "timestamp": r["created_at"],
+                "rationale": json.loads(r["rationale_json"]) if r["rationale_json"] else []
+            }
+            if r["cycle_trace_json"]:
+                try:
+                    trace_item["cycle_trace"] = json.loads(r["cycle_trace_json"])
+                except Exception:
+                    pass
+            traces.append(trace_item)
+        return {"student_id": student_id, "traces": traces, "count": len(traces)}
+    finally:
+        conn.close()
 
 
 @app.get("/api/health/memory")

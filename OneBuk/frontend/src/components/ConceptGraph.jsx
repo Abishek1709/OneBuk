@@ -14,7 +14,8 @@ const ConceptGraph = ({ onNodeClick, timeOffset = 0 }) => {
 
   const loadData = useCallback(async () => {
     try {
-      const res = await axios.get('/api/graph');
+      const sId = localStorage.getItem('student_id') || '1';
+      const res = await axios.get(`/api/graph?student_id=${sId}`);
       if (res.data && Array.isArray(res.data.nodes)) {
         setRawGraph({ nodes: res.data.nodes, edges: Array.isArray(res.data.edges) ? res.data.edges : [] });
       }

@@ -115,6 +115,116 @@ class TestFrontendIntegration(unittest.TestCase):
         self.assertIn("memory", res_mem.json())
         self.assertLess(res_mem.json()["memory"]["rss_mb"], 250.0)
 
+    def test_09_profiles_list_and_selection(self):
+        """GET /api/auth/profiles returns registered student profiles; select-profile starts session."""
+        res_prof = self.client.get("/api/auth/profiles")
+        self.assertEqual(res_prof.status_code, 200)
+        data = res_prof.json()
+        self.assertIn("profiles", data)
+        self.assertGreaterEqual(len(data["profiles"]), 1)
+        elena = next((p for p in data["profiles"] if p["student_id"] == 1), data["profiles"][0])
+        self.assertIn("name", elena)
+        self.assertIn("overall_mastery", elena)
+
+        res_sel = self.client.post("/api/auth/select-profile", json={"student_id": elena["student_id"]})
+        self.assertEqual(res_sel.status_code, 200)
+        sel_data = res_sel.json()
+        self.assertEqual(sel_data["student_id"], elena["student_id"])
+        self.assertIn("token", sel_data)
+        self.assertIn("session_id", sel_data)
+
+    def test_10_cognitive_twin_5d_brain_endpoint(self):
+        """GET /api/v1/brain/{student_id} returns 5D radar vector, status counts, and overall mastery."""
+        res = self.client.get("/api/v1/brain/1")
+        self.assertEqual(res.status_code, 200)
+        data = res.json()
+        self.assertEqual(data["student_id"], 1)
+        self.assertIn("radar_5d", data)
+        radar = data["radar_5d"]
+        for dim in ["Intuitive Conceptual", "Formal Analytical", "Procedural / Circuit", "Causal Reasoning", "Transfer"]:
+            self.assertIn(dim, radar)
+            self.assertGreaterEqual(radar[dim], 0.0)
+            self.assertLessEqual(radar[dim], 1.0)
+        self.assertIn("status_counts", data)
+        self.assertIn("overall_mastery", data)
+
+    def test_11_graph_with_student_state(self):
+        """GET /api/graph?student_id=1 returns nodes decorated with live student state and stability."""
+        res = self.client.get("/api/graph?student_id=1")
+        self.assertEqual(res.status_code, 200)
+        data = res.json()
+        self.assertIn("nodes", data)
+        # Check first non-seed node
+        concept_nodes = [n for n in data["nodes"] if not n.get("isSeed")]
+        self.assertGreater(len(concept_nodes), 0)
+        first_node = concept_nodes[0]
+        self.assertIn("mastery", first_node)
+        self.assertIn("memory_stability", first_node)
+        self.assertIn("is_due_for_review", first_node)
+
+    def test_12_session_startup_and_warmup(self):
+        """GET /api/v1/sessions/{student_id}/startup and POST /warmup-response handle spaced retrieval."""
+        res_start = self.client.get("/api/v1/sessions/1/startup")
+        self.assertEqual(res_start.status_code, 200)
+        data = res_start.json()
+        self.assertIn("status", data)
+        self.assertIn(data["status"], ["WARMUP_REQUIRED", "READY", "READY_TO_ADVANCE"])
+
+        # Test warmup response submission
+        res_warm = self.client.post("/api/v1/sessions/1/warmup-response", json={
+            "session_id": "sess_test_warmup",
+            "concept_id": "EC_01",
+            "question_id": "warmup_EC_01",
+            "selected_text": "Ohm's law defines V=IR",
+            "is_correct": True,
+            "response_time_seconds": 8.5
+        })
+        self.assertEqual(res_warm.status_code, 200)
+        warm_data = res_warm.json()
+        self.assertEqual(warm_data["status"], "WARMUP_PASSED")
+        self.assertIn("reinforcement_message", warm_data)
+
+    def test_13_chat_session_lifecycle_and_stream(self):
+        """Validates Socratic coach session start, status polling, and SSE token streaming."""
+        res_start = self.client.post("/api/chat/session/start", json={
+            "student_id": 1,
+            "concept_id": "EC_01"
+        })
+        self.assertEqual(res_start.status_code, 200)
+        sess_id = res_start.json()["session_id"]
+        self.assertTrue(sess_id.startswith("sess_"))
+
+        res_status = self.client.get(f"/api/chat/session/{sess_id}/status")
+        self.assertEqual(res_status.status_code, 200)
+        status_data = res_status.json()
+        self.assertIn("readiness", status_data)
+        self.assertIn("learner_dna", status_data)
+
+        # Test SSE streaming
+        res_stream = self.client.post("/api/chat/message/stream", json={
+            "session_id": sess_id,
+            "concept_id": "EC_01",
+            "message": "Why does resistance reduce current in a circuit?"
+        })
+        self.assertEqual(res_stream.status_code, 200)
+        self.assertGreater(len(res_stream.text), 10)
+
+    def test_14_governor_decision_traces(self):
+        """GET /api/v1/governor/traces/{student_id} returns machine-readable decision audit log."""
+        res = self.client.get("/api/v1/governor/traces/1?limit=5")
+        self.assertEqual(res.status_code, 200)
+        data = res.json()
+        self.assertEqual(data["student_id"], 1)
+        self.assertIn("traces", data)
+        self.assertIsInstance(data["traces"], list)
+        if len(data["traces"]) > 0:
+            first_trace = data["traces"][0]
+            self.assertIn("decision_id", first_trace)
+            self.assertIn("confidence", first_trace)
+            self.assertIn("action", first_trace)
+            self.assertIn("rationale", first_trace)
+
 
 if __name__ == "__main__":
     unittest.main()
+

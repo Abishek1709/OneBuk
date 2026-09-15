@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import ConceptGraph from '../components/ConceptGraph';
+import CognitiveTwinRadar from '../components/CognitiveTwinRadar';
+import SpacedRetrievalModal from '../components/SpacedRetrievalModal';
 
 const GraphPage = () => {
   const [selectedNode, setSelectedNode] = useState(null);
@@ -16,6 +18,12 @@ const GraphPage = () => {
   ]);
   const navigate = useNavigate();
 
+  const studentId = localStorage.getItem('student_id') || '1';
+  const studentName = localStorage.getItem('student_name') || 'Elena Rostova';
+  const [showRadar, setShowRadar] = useState(false);
+  const [warmupData, setWarmupData] = useState(null);
+  const [showWarmupModal, setShowWarmupModal] = useState(false);
+
   const isInstructor = new URLSearchParams(window.location.search).get('mode') === 'instructor';
 
   useEffect(() => {
@@ -25,22 +33,40 @@ const GraphPage = () => {
     }
   }, [isInstructor]);
 
+  const fetchGraph = async () => {
+    try {
+      const res = await axios.get(`/api/graph?student_id=${studentId}`);
+      if (res.data && Array.isArray(res.data.nodes)) {
+        setGraphData({
+          nodes: res.data.nodes,
+          edges: Array.isArray(res.data.edges) ? res.data.edges : []
+        });
+      }
+    } catch (err) {
+      console.error("Failed to load path data:", err);
+    }
+  };
+
   useEffect(() => {
-    const fetchGraph = async () => {
+    fetchGraph();
+  }, [studentId]);
+
+  // Spaced retrieval check on startup
+  useEffect(() => {
+    const checkStartup = async () => {
       try {
-        const res = await axios.get('/api/graph');
-        if (res.data && Array.isArray(res.data.nodes)) {
-          setGraphData({
-            nodes: res.data.nodes,
-            edges: Array.isArray(res.data.edges) ? res.data.edges : []
-          });
+        const res = await axios.get(`/api/v1/sessions/${studentId}/startup`);
+        if (res.data && res.data.status === 'WARMUP_REQUIRED') {
+          setWarmupData(res.data);
+          setShowWarmupModal(true);
+          setShowModal(false);
         }
       } catch (err) {
-        console.error("Failed to load path data:", err);
+        console.warn('Startup evaluation error:', err);
       }
     };
-    fetchGraph();
-  }, []);
+    checkStartup();
+  }, [studentId]);
 
   const handleNodeClick = (node) => {
     setSelectedNode(node);
@@ -139,7 +165,51 @@ const GraphPage = () => {
           </div>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          {/* Cognitive Twin 5D Button */}
+          <button
+            onClick={() => setShowRadar(true)}
+            style={{
+              padding: '6px 14px',
+              background: 'rgba(31, 219, 150, 0.12)',
+              border: '1px solid rgba(31, 219, 150, 0.35)',
+              borderRadius: '999px',
+              color: '#1fdb96',
+              fontSize: '0.8rem',
+              fontWeight: 700,
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px',
+              transition: 'all 0.2s'
+            }}
+          >
+            <span>🧠</span> Cognitive Twin
+          </button>
+
+          {/* Student Profile Pill */}
+          <div
+            onClick={() => navigate('/login')}
+            title="Click to switch student profile"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+              background: 'rgba(255,255,255,0.04)',
+              border: '1px solid rgba(255,255,255,0.08)',
+              borderRadius: '999px',
+              padding: '4px 12px 4px 6px',
+              cursor: 'pointer',
+              userSelect: 'none'
+            }}
+          >
+            <div style={{ width: '22px', height: '22px', borderRadius: '50%', background: 'linear-gradient(135deg, #4d9eff, #1fdb96)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.72rem', fontWeight: 800, color: '#fff' }}>
+              {studentName.charAt(0)}
+            </div>
+            <span style={{ fontSize: '0.78rem', fontWeight: 600, color: '#eef2ff' }}>{studentName}</span>
+            <span style={{ fontSize: '0.68rem', color: '#7c8fba' }}>⇄</span>
+          </div>
+
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: '999px', padding: '6px 16px 6px 12px', fontSize: '0.8rem', fontWeight: 600 }}>
             <span style={{ color: '#f5a822' }}>🔥 4 day streak</span>
             <div style={{ width: '1px', height: '14px', background: 'rgba(255,255,255,0.1)' }}></div>
@@ -439,6 +509,24 @@ const GraphPage = () => {
           </div>
         </div>
       )}
+
+      {/* 8. COGNITIVE TWIN 5D RADAR */}
+      <CognitiveTwinRadar
+        studentId={studentId}
+        isOpen={showRadar}
+        onClose={() => setShowRadar(false)}
+      />
+
+      {/* 9. SPACED RETRIEVAL WARMUP MODAL */}
+      <SpacedRetrievalModal
+        studentId={studentId}
+        isOpen={showWarmupModal}
+        warmupData={warmupData}
+        onClose={() => setShowWarmupModal(false)}
+        onSuccess={() => {
+          fetchGraph();
+        }}
+      />
 
     </div>
   );
