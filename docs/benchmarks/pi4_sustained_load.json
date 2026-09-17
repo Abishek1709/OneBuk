@@ -1,0 +1,25 @@
+{
+  "total_cycles": 100,
+  "duration_seconds": 1.64,
+  "throughput_cycles_per_sec": 60.98,
+  "latency_ms": {
+    "avg": 16.06,
+    "p50": 14.35,
+    "p95": 21.75,
+    "max": 71.21
+  },
+  "thermals": {
+    "temp_start_c": 59.4,
+    "temp_peak_c": 60.8,
+    "temp_end_c": 60.3,
+    "throttle_start": "throttled=0xe0000",
+    "throttle_end": "throttled=0xe0000",
+    "throttle_events": []
+  },
+  "memory": {
+    "ram_start_mb": 362.4,
+    "ram_end_mb": 362.9,
+    "peak_process_rss_mb": 46.3,
+    "swap_used_mb": 0.0
+  }
+}

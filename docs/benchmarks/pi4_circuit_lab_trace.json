@@ -1,0 +1,297 @@
+{
+  "cycle_id": "cyc_b8c690d41f6c",
+  "decision_id": "dec_4af86b9d19cf",
+  "timestamp": "2026-09-17T10:56:35.125524",
+  "student_id": 901,
+  "session_id": "sess_5795b84d62f5",
+  "concept_id": "EC_05",
+  "observation": {
+    "interaction_type": "SIMULATION",
+    "task_id": "circuit_lab_ec05_01",
+    "concept_id": "EC_05",
+    "components_count": 4,
+    "solver_output": {
+      "is_valid": true,
+      "is_short_circuit": false,
+      "is_target_met": true,
+      "total_voltage": 9.0,
+      "total_current": 0.0333,
+      "target_current": 0.033,
+      "equivalent_resistance": 270.0051,
+      "node_voltages": {
+        "0": 0.0,
+        "1": 8.999833336481432,
+        "2": 8.999830003211061,
+        "3": 1.666635185779826
+      },
+      "branch_currents": {
+        "SW1": {
+          "current": 0.0333,
+          "voltage_drop": 0.0,
+          "power_watts": 0.0
+        },
+        "R1": {
+          "current": 0.0333,
+          "voltage_drop": 7.3332,
+          "power_watts": 0.2444
+        },
+        "LED1": {
+          "current": 0.0333,
+          "voltage_drop": 1.6666,
+          "power_watts": 0.0556
+        }
+      },
+      "source_currents": {
+        "B1": -0.03333270371351299
+      },
+      "led_states": {
+        "LED1": {
+          "status": "LIT",
+          "current_ma": 33.3,
+          "voltage_drop": 1.667,
+          "brightness": 1.0,
+          "forward_biased": true
+        }
+      },
+      "switch_states": {
+        "SW1": "closed"
+      },
+      "measurements": {},
+      "kcl_verified": true,
+      "kvl_verified": true,
+      "error_tag": null
+    },
+    "prediction": {
+      "predicted_outcome": "LED_LIT",
+      "will_light": true,
+      "expected_current_range": "30-35mA",
+      "reasoning": "Closed switch completes loop. Total R = 220 + 50 = 270 Ohm. I = 9V / 270 Ohm = 33.3mA > 5mA threshold."
+    },
+    "actions": [
+      {
+        "action": "place_battery",
+        "val": 9.0,
+        "t": 1.2
+      },
+      {
+        "action": "place_switch",
+        "state": "closed",
+        "t": 2.5
+      },
+      {
+        "action": "place_resistor",
+        "val": 220.0,
+        "t": 4.1
+      },
+      {
+        "action": "place_led",
+        "val": 50.0,
+        "t": 6.0
+      },
+      {
+        "action": "submit_prediction",
+        "t": 9.5
+      },
+      {
+        "action": "run_simulation",
+        "t": 10.2
+      }
+    ],
+    "response_latency_seconds": 10.2,
+    "explanation": "Using Ohm's law, 9V across 270 ohms gives approximately 33mA which lights the LED safely.",
+    "timestamp": "2026-09-17T10:56:35.125524"
+  },
+  "evidence": {
+    "evidence_id": "ev_feab3d568948",
+    "interaction_id": "int_9b4a6eeee244",
+    "student_id": 901,
+    "concept_id": "EC_05",
+    "skill_id": "equation_application",
+    "source": "simulation_action",
+    "signal_type": "SIMULATION_TARGET_REACHED",
+    "observation": "Configured circuit successfully. Total current 0.0333A achieved within stable operating bounds. LED illuminated successfully under forward bias. Learner rationale: 'Using Ohm's law, 9V across 270 ohms gives approximately 33mA which lights the LED safely.'.",
+    "strength": 1.0,
+    "confidence": 0.95,
+    "metadata": {
+      "task_id": "circuit_lab_ec05_01",
+      "solver_output": {
+        "is_valid": true,
+        "is_short_circuit": false,
+        "is_target_met": true,
+        "total_voltage": 9.0,
+        "total_current": 0.0333,
+        "target_current": 0.033,
+        "equivalent_resistance": 270.0051,
+        "node_voltages": {
+          "0": 0.0,
+          "1": 8.999833336481432,
+          "2": 8.999830003211061,
+          "3": 1.666635185779826
+        },
+        "branch_currents": {
+          "SW1": {
+            "current": 0.0333,
+            "voltage_drop": 0.0,
+            "power_watts": 0.0
+          },
+          "R1": {
+            "current": 0.0333,
+            "voltage_drop": 7.3332,
+            "power_watts": 0.2444
+          },
+          "LED1": {
+            "current": 0.0333,
+            "voltage_drop": 1.6666,
+            "power_watts": 0.0556
+          }
+        },
+        "source_currents": {
+          "B1": -0.03333270371351299
+        },
+        "led_states": {
+          "LED1": {
+            "status": "LIT",
+            "current_ma": 33.3,
+            "voltage_drop": 1.667,
+            "brightness": 1.0,
+            "forward_biased": true
+          }
+        },
+        "switch_states": {
+          "SW1": "closed"
+        },
+        "measurements": {},
+        "kcl_verified": true,
+        "kvl_verified": true,
+        "error_tag": null
+      },
+      "components": "4 components",
+      "prediction": {
+        "predicted_outcome": "LED_LIT",
+        "will_light": true,
+        "expected_current_range": "30-35mA",
+        "reasoning": "Closed switch completes loop. Total R = 220 + 50 = 270 Ohm. I = 9V / 270 Ohm = 33.3mA > 5mA threshold."
+      },
+      "prediction_confirmed": false,
+      "actions": [
+        {
+          "action": "place_battery",
+          "val": 9.0,
+          "t": 1.2
+        },
+        {
+          "action": "place_switch",
+          "state": "closed",
+          "t": 2.5
+        },
+        {
+          "action": "place_resistor",
+          "val": 220.0,
+          "t": 4.1
+        },
+        {
+          "action": "place_led",
+          "val": 50.0,
+          "t": 6.0
+        },
+        {
+          "action": "submit_prediction",
+          "t": 9.5
+        },
+        {
+          "action": "run_simulation",
+          "t": 10.2
+        }
+      ],
+      "response_latency_seconds": 10.2,
+      "explanation": "Using Ohm's law, 9V across 270 ohms gives approximately 33mA which lights the LED safely."
+    },
+    "timestamp": "2026-09-17T10:56:35.126528"
+  },
+  "state_before": {
+    "p_learned": 0.665170166545981,
+    "memory_stability": 0.8380000000000001,
+    "mastery_score": 55.741259956553215,
+    "definition_mastery": 0.0,
+    "conceptual_mastery": 0.0,
+    "numerical_mastery": 0.0,
+    "application_mastery": 40.0,
+    "experimental_mastery": 50.0,
+    "confidence_interval": 0.32400000000000007,
+    "mistake_streak": 0,
+    "status": "IN_PROGRESS",
+    "micro_skills": {
+      "resistance_relation": 0.5,
+      "equation_application": 0.20000000000000004,
+      "linearity_understanding": 0.5,
+      "problem_solving_rigor": 0.5
+    }
+  },
+  "state_after": {
+    "p_learned": 0.9144840190596375,
+    "memory_stability": 0.8542000000000001,
+    "mastery_score": 78.11522490807424,
+    "definition_mastery": 0.0,
+    "conceptual_mastery": 0.0,
+    "numerical_mastery": 0.0,
+    "application_mastery": 60.0,
+    "experimental_mastery": 75.0,
+    "confidence_interval": 0.2916000000000001,
+    "mistake_streak": 0,
+    "status": "IN_PROGRESS",
+    "micro_skills": {
+      "resistance_relation": 0.5,
+      "equation_application": 0.10000000000000003,
+      "linearity_understanding": 0.5,
+      "problem_solving_rigor": 0.5
+    }
+  },
+  "knowledge_graph_context": {
+    "concept_id": "EC_05",
+    "prerequisites": [
+      "EC_02",
+      "EC_03",
+      "EC_04"
+    ],
+    "prerequisite_masteries": {
+      "EC_02": 16.000000000000004,
+      "EC_03": 16.000000000000004,
+      "EC_04": 16.000000000000004
+    },
+    "successors": [
+      "EC_06",
+      "EC_07",
+      "EC_08"
+    ]
+  },
+  "diagnosis": {
+    "diagnosis_type": "IN_PROGRESS",
+    "concept_id": "EC_05",
+    "root_cause_concept": "EC_05",
+    "confidence": 0.6,
+    "is_blocking": false,
+    "explanation": "Learning in progress for 'EC_05'.",
+    "details": {
+      "mastery": 78.11522490807424
+    }
+  },
+  "governor_rationale": [
+    "MNA Solver evaluated circuit: Total I = 0.0333A, Req = 270.0051 Ohm.",
+    "KCL verification: True. Target met: True.",
+    "Emitted evidence 'SIMULATION_TARGET_REACHED' with confidence 0.95.",
+    "Learner prediction: outcome='LED_LIT', confirmed=False.",
+    "Interaction latency: 10.2s.",
+    "Mastery updated from 55.7% to 78.1%.",
+    "Pedagogical strategy chosen: 'STANDARD_SCAFFOLDING'."
+  ],
+  "intervention": {
+    "strategy": "STANDARD_SCAFFOLDING",
+    "action_type": "QUESTION",
+    "target_concept": "EC_05",
+    "allow_direct_answer": false,
+    "scaffolding_level": "MODERATE",
+    "instruction_for_coach": "Continue guided inquiry on current learning objective.",
+    "target_task_type": "MCQ"
+  },
+  "learner_outcome": "EMPIRICAL_SUCCESS"
+}

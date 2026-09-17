@@ -100,6 +100,7 @@ class StudentBrain:
         session_id = f"sess_{uuid.uuid4().hex[:12]}"
         start_time = (started_at or datetime.now()).isoformat()
         conn = self._get_connection()
+        conn.execute("INSERT OR IGNORE INTO students (student_id, name) VALUES (?, ?)", (student_id, f"Student_{student_id}"))
         conn.execute("""
             INSERT INTO learning_sessions (session_id, student_id, started_at, session_type)
             VALUES (?, ?, ?, ?)
@@ -288,8 +289,13 @@ class StudentBrain:
             num = p_learned * (1.0 - p_slip)
             den = num + (1.0 - p_learned) * p_guess
             posterior = num / den if den > 0 else p_learned
-            # Transition step weighted by evidence strength
-            p_learned = posterior + (1.0 - posterior) * (p_transition * strength)
+            target_p = posterior + (1.0 - posterior) * (p_transition * strength)
+            
+            # Conservative update for conversational turns
+            if evidence.source == "socratic_dialogue":
+                p_learned = p_learned + (target_p - p_learned) * (0.25 * strength)
+            else:
+                p_learned = target_p
             p_learned = max(0.01, min(0.99, p_learned))
 
             # Memory reinforcement on success
@@ -352,24 +358,29 @@ class StudentBrain:
         micro_skills_updated = {}
         if evidence.skill_id:
             cur = conn.cursor()
+            # Verify skill exists for this concept before inserting
             cur.execute("""
-                SELECT score FROM student_micro_skill_state 
-                WHERE student_id = ? AND concept_id = ? AND skill_id = ?
-            """, (student_id, concept_id, evidence.skill_id))
-            r = cur.fetchone()
-            curr_ms = float(r["score"]) if r else 0.50
+                SELECT 1 FROM micro_skills WHERE concept_id = ? AND skill_id = ?
+            """, (concept_id, evidence.skill_id))
+            if cur.fetchone():
+                cur.execute("""
+                    SELECT score FROM student_micro_skill_state 
+                    WHERE student_id = ? AND concept_id = ? AND skill_id = ?
+                """, (student_id, concept_id, evidence.skill_id))
+                r = cur.fetchone()
+                curr_ms = float(r["score"]) if r else 0.50
 
-            delta = -0.25 if "MISCONCEPTION" in sig else (+0.15 if "SUCCESS" in sig else -0.10)
-            new_ms = max(0.0, min(1.0, curr_ms + delta))
+                delta = -0.25 if "MISCONCEPTION" in sig else (+0.15 if "SUCCESS" in sig else -0.10)
+                new_ms = max(0.0, min(1.0, curr_ms + delta))
 
-            cur.execute("""
-                INSERT INTO student_micro_skill_state (student_id, concept_id, skill_id, score, last_updated)
-                VALUES (?, ?, ?, ?, ?)
-                ON CONFLICT(student_id, concept_id, skill_id) DO UPDATE SET
-                    score = excluded.score,
-                    last_updated = excluded.last_updated;
-            """, (student_id, concept_id, evidence.skill_id, new_ms, now.isoformat()))
-            micro_skills_updated[evidence.skill_id] = new_ms
+                cur.execute("""
+                    INSERT INTO student_micro_skill_state (student_id, concept_id, skill_id, score, last_updated)
+                    VALUES (?, ?, ?, ?, ?)
+                    ON CONFLICT(student_id, concept_id, skill_id) DO UPDATE SET
+                        score = excluded.score,
+                        last_updated = excluded.last_updated;
+                """, (student_id, concept_id, evidence.skill_id, new_ms, now.isoformat()))
+                micro_skills_updated[evidence.skill_id] = new_ms
 
         # 5. Compute Effective Mastery Score
         effective_mastery = p_learned * memory_stability * 100.0

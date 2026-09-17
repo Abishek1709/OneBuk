@@ -35,11 +35,15 @@ from backend.core.governor import Governor
 from backend.core.coach_service import CoachService
 from backend.core.pedagogy_engine import PedagogicalDirective
 from backend.core.hardware_bridge import default_bridge, HardwareBridge
+from backend.core.task_engine import TaskEngine, TaskAction, TaskState
+from backend.core.suggestion_engine import SuggestionEngine
 
 DB_PATH = ROOT_DIR / "DATABASE" / "onebuk.db"
 
 governor: Optional[Governor] = None
 coach_service: Optional[CoachService] = None
+task_engine: Optional[TaskEngine] = None
+suggestion_engine: Optional[SuggestionEngine] = None
 
 
 def get_governor() -> Governor:
@@ -54,6 +58,20 @@ def get_coach_service() -> CoachService:
     if coach_service is None:
         coach_service = CoachService()
     return coach_service
+
+
+def get_task_engine() -> TaskEngine:
+    global task_engine
+    if task_engine is None:
+        task_engine = TaskEngine(db_path=DB_PATH)
+    return task_engine
+
+
+def get_suggestion_engine() -> SuggestionEngine:
+    global suggestion_engine
+    if suggestion_engine is None:
+        suggestion_engine = SuggestionEngine(db_path=DB_PATH)
+    return suggestion_engine
 
 
 DIAGNOSTIC_QUESTIONS = [
@@ -915,13 +933,15 @@ def chat_session_status(session_id: str):
 
 @app.get("/api/chat/session/{session_id}/history")
 def chat_session_history(session_id: str):
-    """Returns conversation history for a chat session."""
-    return {"messages": []}
+    """Returns conversation history for a chat session from SQLite."""
+    gov = get_governor()
+    messages = gov.get_chat_history(session_id)
+    return {"messages": messages}
 
 
-@app.post("/api/chat/message/stream")
-def chat_message_stream(data: Dict[str, Any]):
-    """Streams Socratic Coach response tokens via Server-Sent Events (SSE)."""
+@app.post("/api/chat/message")
+def chat_message(data: Dict[str, Any]):
+    """Executes a closed-loop conversational turn returning the complete trace and response."""
     gov = get_governor()
     coach = get_coach_service()
     session_id = data.get("session_id", "sess_default")
@@ -931,24 +951,93 @@ def chat_message_stream(data: Dict[str, Any]):
     session = gov.brain.get_session(session_id)
     student_id = session["student_id"] if session else 1
 
-    cinfo = gov.kg.concepts_data.get(concept_id, {})
-    concept_name = cinfo.get("name", concept_id)
-
-    directive = PedagogicalDirective(
-        strategy="SOCRATIC_GUIDANCE",
-        action_type="PROMPT",
-        target_concept=concept_id,
-        allow_direct_answer=False,
-        scaffolding_level="MODERATE",
-        instruction_for_coach=f"Socratically guide the student inquiring about '{concept_name}'. Never give away direct answers.",
-        target_task_type="SOCRATIC_EXPLANATION"
+    trace = gov.process_conversational_turn(
+        student_id=student_id,
+        user_message=message,
+        session_id=session_id,
+        concept_id=concept_id,
+        coach=coach
     )
+    return trace
+
+
+@app.post("/api/chat/message/stream")
+def chat_message_stream(data: Dict[str, Any]):
+    """Streams Socratic Coach response tokens via closed-loop Governor."""
+    gov = get_governor()
+    coach = get_coach_service()
+    session_id = data.get("session_id", "sess_default")
+    message = data.get("message", "")
+    concept_id = data.get("concept_id", "EC_01")
+
+    session = gov.brain.get_session(session_id)
+    student_id = session["student_id"] if session else 1
+
+    trace = gov.process_conversational_turn(
+        student_id=student_id,
+        user_message=message,
+        session_id=session_id,
+        concept_id=concept_id,
+        coach=coach
+    )
+    coach_response = trace.get("coach_response", "")
 
     def event_generator():
-        for token in coach.generate_stream(directive, concept_name, student_answer=message):
+        words = coach_response.split(" ")
+        for i, word in enumerate(words):
+            token = word + (" " if i < len(words) - 1 else "")
             yield token
 
     return StreamingResponse(event_generator(), media_type="text/plain; charset=utf-8")
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# TASK ENGINE & CONTEXTUAL SUGGESTIONS (PHASE 6.4)
+# ─────────────────────────────────────────────────────────────────────────────
+
+@app.get("/api/v1/tasks/{student_id}/current")
+def get_current_task(student_id: int):
+    """Returns the currently active learning task instance for a student."""
+    te = get_task_engine()
+    active = te.get_active_task(student_id)
+    if not active:
+        return {"has_active_task": False, "task": None}
+    return {"has_active_task": True, "task": active.model_dump()}
+
+
+@app.post("/api/v1/tasks/start")
+def start_task(data: Dict[str, Any]):
+    """Creates and starts a new learning task instance."""
+    te = get_task_engine()
+    student_id = int(data.get("student_id", 1))
+    task_id = data.get("task_id", "SIM_EC_05_01")
+    session_id = data.get("session_id", "sess_default")
+
+    inst = te.create_task_instance(student_id, task_id, session_id)
+    started = te.transition(inst.instance_id, TaskAction.START)
+    return started.model_dump()
+
+
+@app.post("/api/v1/tasks/{instance_id}/transition")
+def transition_task(instance_id: str, data: Dict[str, Any]):
+    """Executes a finite-state machine transition on a task instance."""
+    te = get_task_engine()
+    action_str = data.get("action", "EXECUTE_STEP")
+    payload = data.get("payload", {})
+    try:
+        action = TaskAction(action_str)
+        updated = te.transition(instance_id, action, payload=payload)
+        return {"success": True, "task": updated.model_dump()}
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@app.get("/api/v1/suggestions/{student_id}")
+def get_student_suggestions(student_id: int):
+    """Returns contextual suggestions with flow-state fatigue suppression."""
+    se = get_suggestion_engine()
+    res = se.get_suggestions(student_id)
+    return res.model_dump()
 
 
 # ─────────────────────────────────────────────────────────────────────────────

@@ -29,8 +29,11 @@ from backend.core.knowledge_graph import KnowledgeGraph
 from backend.core.diagnostic_engine import DiagnosticEngine, DiagnosticResult
 from backend.core.pedagogy_engine import PedagogyEngine, PedagogicalDirective
 from backend.core.circuit_solver import MNACircuitSolver
+from backend.core.intent_classifier import ConversationalIntentClassifier, IntentType
+from backend.core.coach_service import CoachService
 
 DB_PATH = Path(__file__).resolve().parent.parent.parent / "DATABASE" / "onebuk.db"
+DEFAULT_PKG_PATH = Path(__file__).resolve().parent.parent.parent / "DATA" / "knowledge_packs" / "physics_electricity.pkg"
 
 
 class Governor:
@@ -57,6 +60,87 @@ class Governor:
         self.diagnostic = diagnostic_engine or DiagnosticEngine(self.kg, self.brain)
         self.pedagogy = pedagogy_engine or PedagogyEngine(self.kg)
         self.solver = circuit_solver or MNACircuitSolver()
+        self.intent_classifier = ConversationalIntentClassifier()
+        self._ensure_chat_history_table()
+
+    def _ensure_chat_history_table(self):
+        """Initializes the chat_history table in SQLite for conversation persistence."""
+        if not self.db_path.exists():
+            return
+        try:
+            conn = self._get_connection()
+            conn.execute("""
+                CREATE TABLE IF NOT EXISTS chat_history (
+                    message_id TEXT PRIMARY KEY,
+                    session_id TEXT NOT NULL,
+                    student_id INTEGER NOT NULL,
+                    concept_id TEXT,
+                    role TEXT NOT NULL,
+                    content TEXT NOT NULL,
+                    intent TEXT,
+                    citations_json TEXT,
+                    decision_id TEXT,
+                    timestamp DATETIME DEFAULT CURRENT_TIMESTAMP
+                );
+            """)
+            conn.execute("CREATE INDEX IF NOT EXISTS idx_chat_history_session ON chat_history(session_id, timestamp);")
+            conn.commit()
+            conn.close()
+        except Exception as e:
+            print(f"⚠️ Warning ensuring chat_history table: {e}")
+
+    def save_chat_message(
+        self,
+        message_id: str,
+        session_id: str,
+        student_id: int,
+        role: str,
+        content: str,
+        concept_id: Optional[str] = None,
+        intent: Optional[str] = None,
+        citations_json: Optional[str] = None,
+        decision_id: Optional[str] = None,
+        timestamp: Optional[datetime] = None
+    ) -> None:
+        """Persists a conversational dialogue turn (user or coach) to SQLite."""
+        try:
+            conn = self._get_connection()
+            ts = (timestamp or datetime.now()).isoformat()
+            conn.execute("""
+                INSERT INTO chat_history 
+                (message_id, session_id, student_id, concept_id, role, content, intent, citations_json, decision_id, timestamp)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """, (message_id, session_id, student_id, concept_id, role, content, intent, citations_json, decision_id, ts))
+            conn.commit()
+            conn.close()
+        except Exception as e:
+            print(f"⚠️ Warning saving chat message: {e}")
+
+    def get_chat_history(self, session_id: str, limit: int = 50) -> List[Dict[str, Any]]:
+        """Retrieves conversational messages for a session ordered chronologically."""
+        try:
+            conn = self._get_connection()
+            rows = conn.execute("""
+                SELECT message_id, session_id, student_id, concept_id, role, content, intent, citations_json, decision_id, timestamp
+                FROM chat_history
+                WHERE session_id = ?
+                ORDER BY timestamp ASC
+                LIMIT ?
+            """, (session_id, limit)).fetchall()
+            conn.close()
+            result = []
+            for r in rows:
+                item = dict(r)
+                if item.get("citations_json"):
+                    try:
+                        item["citations"] = json.loads(item["citations_json"])
+                    except Exception:
+                        item["citations"] = []
+                result.append(item)
+            return result
+        except Exception as e:
+            print(f"⚠️ Warning loading chat history: {e}")
+            return []
 
     def _get_connection(self) -> sqlite3.Connection:
         conn = sqlite3.connect(str(self.db_path), timeout=10.0)
@@ -554,6 +638,210 @@ class Governor:
             "governor_rationale": governor_rationale,
             "intervention": directive.to_dict(),
             "learner_outcome": "PHYSICAL_CONTINUITY_SUCCESS" if is_connected else "PHYSICAL_LOOP_INCOMPLETE"
+        }
+
+        self._persist_decision(decision_record, decision_trace)
+        return decision_trace
+
+    def process_conversational_turn(
+        self,
+        student_id: int,
+        user_message: str,
+        session_id: Optional[str] = None,
+        concept_id: Optional[str] = None,
+        retriever: Optional[Any] = None,
+        coach: Optional[Any] = None,
+        timestamp: Optional[datetime] = None
+    ) -> Dict[str, Any]:
+        """
+        Processes a conversational turn through the authoritative closed-loop Governor pipeline:
+        1. Classify student conversational intent (IntentType, detected formulas, keywords).
+        2. RAG Knowledge Retrieval against SQLite .pkg store with exact citations.
+        3. Conversational Evidence Engine evaluation (detects misconceptions / validates conceptual models).
+        4. Student Brain update (conservative calibrated delta <= 0.10).
+        5. Diagnostic Engine & Pedagogy arbitration for tailored Socratic strategy.
+        6. Dialogue synthesis via CoachService adhering to the Socratic Shield.
+        7. Atomic decision trace logging to governor_decisions and chat_history persistence.
+        """
+        cycle_id = f"cyc_{uuid.uuid4().hex[:12]}"
+        decision_id = f"dec_{uuid.uuid4().hex[:12]}"
+        now_dt = timestamp or datetime.now()
+        now = now_dt.isoformat()
+
+        # Ensure session
+        session_id = session_id or self.start_session(student_id, session_type="LEARNING", started_at=now_dt)
+
+        # 1. Classify Intent
+        intent_res = self.intent_classifier.classify(user_message, fallback_concept_id=concept_id)
+        target_concept = concept_id or intent_res.detected_concept_id or "EC_01"
+
+        # 2. State Before
+        state_before = self.brain.get_concept_state(student_id, target_concept)
+        state_before["micro_skills"] = self.brain.get_micro_skills(student_id, target_concept)
+
+        # 3. Prerequisites & Gaps
+        prerequisites = self.kg.get_prerequisites(target_concept)
+        prereq_gaps = []
+        for p in prerequisites:
+            p_state = self.brain.get_concept_state(student_id, p)
+            if p_state.get("mastery_score", 0.0) < 70.0:
+                prereq_gaps.append(p)
+
+        # 4. RAG Knowledge Retrieval
+        retrieved_chunks = []
+        active_retriever = retriever
+        if active_retriever is None and DEFAULT_PKG_PATH.exists():
+            try:
+                from backend.core.hybrid_retriever import HybridRetriever
+                active_retriever = HybridRetriever(DEFAULT_PKG_PATH)
+            except Exception:
+                active_retriever = None
+
+        if active_retriever:
+            try:
+                retrieved_chunks = active_retriever.retrieve(
+                    query=user_message,
+                    top_k=2,
+                    active_concept_id=target_concept,
+                    prerequisite_gaps=prereq_gaps
+                )
+            except Exception as e:
+                print(f"⚠️ Retrieval error in conversational turn: {e}")
+
+        # 5. Evidence Extraction
+        evidence = self.evidence_engine.evaluate_conversational_turn(
+            student_id=student_id,
+            session_id=session_id,
+            concept_id=target_concept,
+            user_message=user_message,
+            intent=intent_res.intent.value,
+            confidence=intent_res.confidence,
+            detected_formulas=intent_res.detected_formulas,
+            detected_keywords=intent_res.detected_keywords
+        )
+
+        # 6. Student Brain Update
+        state_after = self.brain.apply_evidence(evidence, timestamp=now_dt)
+
+        # 7. Diagnosis & Pedagogical Arbitration
+        diagnosis = self.diagnostic.diagnose(evidence, state_after, student_id)
+        directive = self.pedagogy.arbitrate(diagnosis, state_after)
+
+        # Specialize directive based on intent
+        if intent_res.intent == IntentType.HINT_REQUEST:
+            directive.strategy = "COGNITIVE_LOAD_REDUCTION"
+            directive.scaffolding_level = "HIGH"
+        elif intent_res.intent == IntentType.CONFUSION_SIGNAL:
+            directive.strategy = "RETEACH_PREREQUISITE"
+            directive.scaffolding_level = "HIGH"
+        elif intent_res.intent == IntentType.STEP_VERIFICATION:
+            directive.strategy = "VERIFY_CALCULATION"
+        elif intent_res.intent == IntentType.CONCEPTUAL_EXPLANATION:
+            if "MISCONCEPTION" in evidence.signal_type:
+                directive.strategy = "SOCRATIC_COUNTEREXAMPLE"
+            else:
+                directive.strategy = "DEMAND_DEEP_EXPLANATION"
+
+        # 8. Socratic Dialogue Synthesis
+        coach_svc = coach or CoachService()
+        concept_info = self.kg.concepts_data.get(target_concept, {})
+        concept_name = concept_info.get("name", target_concept)
+
+        coach_response_text = coach_svc.generate_complete(directive, concept_name, student_answer=user_message)
+
+        # Append authoritative citation if relevant
+        citations_payload = [c.to_citation_dict() for c in retrieved_chunks]
+        if retrieved_chunks:
+            coach_response_text += f"\n\n📖 Reference: {retrieved_chunks[0].citation}"
+
+        # 9. Socratic Shield Check
+        shield_passed = coach_svc.validate_socratic_shield(coach_response_text, forbidden_answers=[])
+
+        # 10. Persistence
+        # User message
+        user_msg_id = f"msg_{uuid.uuid4().hex[:12]}"
+        self.save_chat_message(
+            message_id=user_msg_id,
+            session_id=session_id,
+            student_id=student_id,
+            role="user",
+            content=user_message,
+            concept_id=target_concept,
+            intent=intent_res.intent.value,
+            timestamp=now_dt
+        )
+
+        # Assistant message
+        asst_msg_id = f"msg_{uuid.uuid4().hex[:12]}"
+        self.save_chat_message(
+            message_id=asst_msg_id,
+            session_id=session_id,
+            student_id=student_id,
+            role="assistant",
+            content=coach_response_text,
+            concept_id=target_concept,
+            intent=intent_res.intent.value,
+            citations_json=json.dumps(citations_payload),
+            decision_id=decision_id,
+            timestamp=now_dt
+        )
+
+        # Decision record & trace
+        governor_rationale = [
+            f"Classified conversational intent as '{intent_res.intent.value}' (confidence {intent_res.confidence:.2f}).",
+            f"Target concept: '{target_concept}'. Detected formulas: {intent_res.detected_formulas}.",
+            f"Retrieved {len(retrieved_chunks)} authoritative curriculum passages via Hybrid RAG.",
+            f"Emitted evidence signal '{evidence.signal_type}' with strength {evidence.strength:.2f}.",
+            f"Pedagogical directive: '{directive.strategy}' (scaffolding: {directive.scaffolding_level}).",
+            f"Socratic shield audit: {'PASSED' if shield_passed else 'FLAGGED'}."
+        ]
+
+        decision_record = {
+            "decision_id": decision_id,
+            "cycle_id": cycle_id,
+            "student_id": student_id,
+            "session_id": session_id,
+            "decision_type": directive.action_type,
+            "target_concept_id": directive.target_concept,
+            "strategy": directive.strategy,
+            "rationale": governor_rationale,
+            "confidence": diagnosis.confidence,
+            "timestamp": now
+        }
+
+        decision_trace = {
+            "cycle_id": cycle_id,
+            "decision_id": decision_id,
+            "timestamp": now,
+            "student_id": student_id,
+            "session_id": session_id,
+            "concept_id": target_concept,
+            "observation": {
+                "interaction_type": "SOCRATIC_CHAT",
+                "user_message": user_message,
+                "intent": intent_res.intent.value,
+                "detected_formulas": intent_res.detected_formulas,
+                "detected_keywords": intent_res.detected_keywords
+            },
+            "evidence": evidence.to_dict(),
+            "state_before": self._format_state_summary(state_before),
+            "state_after": self._format_state_summary(state_after),
+            "knowledge_graph_context": {
+                "concept_id": target_concept,
+                "prerequisites": prerequisites,
+                "prerequisite_gaps": prereq_gaps,
+                "successors": self.kg.get_successors(target_concept)
+            },
+            "rag_context": {
+                "retrieved_count": len(retrieved_chunks),
+                "citations": citations_payload
+            },
+            "diagnosis": diagnosis.to_dict(),
+            "governor_rationale": governor_rationale,
+            "intervention": directive.to_dict(),
+            "coach_response": coach_response_text,
+            "shield_passed": shield_passed,
+            "learner_outcome": "SOCRATIC_TURN_COMPLETED"
         }
 
         self._persist_decision(decision_record, decision_trace)

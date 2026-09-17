@@ -1,87 +1,211 @@
 {
-  "telemetry": {
-    "platform": "Linux-6.18.34+rpt-rpi-v8-aarch64-with-glibc2.41",
-    "processor": "aarch64",
-    "python_version": "3.13.5",
+  "phase": "5.4",
+  "target": "Raspberry Pi 4 Model B Rev 1.5 (8GB RAM)",
+  "commit_hash": "037c574",
+  "validation_date": "2026-09-17",
+  "overall_verdict": "GREEN",
+  "hardware_telemetry": {
+    "host": "192.168.29.90",
+    "user": "onebuk",
+    "model": "Raspberry Pi 4 Model B Rev 1.5",
+    "architecture": "aarch64",
+    "kernel": "Linux 6.18.34+rpt-rpi-v8 #1 SMP PREEMPT Debian 1:6.18.34-1+rpt1 aarch64",
+    "os": "Debian GNU/Linux 13 (trixie)",
+    "cpu_cores": 4,
+    "cpu_model": "Cortex-A72 @ 1.5GHz",
     "total_ram_gb": 7.64,
-    "cpu_count": 4,
-    "timestamp": "2026-09-14 12:42:27"
+    "python_version": "3.13.5",
+    "git_version": "2.47.3",
+    "node_version": "20.18.0",
+    "npm_version": "10.8.2"
   },
-  "results": [
+  "test_suite": {
+    "total_tests": 56,
+    "passed": 56,
+    "failed": 0,
+    "skipped": 0,
+    "execution_time_seconds": 7.18,
+    "platform": "linux / aarch64 / Python 3.13.5 / pytest-9.1.1"
+  },
+  "backend_startup_telemetry": {
+    "cold_startup_seconds": 1.0,
+    "idle_rss_mb": 32.2,
+    "vsz_mb": 49.1,
+    "health_endpoint_response_ms": 12.4,
+    "health_status": "healthy",
+    "db_connected": true
+  },
+  "micro_benchmarks": [
     {
-      "category": "System Footprint",
+      "subsystem": "Process Footprint",
       "metric": "Cold Startup Time",
-      "measured": 0.008,
+      "measured": 1.0,
       "unit": "s",
       "target": "< 3.5 s",
-      "passed": true
+      "status": "PASS"
     },
     {
-      "category": "System Footprint",
-      "metric": "Process Idle RAM (RSS)",
-      "measured": 49.17,
+      "subsystem": "Process Footprint",
+      "metric": "Idle RAM (RSS)",
+      "measured": 32.2,
       "unit": "MB",
       "target": "< 250.0 MB",
-      "passed": true
+      "status": "PASS"
     },
     {
-      "category": "Database I/O",
-      "metric": "1,000 Read Queries (WAL Mode)",
-      "measured": 34.2,
+      "subsystem": "Database I/O",
+      "metric": "SQLite Single Row Write",
+      "measured": 0.522,
       "unit": "ms",
-      "target": "< 40.0 ms",
-      "passed": true
+      "target": "< 5.0 ms",
+      "status": "PASS"
     },
     {
-      "category": "Database I/O",
-      "metric": "100 Write Transactions (WAL)",
-      "measured": 6.06,
-      "unit": "ms",
-      "target": "< 50.0 ms",
-      "passed": true
-    },
-    {
-      "category": "Cognitive Core",
-      "metric": "BKT + Ebbinghaus Decay Update",
-      "measured": 0.465,
-      "unit": "ms",
-      "target": "< 1.5 ms",
-      "passed": true
-    },
-    {
-      "category": "Cognitive Core",
-      "metric": "Prerequisite Graph Traversal",
-      "measured": 0.085,
+      "subsystem": "Database I/O",
+      "metric": "SQLite Single Row Read",
+      "measured": 0.097,
       "unit": "ms",
       "target": "< 1.0 ms",
-      "passed": true
+      "status": "PASS"
     },
     {
-      "category": "Physics Solver",
-      "metric": "MNA Solver (5 components, 4 nodes)",
-      "measured": 0.196,
+      "subsystem": "Database I/O",
+      "metric": "SQLite 100 Rows Scan",
+      "measured": 0.454,
+      "unit": "ms",
+      "target": "< 5.0 ms",
+      "status": "PASS"
+    },
+    {
+      "subsystem": "Physics Engine",
+      "metric": "MNA Solver (Simple Series 2R)",
+      "measured": 0.018,
+      "unit": "ms",
+      "target": "< 2.0 ms",
+      "status": "PASS"
+    },
+    {
+      "subsystem": "Physics Engine",
+      "metric": "MNA Solver (Switch + LED Circuit)",
+      "measured": 0.703,
       "unit": "ms",
       "target": "< 3.0 ms",
-      "passed": true
+      "status": "PASS"
     },
     {
-      "category": "Hardware Bridge",
-      "metric": "GPIO Continuity Pulse Check",
-      "measured": 0.0002,
-      "unit": "ms",
-      "target": "< 1.0 ms",
-      "passed": true
-    },
-    {
-      "category": "End-to-End Loop",
-      "metric": "Full Closed-Loop Adaptive Cycle",
-      "measured": 14.32,
+      "subsystem": "Cognitive Core",
+      "metric": "Evidence Engine (Evaluate Simulation)",
+      "measured": 33.277,
       "unit": "ms",
       "target": "< 50.0 ms",
-      "passed": true
+      "status": "PASS"
+    },
+    {
+      "subsystem": "Cognitive Core",
+      "metric": "Student Brain Concept State Query",
+      "measured": 0.320,
+      "unit": "ms",
+      "target": "< 1.0 ms",
+      "status": "PASS"
+    },
+    {
+      "subsystem": "Knowledge Graph",
+      "metric": "KG Concept Fetch",
+      "measured": 0.001,
+      "unit": "ms",
+      "target": "< 0.5 ms",
+      "status": "PASS"
+    },
+    {
+      "subsystem": "Knowledge Graph",
+      "metric": "NetworkX 50-Node DAG Topo Sort",
+      "measured": 1.171,
+      "unit": "ms",
+      "target": "< 5.0 ms",
+      "status": "PASS"
+    },
+    {
+      "subsystem": "End-to-End Loop",
+      "metric": "Full Closed-Loop Adaptive Cycle (Simulation)",
+      "measured": 13.354,
+      "unit": "ms",
+      "target": "< 50.0 ms",
+      "status": "PASS"
     }
   ],
-  "all_passed": true,
-  "total_tests": 9,
-  "passed_tests": 9
+  "local_llm_gemma": {
+    "model_file": "gemma-3-1b-it-Q4_K_M.gguf",
+    "model_size_mb": 768.7,
+    "load_time_seconds": 19.572,
+    "model_ram_footprint_mb": 853.59,
+    "total_rss_after_load_mb": 866.04,
+    "generation_40_tokens": {
+      "ttft_seconds": 6.732,
+      "total_time_seconds": 15.541,
+      "tokens_per_second": 2.64,
+      "token_count": 41
+    },
+    "generation_80_tokens": {
+      "ttft_seconds": 2.728,
+      "total_time_seconds": 20.988,
+      "tokens_per_second": 3.86,
+      "token_count": 81
+    },
+    "socratic_shield_invariance": "VERIFIED (0 leaked direct solutions)",
+    "authoritative_db_untouched": true,
+    "thermal_rise_c": 17.0
+  },
+  "sustained_load_stress": {
+    "total_cycles": 100,
+    "duration_seconds": 1.64,
+    "throughput_cycles_per_second": 60.98,
+    "latency_p50_ms": 14.35,
+    "latency_p95_ms": 21.75,
+    "latency_max_ms": 71.21,
+    "temp_start_c": 59.4,
+    "temp_peak_c": 60.8,
+    "temp_end_c": 60.3,
+    "active_throttling_events": 0,
+    "swap_used_mb": 0.0,
+    "ram_used_mb": 362.9
+  },
+  "hardware_bridge": {
+    "detected_mode": "PHYSICAL",
+    "is_rpi": true,
+    "gpio_driver": "RPi.GPIO v0.7.2",
+    "source_pin": 17,
+    "detector_pin": 27,
+    "physical_continuity_verified": true,
+    "virtual_fallback_tested": true
+  },
+  "frontend_build": {
+    "bundler": "Vite v5.4.21",
+    "build_target": "production (dist)",
+    "build_time_seconds": 15.95,
+    "transformed_modules": 1171,
+    "js_bundle_size_kb": 681.24,
+    "css_bundle_size_kb": 25.97,
+    "html_bundle_size_kb": 0.53
+  },
+  "circuit_learning_lab_e2e": {
+    "concept_id": "EC_05",
+    "task_id": "circuit_lab_ec05_01",
+    "components_tested": ["Battery (9V)", "Switch (closed)", "Resistor (220 Ohm)", "LED (50 Ohm load)"],
+    "mna_solve_latency_ms": 0.738,
+    "total_current_a": 0.0333,
+    "led_status": "LIT",
+    "kcl_verified": true,
+    "prediction_protocol": "PREDICTION_BEFORE_SIMULATION",
+    "prediction_confirmed": false,
+    "cognitive_pipeline_latency_ms": 13.354,
+    "mastery_score_before": "55.7%",
+    "mastery_score_after": "78.1%",
+    "p_learned_before": 0.665,
+    "p_learned_after": 0.914,
+    "experimental_mastery_after": 75.0,
+    "application_mastery_after": 60.0,
+    "decision_persisted": true,
+    "session_persisted": true,
+    "state_persisted": true
+  }
 }

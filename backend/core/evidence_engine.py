@@ -488,3 +488,112 @@ class EvidenceEngine:
         except Exception as e:
             # Fallback for testing environments
             print(f"⚠️ Evidence persistence warning: {e}")
+
+    def evaluate_conversational_turn(
+        self,
+        student_id: int,
+        session_id: str,
+        concept_id: str,
+        user_message: str,
+        intent: str,
+        confidence: float = 0.75,
+        detected_formulas: Optional[List[str]] = None,
+        detected_keywords: Optional[List[str]] = None
+    ) -> LearningEvidence:
+        """
+        Evaluates a natural language student turn in the Socratic Coach dialogue.
+        Detects conversational misconceptions, validates conceptual reasoning,
+        and produces calibrated evidence with conservative weights (delta <= 0.10).
+        """
+        interaction_id = f"int_{uuid.uuid4().hex[:12]}"
+        evidence_id = f"ev_{uuid.uuid4().hex[:12]}"
+        now = datetime.now().isoformat()
+
+        clean_text = user_message.lower().strip()
+        metadata = {
+            "intent": intent,
+            "detected_formulas": detected_formulas or [],
+            "detected_keywords": detected_keywords or [],
+            "raw_text": user_message
+        }
+
+        # 1. Check for systematic misconception in conversation
+        matched_misconception = None
+        for misc in self.misconception_patterns:
+            if misc["concept_id"] == concept_id:
+                for pat in misc["patterns"]:
+                    if re.search(pat, clean_text):
+                        matched_misconception = misc
+                        break
+            if matched_misconception:
+                break
+
+        if not matched_misconception and concept_id == "EC_06":
+            if re.search(r'\bcurrent\s*(?:is|gets)?\s*(?:used up|consumed|lost|decreases after)\b', clean_text):
+                for misc in self.misconception_patterns:
+                    if misc["id"] == "current_consumed_misconception":
+                        matched_misconception = misc
+                        break
+
+        if matched_misconception:
+            signal_type = "SYSTEMATIC_MISCONCEPTION"
+            skill_id = matched_misconception["skill_id"]
+            observation = f"Conversational utterance matched misconception '{matched_misconception['name']}'."
+            strength = 0.70
+            metadata["misconception_id"] = matched_misconception["id"]
+            metadata["misconception_name"] = matched_misconception["name"]
+        elif intent == "CONCEPTUAL_EXPLANATION":
+            signal_type = "CONCEPTUAL_SUCCESS"
+            skill_id = "conceptual_reasoning"
+            observation = "Learner articulated conceptual physics explanation."
+            strength = 0.45
+        elif intent == "STEP_VERIFICATION":
+            signal_type = "HINT_ASSISTED_SUCCESS"
+            skill_id = "equation_application"
+            observation = "Learner verified calculation / formula step."
+            strength = 0.35
+        elif intent == "CONFUSION_SIGNAL":
+            signal_type = "GENERAL_ERROR"
+            skill_id = "conceptual_reasoning"
+            observation = "Learner expressed confusion or lack of clarity."
+            strength = 0.30
+        elif intent == "HINT_REQUEST":
+            signal_type = "GUESS_SUSPECTED"
+            skill_id = "conceptual_reasoning"
+            observation = "Learner requested hints or guidance."
+            strength = 0.15
+        else: # SIMULATION_ACTION, OFF_TOPIC
+            signal_type = "CONCEPTUAL_SUCCESS"
+            skill_id = "qualitative_analysis"
+            observation = "Conversational dialogue query."
+            strength = 0.10
+
+        calibrated_conf = min(0.85, max(0.40, confidence))
+
+        evidence = LearningEvidence(
+            evidence_id=evidence_id,
+            interaction_id=interaction_id,
+            student_id=student_id,
+            concept_id=concept_id,
+            skill_id=skill_id,
+            source="socratic_dialogue",
+            signal_type=signal_type,
+            observation=observation,
+            strength=strength,
+            confidence=calibrated_conf,
+            metadata=metadata,
+            timestamp=now
+        )
+
+        self._persist(
+            interaction_id=interaction_id,
+            student_id=student_id,
+            session_id=session_id,
+            concept_id=concept_id,
+            interaction_type="SOCRATIC_CHAT",
+            raw_payload=metadata,
+            response_time=1.0,
+            hints=1 if intent == "HINT_REQUEST" else 0,
+            evidence=evidence
+        )
+        return evidence
