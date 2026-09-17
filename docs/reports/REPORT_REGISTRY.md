@@ -28,6 +28,7 @@ All engineering milestone reports, hardware validation gates, architectural pivo
 
 | Report ID | Date | Report Title | Author / Sub-Team | Category | Status / Verdict | Primary File Path |
 |---|---|---|---|---|---|---|
+| `REP-20260917-03` | 2026-09-17 | Phase 6.1 Document Intelligence Foundation & Knowledge Packaging Report | Document Intelligence & Knowledge Systems Team | Content Ingestion & Knowledge Packaging | **APPROVED** ✅ | [`docs/reports/2026-09-17_Phase_6_1_Document_Intelligence_Report.md`](file:///C:/Users/91861/.gemini/antigravity/scratch/OneBuk/docs/reports/2026-09-17_Phase_6_1_Document_Intelligence_Report.md) |
 | `REP-20260917-02` | 2026-09-17 | Phase 6 Production Intelligence Layer Report | AI Systems Architect, Cognitive Systems & Retrieval Engineering Team | Architecture & Intelligence Milestone | **APPROVED** ✅ | [`docs/reports/2026-09-17_Phase_6_Production_Intelligence_Layer_Report.md`](file:///C:/Users/91861/.gemini/antigravity/scratch/OneBuk/docs/reports/2026-09-17_Phase_6_Production_Intelligence_Layer_Report.md) |
 | `REP-20260917-01` | 2026-09-17 | Slice 5.4 Raspberry Pi 4 Hardware Validation & Hardening Report | Hardware Validation, Physics Engine & Cognitive Systems Team | Hardware Validation Gate | **PASS** ✅ | [`docs/reports/2026-09-17_Slice_5_4_Pi4_Hardware_Validation_Report.md`](file:///C:/Users/91861/.gemini/antigravity/scratch/OneBuk/docs/reports/2026-09-17_Slice_5_4_Pi4_Hardware_Validation_Report.md) |
 | `REP-20260916-02` | 2026-09-16 | Slice 5.3 Interactive Circuit Learning Lab with Authoritative Cognitive Loop Report | Physics Engine, Cognitive Modeling & UI/UX Integration Team | Feature Slice | **APPROVED** ✅ | [`docs/reports/2026-09-16_Slice_5_3_Interactive_Circuit_Learning_Lab_Report.md`](file:///C:/Users/91861/.gemini/antigravity/scratch/OneBuk/docs/reports/2026-09-16_Slice_5_3_Interactive_Circuit_Learning_Lab_Report.md) |
@@ -42,6 +43,24 @@ All engineering milestone reports, hardware validation gates, architectural pivo
 ---
 
 ## 3. Report Summaries
+
+### `REP-20260917-03`: Phase 6.1 Document Intelligence Foundation & Knowledge Packaging Report
+- **Date:** 2026-09-17
+- **Scope:** DocumentTree AST schema, layout-aware PDF/Markdown extractor with XY-Cut multi-column sorting, equation normalization (13 canonical STEM formulas), structured table/figure extraction, versioned standalone SQLite Knowledge Pack compiler (`.pkg`), and `compile_knowledge_pack.py` CLI.
+- **Outcomes:** 21 unit & integration tests covering all 20 required points; 6/6 reading order fidelity benchmark (100.0%); 108/108 total tests passing repository-wide in 7.15s; zero cognitive regressions; schema pre-configured for Phase 6.2 without migration churn.
+- **Verdict:** **APPROVED** ✅.
+
+### `REP-20260917-02`: Phase 6 Production Intelligence Layer Report
+- **Date:** 2026-09-17
+- **Scope:** Architecture blueprint and production-grade specifications for Edge Hybrid RAG, Closed-Loop Conversational Governor, and State-Machine Task Engine.
+- **Outcomes:** Full architecture audit, red-team challenge review, mathematical specifications, and implementation roadmap.
+- **Verdict:** **APPROVED** ✅.
+
+### `REP-20260917-01`: Slice 5.4 Raspberry Pi 4 Hardware Validation & Hardening Report
+- **Date:** 2026-09-17
+- **Scope:** Physical hardware validation on Raspberry Pi 4 Model B (8GB RAM), thermal stress testing, full cognitive loop verification.
+- **Outcomes:** 56/56 passing tests, 0x0 throttling, sub-15ms cognitive loop cycle.
+- **Verdict:** **PASS** ✅.
 
 ### `REP-20260916-02`: Slice 5.3 Interactive Circuit Learning Lab with Authoritative Cognitive Loop Report
 - **Date:** 2026-09-16

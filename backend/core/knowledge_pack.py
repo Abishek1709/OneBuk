@@ -1,16 +1,19 @@
 """
-OneBuk / IAECLS — Standalone Knowledge Pack (.pkg) Compiler & Store (Phase 6)
+OneBuk / IAECLS — Standalone Knowledge Pack (.pkg) Compiler & Store (Phase 6.1)
 ===========================================================================
-Encapsulates ingested DocumentTree ASTs, normalized formulas, and concept graphs
-into standalone, portable SQLite .pkg database bundles.
+Encapsulates ingested DocumentTree ASTs, normalized formulas, tables, figures,
+provenance, and concept graphs into standalone, portable SQLite .pkg database bundles.
 Features:
-1. Complete structural provenance (Chapters, Sections, Blocks, Formulas, Tables).
+1. Complete structural provenance (Chapters, Sections, Blocks, Formulas, Tables, Figures).
 2. SQLite FTS5 lexical index with equation tokenization for sub-millisecond retrieval.
-3. Binary dense embedding store (float32 BLOBs) for hybrid semantic search.
-4. Fast indexed access for edge deployment on Raspberry Pi 4 and local workstations.
+3. Strict SQLite schema with WAL mode, foreign keys, and integrity verification.
+4. Comprehensive versioning metadata (pack_id, schema_version, source_hash, extractor_version).
+5. Binary dense embedding store (float32 BLOBs) prepared for Phase 6.2.
+6. Portable and zero-copy read performance on edge devices (Raspberry Pi 4) and workstations.
 """
 
 import json
+import re
 import sqlite3
 import struct
 from pathlib import Path
@@ -18,8 +21,20 @@ from typing import List, Dict, Any, Optional, Tuple
 
 from backend.core.document_schema import (
     DocumentTree, ChapterNode, SectionNode, ConceptBlockNode,
-    BlockType, FormulaNode, BoundingBox
+    BlockType, FormulaNode, TableNode, FigureNode, BoundingBox
 )
+
+SCHEMA_VERSION = "6.1.0"
+EXTRACTOR_VERSION = "6.1.0"
+CHUNKING_VERSION = "6.1.0"
+
+
+def re_sanitize_fts_query(query: str) -> str:
+    """Sanitizes raw natural language queries for safe SQLite FTS5 matching."""
+    clean_tokens = [re.sub(r'[^\w_]', '', t) for t in query.split() if re.sub(r'[^\w_]', '', t)]
+    if not clean_tokens:
+        return '""'
+    return " OR ".join(f'"{t}"*' for t in clean_tokens)
 
 
 class KnowledgePackCompiler:
@@ -29,7 +44,7 @@ class KnowledgePackCompiler:
 
     @staticmethod
     def _create_schema(conn: sqlite3.Connection) -> None:
-        """Initializes tables and FTS5 indices in the .pkg file."""
+        """Initializes tables, foreign keys, and FTS5 indices in the .pkg file."""
         cursor = conn.cursor()
 
         # Metadata table
@@ -40,7 +55,7 @@ class KnowledgePackCompiler:
             );
         """)
 
-        # Structural hierarchy
+        # Structural hierarchy: Chapters
         cursor.execute("""
             CREATE TABLE IF NOT EXISTS chapters (
                 chapter_id TEXT PRIMARY KEY,
@@ -52,6 +67,7 @@ class KnowledgePackCompiler:
             );
         """)
 
+        # Sections
         cursor.execute("""
             CREATE TABLE IF NOT EXISTS sections (
                 section_id TEXT PRIMARY KEY,
@@ -64,6 +80,7 @@ class KnowledgePackCompiler:
             );
         """)
 
+        # Chunks / Content Blocks
         cursor.execute("""
             CREATE TABLE IF NOT EXISTS chunks (
                 block_id TEXT PRIMARY KEY,
@@ -76,10 +93,100 @@ class KnowledgePackCompiler:
                 difficulty_estimate REAL DEFAULT 1.0,
                 start_page INTEGER,
                 end_page INTEGER,
+                reading_order INTEGER DEFAULT 0,
                 bbox_json TEXT,
                 keywords_json TEXT,
                 embedding_blob BLOB,
                 FOREIGN KEY(section_id) REFERENCES sections(section_id)
+            );
+        """)
+
+        # Blocks alias/view table for explicit block-level queries
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS blocks (
+                block_id TEXT PRIMARY KEY,
+                section_id TEXT NOT NULL,
+                chapter_id TEXT NOT NULL,
+                block_type TEXT NOT NULL,
+                reading_order INTEGER DEFAULT 0,
+                page INTEGER DEFAULT 1,
+                bbox_json TEXT,
+                text TEXT NOT NULL,
+                normalized_text TEXT,
+                concept_id TEXT,
+                FOREIGN KEY(section_id) REFERENCES sections(section_id)
+            );
+        """)
+
+        # Formulas table
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS formulas (
+                formula_id TEXT PRIMARY KEY,
+                block_id TEXT NOT NULL,
+                latex TEXT NOT NULL,
+                canonical_token TEXT NOT NULL,
+                original TEXT,
+                normalized TEXT,
+                variables_json TEXT,
+                page INTEGER DEFAULT 1,
+                bbox_json TEXT,
+                FOREIGN KEY(block_id) REFERENCES chunks(block_id)
+            );
+        """)
+
+        # Formula index for backwards compatibility with earlier queries
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS formula_index (
+                formula_id TEXT PRIMARY KEY,
+                block_id TEXT NOT NULL,
+                latex TEXT NOT NULL,
+                canonical_token TEXT NOT NULL,
+                variables_json TEXT,
+                FOREIGN KEY(block_id) REFERENCES chunks(block_id)
+            );
+        """)
+
+        # Tables
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS tables (
+                table_id TEXT PRIMARY KEY,
+                block_id TEXT NOT NULL,
+                caption TEXT,
+                headers_json TEXT NOT NULL,
+                rows_json TEXT NOT NULL,
+                markdown_table TEXT NOT NULL,
+                page INTEGER DEFAULT 1,
+                bbox_json TEXT,
+                FOREIGN KEY(block_id) REFERENCES chunks(block_id)
+            );
+        """)
+
+        # Figures / Diagrams
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS figures (
+                figure_id TEXT PRIMARY KEY,
+                block_id TEXT NOT NULL,
+                caption TEXT,
+                image_uri TEXT,
+                surrounding_text TEXT,
+                page INTEGER DEFAULT 1,
+                bbox_json TEXT,
+                metadata_json TEXT,
+                FOREIGN KEY(block_id) REFERENCES chunks(block_id)
+            );
+        """)
+
+        # Provenance records
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS provenance (
+                provenance_id TEXT PRIMARY KEY,
+                block_id TEXT NOT NULL,
+                source_document_hash TEXT NOT NULL,
+                source_filename TEXT NOT NULL,
+                page_number INTEGER NOT NULL,
+                bbox_json TEXT,
+                reading_order INTEGER DEFAULT 0,
+                FOREIGN KEY(block_id) REFERENCES chunks(block_id)
             );
         """)
 
@@ -92,18 +199,6 @@ class KnowledgePackCompiler:
                 formula_tokens,
                 keywords,
                 tokenize='unicode61 remove_diacritics 2'
-            );
-        """)
-
-        # Formula index
-        cursor.execute("""
-            CREATE TABLE IF NOT EXISTS formula_index (
-                formula_id TEXT PRIMARY KEY,
-                block_id TEXT NOT NULL,
-                latex TEXT NOT NULL,
-                canonical_token TEXT NOT NULL,
-                variables_json TEXT,
-                FOREIGN KEY(block_id) REFERENCES chunks(block_id)
             );
         """)
 
@@ -149,34 +244,47 @@ class KnowledgePackCompiler:
             output_pkg_path.unlink()
 
         conn = sqlite3.connect(str(output_pkg_path))
+        conn.execute("PRAGMA foreign_keys = ON;")
         conn.execute("PRAGMA journal_mode = WAL;")
         conn.execute("PRAGMA synchronous = NORMAL;")
 
         cls._create_schema(conn)
         cursor = conn.cursor()
 
-        # Count total blocks and formulas
+        # Count total elements
         all_blocks = document_tree.get_all_blocks()
         all_formulas = document_tree.get_all_formulas()
+        all_tables = document_tree.get_all_tables()
+        all_figures = document_tree.get_all_figures()
 
-        # Write metadata
+        # Write versioned metadata
         metadata = {
             "pack_id": document_tree.document_id,
+            "pack_version": document_tree.version or "1.0.0",
+            "schema_version": SCHEMA_VERSION,
+            "source_document_hash": document_tree.source_hash or document_tree.hash_sha256,
+            "source_filename": document_tree.source_filename or "document.pdf",
+            "created_at": document_tree.created_at,
+            "extractor_version": EXTRACTOR_VERSION,
+            "chunking_version": CHUNKING_VERSION,
             "title": document_tree.title,
             "subject": document_tree.subject,
-            "grade_level": document_tree.grade_level,
-            "author_or_board": document_tree.author_or_board,
-            "version": document_tree.version,
-            "hash_sha256": document_tree.hash_sha256,
-            "created_at": document_tree.created_at,
-            "total_pages": str(document_tree.total_pages),
+            "grade": document_tree.grade or document_tree.grade_level,
+            "grade_level": document_tree.grade_level or document_tree.grade,
+            "author": document_tree.author or document_tree.author_or_board,
+            "author_or_board": document_tree.author_or_board or document_tree.author,
+            "language": document_tree.language or "en",
+            "total_pages": str(document_tree.total_pages or document_tree.page_count),
+            "page_count": str(document_tree.page_count or document_tree.total_pages),
             "block_count": str(len(all_blocks)),
-            "formula_count": str(len(all_formulas))
+            "formula_count": str(len(all_formulas)),
+            "table_count": str(len(all_tables)),
+            "figure_count": str(len(all_figures))
         }
         for k, v in metadata.items():
             cursor.execute("INSERT INTO pack_metadata (key, value) VALUES (?, ?)", (k, v))
 
-        # Write chapters, sections, chunks, formulas
+        # Write chapters, sections, chunks, formulas, tables, figures, provenance
         for ch in document_tree.chapters:
             cursor.execute("""
                 INSERT INTO chapters (chapter_id, chapter_number, title, summary, start_page, end_page)
@@ -199,17 +307,47 @@ class KnowledgePackCompiler:
                         vec = embeddings[blk.block_id]
                         embedding_blob = struct.pack(f"{len(vec)}f", *vec)
 
+                    # Insert into chunks
                     cursor.execute("""
                         INSERT INTO chunks (
                             block_id, section_id, chapter_id, block_type, concept_id,
                             title, content, difficulty_estimate, start_page, end_page,
-                            bbox_json, keywords_json, embedding_blob
-                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                            reading_order, bbox_json, keywords_json, embedding_blob
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """, (
                         blk.block_id, sec.section_id, ch.chapter_id, blk.block_type.value,
                         blk.concept_id, blk.title or sec.title, blk.content,
                         blk.difficulty_estimate, blk.page_range[0], blk.page_range[1],
-                        bbox_json, keywords_json, embedding_blob
+                        blk.reading_order, bbox_json, keywords_json, embedding_blob
+                    ))
+
+                    # Insert into blocks
+                    cursor.execute("""
+                        INSERT INTO blocks (
+                            block_id, section_id, chapter_id, block_type, reading_order,
+                            page, bbox_json, text, normalized_text, concept_id
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """, (
+                        blk.block_id, sec.section_id, ch.chapter_id, blk.block_type.value,
+                        blk.reading_order, blk.page_range[0], bbox_json, blk.content,
+                        blk.normalized_text or blk.content, blk.concept_id
+                    ))
+
+                    # Insert provenance
+                    prov = blk.provenance
+                    prov_id = f"prov_{blk.block_id}"
+                    cursor.execute("""
+                        INSERT INTO provenance (
+                            provenance_id, block_id, source_document_hash, source_filename,
+                            page_number, bbox_json, reading_order
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?)
+                    """, (
+                        prov_id, blk.block_id,
+                        prov.source_document_hash if prov else (document_tree.source_hash or document_tree.hash_sha256),
+                        prov.source_filename if prov else (document_tree.source_filename or "document.pdf"),
+                        prov.page_number if prov else blk.page_range[0],
+                        bbox_json,
+                        prov.reading_order if prov else blk.reading_order
                     ))
 
                     # Formula tokens for FTS5 indexing
@@ -217,16 +355,63 @@ class KnowledgePackCompiler:
                     for f_idx, f in enumerate(blk.latex_formulas):
                         formula_tokens_list.append(f.canonical_token)
                         formula_tokens_list.extend(f.variables.keys())
-                        # Also add clean symbols from latex
                         formula_tokens_list.append(f.latex.replace("$", "").replace("\\", "").replace("{", "").replace("}", ""))
+                        if f.normalized:
+                            formula_tokens_list.append(f.normalized)
 
                         formula_unique_id = f"{blk.block_id}_{f.formula_id}_{f_idx}"
+
+                        # Insert into formulas
                         cursor.execute("""
-                            INSERT OR REPLACE INTO formula_index (formula_id, block_id, latex, canonical_token, variables_json)
-                            VALUES (?, ?, ?, ?, ?)
+                            INSERT OR REPLACE INTO formulas (
+                                formula_id, block_id, latex, canonical_token, original,
+                                normalized, variables_json, page, bbox_json
+                            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        """, (
+                            formula_unique_id, blk.block_id, f.latex, f.canonical_token,
+                            f.original, f.normalized, json.dumps(f.variables),
+                            f.page or blk.page_range[0],
+                            f.bbox.model_dump_json() if f.bbox else bbox_json
+                        ))
+
+                        # Insert into legacy formula_index
+                        cursor.execute("""
+                            INSERT OR REPLACE INTO formula_index (
+                                formula_id, block_id, latex, canonical_token, variables_json
+                            ) VALUES (?, ?, ?, ?, ?)
                         """, (
                             formula_unique_id, blk.block_id, f.latex, f.canonical_token,
                             json.dumps(f.variables)
+                        ))
+
+                    # Tables
+                    for t_idx, tbl in enumerate(blk.tables):
+                        t_id = f"{blk.block_id}_{tbl.table_id}_{t_idx}"
+                        cursor.execute("""
+                            INSERT OR REPLACE INTO tables (
+                                table_id, block_id, caption, headers_json, rows_json,
+                                markdown_table, page, bbox_json
+                            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                        """, (
+                            t_id, blk.block_id, tbl.caption,
+                            json.dumps(tbl.headers), json.dumps(tbl.rows),
+                            tbl.markdown_table, tbl.page or blk.page_range[0],
+                            tbl.bbox.model_dump_json() if tbl.bbox else bbox_json
+                        ))
+
+                    # Figures
+                    for fig_idx, fig in enumerate(blk.figures):
+                        fig_u_id = f"{blk.block_id}_{fig.figure_id}_{fig_idx}"
+                        cursor.execute("""
+                            INSERT OR REPLACE INTO figures (
+                                figure_id, block_id, caption, image_uri, surrounding_text,
+                                page, bbox_json, metadata_json
+                            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                        """, (
+                            fig_u_id, blk.block_id, fig.caption, fig.image_uri,
+                            fig.surrounding_text, fig.page or blk.page_range[0],
+                            fig.bbox.model_dump_json() if fig.bbox else bbox_json,
+                            json.dumps(fig.metadata)
                         ))
 
                     formula_tokens_str = " ".join(set(formula_tokens_list))
@@ -266,6 +451,13 @@ class KnowledgePackCompiler:
                 ))
 
         conn.commit()
+
+        # Run integrity check before finishing
+        integrity_row = cursor.execute("PRAGMA integrity_check;").fetchone()
+        if not integrity_row or integrity_row[0] != "ok":
+            conn.close()
+            raise RuntimeError(f"Package integrity check failed: {integrity_row}")
+
         conn.close()
         return output_pkg_path
 
@@ -273,7 +465,7 @@ class KnowledgePackCompiler:
 class KnowledgePack:
     """
     Reader interface for querying a standalone SQLite .pkg Knowledge Pack.
-    Designed for zero-copy read performance and thread-safety.
+    Designed for zero-copy read performance and thread-safety on edge and cloud.
     """
 
     def __init__(self, pkg_path: Path):
@@ -294,139 +486,152 @@ class KnowledgePack:
             self._conn.close()
             self._conn = None
 
+    def check_integrity(self) -> bool:
+        """Runs PRAGMA integrity_check on the underlying database."""
+        cursor = self._conn.cursor()
+        row = cursor.execute("PRAGMA integrity_check;").fetchone()
+        return bool(row and row[0] == "ok")
+
     def get_metadata(self) -> Dict[str, str]:
         """Returns all pack metadata key-value pairs."""
         cursor = self._conn.cursor()
         cursor.execute("SELECT key, value FROM pack_metadata;")
-        return {row["key"]: row["value"] for row in cursor.fetchall()}
+        return {r["key"]: r["value"] for r in cursor.fetchall()}
 
-    def get_block(self, block_id: str) -> Optional[Dict[str, Any]]:
-        """Fetches a specific block with full chapter, section, and formula details."""
+    def get_chapters(self) -> List[Dict[str, Any]]:
+        """Returns list of chapters in reading order."""
+        cursor = self._conn.cursor()
+        cursor.execute("SELECT * FROM chapters ORDER BY chapter_number ASC;")
+        return [dict(r) for r in cursor.fetchall()]
+
+    def get_sections(self, chapter_id: Optional[str] = None) -> List[Dict[str, Any]]:
+        """Returns sections, optionally filtered by chapter_id."""
+        cursor = self._conn.cursor()
+        if chapter_id:
+            cursor.execute("SELECT * FROM sections WHERE chapter_id = ? ORDER BY section_number ASC;", (chapter_id,))
+        else:
+            cursor.execute("SELECT * FROM sections ORDER BY section_number ASC;")
+        return [dict(r) for r in cursor.fetchall()]
+
+    def get_all_blocks(self) -> List[Dict[str, Any]]:
+        """Returns all chunks with structural metadata."""
         cursor = self._conn.cursor()
         cursor.execute("""
-            SELECT c.*, s.title AS section_title, s.section_number, ch.title AS chapter_title, ch.chapter_number
+            SELECT c.*, s.title as section_title, s.section_number, ch.title as chapter_title, ch.chapter_number
             FROM chunks c
             JOIN sections s ON c.section_id = s.section_id
             JOIN chapters ch ON c.chapter_id = ch.chapter_id
-            WHERE c.block_id = ?
+            ORDER BY c.start_page ASC, c.reading_order ASC;
+        """)
+        return [dict(r) for r in cursor.fetchall()]
+
+    def get_block(self, block_id: str) -> Optional[Dict[str, Any]]:
+        """Retrieves a single chunk by block_id, including formulas."""
+        cursor = self._conn.cursor()
+        cursor.execute("""
+            SELECT c.*, s.title as section_title, s.section_number, ch.title as chapter_title, ch.chapter_number
+            FROM chunks c
+            JOIN sections s ON c.section_id = s.section_id
+            JOIN chapters ch ON c.chapter_id = ch.chapter_id
+            WHERE c.block_id = ?;
         """, (block_id,))
         row = cursor.fetchone()
         if not row:
             return None
+        d = dict(row)
+        d["formulas"] = self.get_formulas(block_id)
+        return d
 
-        data = dict(row)
-        if data.get("bbox_json"):
-            data["bbox"] = json.loads(data["bbox_json"])
-        if data.get("keywords_json"):
-            data["keywords"] = json.loads(data["keywords_json"])
+    def get_formulas(self, block_id: Optional[str] = None) -> List[Dict[str, Any]]:
+        """Returns extracted formulas, optionally filtered by parent block_id."""
+        cursor = self._conn.cursor()
+        if block_id:
+            cursor.execute("SELECT * FROM formulas WHERE block_id = ?;", (block_id,))
+        else:
+            cursor.execute("SELECT * FROM formulas;")
+        return [dict(r) for r in cursor.fetchall()]
 
-        # Fetch associated formulas
-        cursor.execute("SELECT * FROM formula_index WHERE block_id = ?", (block_id,))
-        formulas = []
-        for frow in cursor.fetchall():
-            fitem = dict(frow)
-            if fitem.get("variables_json"):
-                fitem["variables"] = json.loads(fitem["variables_json"])
-            formulas.append(fitem)
-        data["formulas"] = formulas
+    def get_formulas_by_token(self, canonical_token: str) -> List[Dict[str, Any]]:
+        """Returns formulas matching a specific canonical token (e.g. MATH_EQ_V_IR)."""
+        cursor = self._conn.cursor()
+        cursor.execute("SELECT * FROM formulas WHERE canonical_token = ?;", (canonical_token,))
+        return [dict(r) for r in cursor.fetchall()]
 
-        return data
+    def get_tables(self, block_id: Optional[str] = None) -> List[Dict[str, Any]]:
+        """Returns extracted tables, optionally filtered by parent block_id."""
+        cursor = self._conn.cursor()
+        if block_id:
+            cursor.execute("SELECT * FROM tables WHERE block_id = ?;", (block_id,))
+        else:
+            cursor.execute("SELECT * FROM tables;")
+        return [dict(r) for r in cursor.fetchall()]
+
+    def get_figures(self, block_id: Optional[str] = None) -> List[Dict[str, Any]]:
+        """Returns extracted figures, optionally filtered by parent block_id."""
+        cursor = self._conn.cursor()
+        if block_id:
+            cursor.execute("SELECT * FROM figures WHERE block_id = ?;", (block_id,))
+        else:
+            cursor.execute("SELECT * FROM figures;")
+        return [dict(r) for r in cursor.fetchall()]
+
+    def get_provenance(self, block_id: str) -> Optional[Dict[str, Any]]:
+        """Retrieves provenance record for a specific block_id."""
+        cursor = self._conn.cursor()
+        cursor.execute("SELECT * FROM provenance WHERE block_id = ?;", (block_id,))
+        row = cursor.fetchone()
+        return dict(row) if row else None
+
+    def get_all_embeddings(self) -> Dict[str, List[float]]:
+        """Retrieves all pre-computed dense embeddings as float lists."""
+        cursor = self._conn.cursor()
+        cursor.execute("SELECT block_id, embedding_blob FROM chunks WHERE embedding_blob IS NOT NULL;")
+        result = {}
+        for r in cursor.fetchall():
+            blob = r["embedding_blob"]
+            num_floats = len(blob) // 4
+            vec = list(struct.unpack(f"{num_floats}f", blob))
+            result[r["block_id"]] = vec
+        return result
 
     def search_lexical(self, query: str, limit: int = 10) -> List[Dict[str, Any]]:
         """
-        Executes BM25 full-text search against chunks_fts virtual table.
-        Sanitizes input query to prevent syntax errors with raw punctuation.
+        Executes SQLite FTS5 BM25 search across content, titles, formula tokens, and keywords.
+        Sanitizes raw query into FTS5 boolean terms.
         """
-        cleaned = re_sanitize_fts_query(query)
-        if not cleaned:
+        clean_tokens = [re.sub(r'[^\w_]', '', t) for t in query.split() if re.sub(r'[^\w_]', '', t)]
+        if not clean_tokens:
             return []
 
+        fts_query = " OR ".join(f'"{t}"*' for t in clean_tokens)
+
         cursor = self._conn.cursor()
+        sql = """
+            SELECT c.*, s.title as section_title, s.section_number, ch.title as chapter_title, ch.chapter_number, bm25(chunks_fts) as rank
+            FROM chunks_fts f
+            JOIN chunks c ON f.block_id = c.block_id
+            JOIN sections s ON c.section_id = s.section_id
+            JOIN chapters ch ON c.chapter_id = ch.chapter_id
+            WHERE chunks_fts MATCH ?
+            ORDER BY rank
+            LIMIT ?;
+        """
         try:
-            cursor.execute("""
-                SELECT 
-                    f.block_id,
-                    f.rank AS bm25_score,
-                    snippet(chunks_fts, 2, '<b>', '</b>', '...', 15) AS snippet,
-                    c.section_id,
-                    c.chapter_id,
-                    c.block_type,
-                    c.concept_id,
-                    c.title,
-                    c.content,
-                    c.difficulty_estimate,
-                    c.start_page,
-                    c.end_page,
-                    c.bbox_json
-                FROM chunks_fts f
-                JOIN chunks c ON f.block_id = c.block_id
-                WHERE chunks_fts MATCH ?
-                ORDER BY f.rank
-                LIMIT ?;
-            """, (cleaned, limit))
+            cursor.execute(sql, (fts_query, limit))
+            rows = [dict(r) for r in cursor.fetchall()]
+            for r in rows:
+                r["formulas"] = self.get_formulas(r["block_id"])
+            return rows
         except sqlite3.OperationalError:
-            # Fallback to simple token prefix match
-            simple_tokens = " ".join([f'"{t}"*' for t in cleaned.split() if t.isalnum()])
-            if not simple_tokens:
-                return []
             cursor.execute("""
-                SELECT 
-                    f.block_id,
-                    f.rank AS bm25_score,
-                    snippet(chunks_fts, 2, '<b>', '</b>', '...', 15) AS snippet,
-                    c.section_id,
-                    c.chapter_id,
-                    c.block_type,
-                    c.concept_id,
-                    c.title,
-                    c.content,
-                    c.difficulty_estimate,
-                    c.start_page,
-                    c.end_page,
-                    c.bbox_json
-                FROM chunks_fts f
-                JOIN chunks c ON f.block_id = c.block_id
-                WHERE chunks_fts MATCH ?
-                ORDER BY f.rank
+                SELECT c.*, s.title as section_title, s.section_number, ch.title as chapter_title, ch.chapter_number, 0.0 as rank
+                FROM chunks c
+                JOIN sections s ON c.section_id = s.section_id
+                JOIN chapters ch ON c.chapter_id = ch.chapter_id
+                WHERE c.content LIKE ? OR c.title LIKE ?
                 LIMIT ?;
-            """, (simple_tokens, limit))
-
-        results = []
-        for r in cursor.fetchall():
-            item = dict(r)
-            if item.get("bbox_json"):
-                item["bbox"] = json.loads(item["bbox_json"])
-            results.append(item)
-        return results
-
-    def get_all_blocks(self) -> List[Dict[str, Any]]:
-        """Returns all chunks with their IDs, titles, block types, and page numbers."""
-        cursor = self._conn.cursor()
-        cursor.execute("SELECT block_id, section_id, chapter_id, block_type, concept_id, title, content, start_page, end_page FROM chunks;")
-        return [dict(r) for r in cursor.fetchall()]
-
-    def get_all_embeddings(self) -> Dict[str, List[float]]:
-        """Loads all stored float32 dense embeddings from the package."""
-        cursor = self._conn.cursor()
-        cursor.execute("SELECT block_id, embedding_blob FROM chunks WHERE embedding_blob IS NOT NULL;")
-        embeddings = {}
-        for row in cursor.fetchall():
-            blob = row["embedding_blob"]
-            num_floats = len(blob) // 4
-            embeddings[row["block_id"]] = list(struct.unpack(f"{num_floats}f", blob))
-        return embeddings
-
-    def get_formulas_by_token(self, token: str) -> List[Dict[str, Any]]:
-        """Finds all occurrences of a canonical equation token (e.g. MATH_EQ_V_IR)."""
-        cursor = self._conn.cursor()
-        cursor.execute("SELECT * FROM formula_index WHERE canonical_token = ?", (token,))
-        return [dict(r) for r in cursor.fetchall()]
-
-
-def re_sanitize_fts_query(query: str) -> str:
-    """Sanitizes user input into valid FTS5 MATCH terms."""
-    import re
-    tokens = re.findall(r'[A-Za-z0-9_]+', query)
-    if not tokens:
-        return ""
-    return " ".join([f'"{t}"*' for t in tokens if len(t) > 0])
+            """, (f"%{query}%", f"%{query}%", limit))
+            rows = [dict(r) for r in cursor.fetchall()]
+            for r in rows:
+                r["formulas"] = self.get_formulas(r["block_id"])
+            return rows

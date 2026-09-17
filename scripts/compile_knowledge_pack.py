@@ -1,5 +1,5 @@
 """
-OneBuk / IAECLS — Knowledge Pack Compiler CLI (Phase 6)
+OneBuk / IAECLS — Knowledge Pack Compiler CLI (Phase 6.1)
 ======================================================
 Compiles educational text, Markdown, or PDF textbooks into standalone
 SQLite .pkg bundles for offline edge and workstation deployment.
@@ -25,7 +25,12 @@ from backend.core.knowledge_graph import KnowledgeGraph
 
 
 def compile_package(input_path: Path, output_path: Path, title: str = "Class 10 Physics: Electricity") -> Path:
-    print(f"📖 Ingesting: {input_path}")
+    input_path = Path(input_path)
+    output_path = Path(output_path)
+
+    if not input_path.exists():
+        raise FileNotFoundError(f"Input file not found: {input_path}")
+
     extractor = LayoutAwarePDFExtractor()
 
     if input_path.suffix.lower() == ".pdf":
@@ -33,9 +38,7 @@ def compile_package(input_path: Path, output_path: Path, title: str = "Class 10 
     else:
         with open(input_path, "r", encoding="utf-8") as f:
             content = f.read()
-        doc_tree = extractor.parse_text_or_markdown(content, title=title)
-
-    print(f"✓ Parsed DocumentTree: {len(doc_tree.chapters)} chapters, {len(doc_tree.get_all_blocks())} concept blocks, {len(doc_tree.get_all_formulas())} formulas.")
+        doc_tree = extractor.parse_text_or_markdown(content, title=title, source_filename=input_path.name)
 
     # Attach concept graph nodes and edges from KnowledgeGraph
     kg = KnowledgeGraph()
@@ -60,7 +63,6 @@ def compile_package(input_path: Path, output_path: Path, title: str = "Class 10 
             "weight": 1.0
         })
 
-    print(f"📦 Compiling to SQLite .pkg at {output_path}...")
     compiled_path = KnowledgePackCompiler.compile(
         document_tree=doc_tree,
         output_pkg_path=output_path,
@@ -68,15 +70,29 @@ def compile_package(input_path: Path, output_path: Path, title: str = "Class 10 
         concept_edges=concept_edges
     )
 
-    # Verification read
+    # Integrity and content validation
     with KnowledgePack(compiled_path) as pack:
         meta = pack.get_metadata()
         blocks = pack.get_all_blocks()
-        formulas = pack.get_formulas_by_token("MATH_EQ_V_IR")
-        print(f"✅ Verified .pkg bundle:")
-        print(f"   - Title: {meta.get('title')}")
-        print(f"   - Total Blocks: {len(blocks)}")
-        print(f"   - Ohm's Law Matches: {len(formulas)}")
+        formulas = pack.get_formulas()
+        tables = pack.get_tables()
+        figures = pack.get_figures()
+        integrity_ok = pack.check_integrity()
+
+        validation_str = "PASS" if integrity_ok and len(blocks) > 0 else "FAIL"
+
+        print(f"Document: {meta.get('title', title)}")
+        print(f"Pages: {meta.get('total_pages', '1')}")
+        print(f"Chapters: {len(doc_tree.chapters)}")
+        print(f"Sections: {sum(len(c.sections) for c in doc_tree.chapters)}")
+        print(f"Blocks: {len(blocks)}")
+        print(f"Formulas: {len(formulas)}")
+        print(f"Tables: {len(tables)}")
+        print(f"Figures: {len(figures)}")
+        print(f"Chunks: {len(blocks)}")
+        print(f"Source SHA256: {meta.get('source_document_hash', doc_tree.source_hash)}")
+        print(f"Package: {compiled_path}")
+        print(f"Validation: {validation_str}")
 
     return compiled_path
 
