@@ -22,6 +22,7 @@ sys.path.insert(0, str(PROJECT_ROOT))
 from backend.core.pdf_extractor import LayoutAwarePDFExtractor
 from backend.core.knowledge_pack import KnowledgePackCompiler, KnowledgePack
 from backend.core.knowledge_graph import KnowledgeGraph
+from backend.core.hybrid_retriever import FastHashingEmbedder
 
 
 def compile_package(input_path: Path, output_path: Path, title: str = "Class 10 Physics: Electricity") -> Path:
@@ -63,11 +64,27 @@ def compile_package(input_path: Path, output_path: Path, title: str = "Class 10 
             "weight": 1.0
         })
 
+    # Compute deterministic dense embeddings for all blocks
+    embedder = FastHashingEmbedder()
+    embeddings = {}
+    for item in doc_tree.get_all_blocks():
+        blk = item[2] if isinstance(item, tuple) else item
+        block_text = f"{blk.title or ''} {blk.content or blk.text or ''}".strip()
+        vec = embedder.encode(block_text)
+        embeddings[blk.block_id] = vec.tolist()
+
     compiled_path = KnowledgePackCompiler.compile(
         document_tree=doc_tree,
         output_pkg_path=output_path,
+        embeddings=embeddings,
         concept_nodes=concept_nodes,
-        concept_edges=concept_edges
+        concept_edges=concept_edges,
+        embedding_metadata={
+            "provider": embedder.provider_name,
+            "version": embedder.version,
+            "dimension": embedder.dimension,
+            "dtype": embedder.dtype
+        }
     )
 
     # Integrity and content validation

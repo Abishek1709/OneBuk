@@ -28,6 +28,7 @@ All engineering milestone reports, hardware validation gates, architectural pivo
 
 | Report ID | Date | Report Title | Author / Sub-Team | Category | Status / Verdict | Primary File Path |
 |---|---|---|---|---|---|---|
+| `REP-20260917-04` | 2026-09-17 | Phase 6.2 Edge Hybrid RAG & Fast Deterministic Embedder Report | AI Systems Architect & Retrieval Engineering Team | Content Retrieval & Educational Context | **APPROVED** ✅ | [`docs/reports/2026-09-17_Phase_6_2_Hybrid_RAG_Report.md`](file:///C:/Users/91861/.gemini/antigravity/scratch/OneBuk/docs/reports/2026-09-17_Phase_6_2_Hybrid_RAG_Report.md) |
 | `REP-20260917-03` | 2026-09-17 | Phase 6.1 Document Intelligence Foundation & Knowledge Packaging Report | Document Intelligence & Knowledge Systems Team | Content Ingestion & Knowledge Packaging | **APPROVED** ✅ | [`docs/reports/2026-09-17_Phase_6_1_Document_Intelligence_Report.md`](file:///C:/Users/91861/.gemini/antigravity/scratch/OneBuk/docs/reports/2026-09-17_Phase_6_1_Document_Intelligence_Report.md) |
 | `REP-20260917-02` | 2026-09-17 | Phase 6 Production Intelligence Layer Report | AI Systems Architect, Cognitive Systems & Retrieval Engineering Team | Architecture & Intelligence Milestone | **APPROVED** ✅ | [`docs/reports/2026-09-17_Phase_6_Production_Intelligence_Layer_Report.md`](file:///C:/Users/91861/.gemini/antigravity/scratch/OneBuk/docs/reports/2026-09-17_Phase_6_Production_Intelligence_Layer_Report.md) |
 | `REP-20260917-01` | 2026-09-17 | Slice 5.4 Raspberry Pi 4 Hardware Validation & Hardening Report | Hardware Validation, Physics Engine & Cognitive Systems Team | Hardware Validation Gate | **PASS** ✅ | [`docs/reports/2026-09-17_Slice_5_4_Pi4_Hardware_Validation_Report.md`](file:///C:/Users/91861/.gemini/antigravity/scratch/OneBuk/docs/reports/2026-09-17_Slice_5_4_Pi4_Hardware_Validation_Report.md) |
@@ -43,6 +44,12 @@ All engineering milestone reports, hardware validation gates, architectural pivo
 ---
 
 ## 3. Report Summaries
+
+### `REP-20260917-04`: Phase 6.2 Edge Hybrid RAG & Fast Deterministic Embedder Report
+- **Date:** 2026-09-17
+- **Scope:** Edge-native Hybrid RAG operating directly against SQLite Knowledge Packs (`.pkg`), `FastHashingEmbedder` (256 dims, float32, 1024 bytes/chunk), FTS5 BM25 lexical search, in-process NumPy dense cosine search, Reciprocal Rank Fusion ($k=60$), Deterministic Pedagogical Reranking (DPR), STEM formula token prioritization (13 canonical formulas), coordinate provenance tracking, context formatting for prompts.
+- **Outcomes:** 23 dedicated unit/integration tests passing (100%); 123/123 repository-wide tests passing; sub-10 ms retrieval latency on 2,000 chunks (median 7.18 ms vs < 25 ms target); 100% Recall@1, Recall@3, Recall@5 on 6 canonical NCERT queries; zero external database or neural framework dependencies.
+- **Verdict:** **APPROVED** ✅.
 
 ### `REP-20260917-03`: Phase 6.1 Document Intelligence Foundation & Knowledge Packaging Report
 - **Date:** 2026-09-17

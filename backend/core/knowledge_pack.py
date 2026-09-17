@@ -17,7 +17,7 @@ import re
 import sqlite3
 import struct
 from pathlib import Path
-from typing import List, Dict, Any, Optional, Tuple
+from typing import List, Dict, Any, Optional, Tuple, Set
 
 from backend.core.document_schema import (
     DocumentTree, ChapterNode, SectionNode, ConceptBlockNode,
@@ -97,6 +97,7 @@ class KnowledgePackCompiler:
                 bbox_json TEXT,
                 keywords_json TEXT,
                 embedding_blob BLOB,
+                embedding_bytes BLOB,
                 FOREIGN KEY(section_id) REFERENCES sections(section_id)
             );
         """)
@@ -232,7 +233,8 @@ class KnowledgePackCompiler:
         output_pkg_path: Path,
         embeddings: Optional[Dict[str, List[float]]] = None,
         concept_nodes: Optional[List[Dict[str, Any]]] = None,
-        concept_edges: Optional[List[Dict[str, Any]]] = None
+        concept_edges: Optional[List[Dict[str, Any]]] = None,
+        embedding_metadata: Optional[Dict[str, Any]] = None
     ) -> Path:
         """
         Compiles the complete DocumentTree AST into the target SQLite .pkg bundle.
@@ -281,6 +283,19 @@ class KnowledgePackCompiler:
             "table_count": str(len(all_tables)),
             "figure_count": str(len(all_figures))
         }
+
+        # Embedding metadata
+        if embedding_metadata:
+            metadata["embedding_provider"] = str(embedding_metadata.get("provider", "fast_hash"))
+            metadata["embedding_version"] = str(embedding_metadata.get("version", "1"))
+            metadata["embedding_dimension"] = str(embedding_metadata.get("dimension", 256))
+            metadata["embedding_dtype"] = str(embedding_metadata.get("dtype", "float32"))
+        elif embeddings:
+            metadata["embedding_provider"] = "fast_hash"
+            metadata["embedding_version"] = "1"
+            metadata["embedding_dimension"] = "256"
+            metadata["embedding_dtype"] = "float32"
+
         for k, v in metadata.items():
             cursor.execute("INSERT INTO pack_metadata (key, value) VALUES (?, ?)", (k, v))
 
@@ -305,20 +320,26 @@ class KnowledgePackCompiler:
                     embedding_blob = None
                     if embeddings and blk.block_id in embeddings:
                         vec = embeddings[blk.block_id]
+                        if hasattr(vec, "tolist"):
+                            vec = vec.tolist()
+                        if len(vec) != 256:
+                            raise ValueError(f"Invalid embedding dimension for block {blk.block_id}: expected 256, got {len(vec)}")
                         embedding_blob = struct.pack(f"{len(vec)}f", *vec)
+                        if len(embedding_blob) != 1024:
+                            raise ValueError(f"Invalid embedding byte size for block {blk.block_id}: expected 1024 bytes, got {len(embedding_blob)}")
 
                     # Insert into chunks
                     cursor.execute("""
                         INSERT INTO chunks (
                             block_id, section_id, chapter_id, block_type, concept_id,
                             title, content, difficulty_estimate, start_page, end_page,
-                            reading_order, bbox_json, keywords_json, embedding_blob
-                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                            reading_order, bbox_json, keywords_json, embedding_blob, embedding_bytes
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """, (
                         blk.block_id, sec.section_id, ch.chapter_id, blk.block_type.value,
                         blk.concept_id, blk.title or sec.title, blk.content,
                         blk.difficulty_estimate, blk.page_range[0], blk.page_range[1],
-                        blk.reading_order, bbox_json, keywords_json, embedding_blob
+                        blk.reading_order, bbox_json, keywords_json, embedding_blob, embedding_blob
                     ))
 
                     # Insert into blocks
@@ -355,6 +376,7 @@ class KnowledgePackCompiler:
                     for f_idx, f in enumerate(blk.latex_formulas):
                         formula_tokens_list.append(f.canonical_token)
                         formula_tokens_list.extend(f.variables.keys())
+                        formula_tokens_list.extend(f.variables.values())
                         formula_tokens_list.append(f.latex.replace("$", "").replace("\\", "").replace("{", "").replace("}", ""))
                         if f.normalized:
                             formula_tokens_list.append(f.normalized)
@@ -585,14 +607,67 @@ class KnowledgePack:
     def get_all_embeddings(self) -> Dict[str, List[float]]:
         """Retrieves all pre-computed dense embeddings as float lists."""
         cursor = self._conn.cursor()
-        cursor.execute("SELECT block_id, embedding_blob FROM chunks WHERE embedding_blob IS NOT NULL;")
+        cursor.execute("SELECT block_id, COALESCE(embedding_bytes, embedding_blob) as eb FROM chunks WHERE embedding_bytes IS NOT NULL OR embedding_blob IS NOT NULL;")
         result = {}
         for r in cursor.fetchall():
-            blob = r["embedding_blob"]
-            num_floats = len(blob) // 4
-            vec = list(struct.unpack(f"{num_floats}f", blob))
-            result[r["block_id"]] = vec
+            blob = r["eb"]
+            if blob:
+                if len(blob) % 4 != 0:
+                    raise ValueError(f"Corrupt embedding bytes for block {r['block_id']}: byte length {len(blob)} not divisible by 4")
+                num_floats = len(blob) // 4
+                vec = list(struct.unpack(f"{num_floats}f", blob))
+                result[r["block_id"]] = vec
         return result
+
+    def get_all_raw_embedding_bytes(self) -> Dict[str, bytes]:
+        """Retrieves all pre-computed dense embeddings directly as raw bytes."""
+        cursor = self._conn.cursor()
+        cursor.execute("SELECT block_id, COALESCE(embedding_bytes, embedding_blob) as eb FROM chunks WHERE embedding_bytes IS NOT NULL OR embedding_blob IS NOT NULL;")
+        result = {}
+        for r in cursor.fetchall():
+            blob = r["eb"]
+            if blob:
+                if len(blob) % 4 != 0:
+                    raise ValueError(f"Corrupt embedding bytes for block {r['block_id']}: byte length {len(blob)} not divisible by 4")
+                result[r["block_id"]] = blob
+        return result
+
+    STOPWORDS: Set[str] = {
+        "what", "is", "how", "does", "why", "the", "a", "an", "and", "or",
+        "in", "on", "of", "to", "for", "with", "by", "at", "it", "this",
+        "that", "from", "as", "are", "was", "were", "be", "been", "being"
+    }
+
+    def search_lexical_ids(self, query: str, limit: int = 25) -> List[Tuple[str, float]]:
+        """
+        Fast direct FTS5 query returning (block_id, abs_bm25_score) tuples without heavy joins.
+        Filters common stopwords to accelerate prefix index scanning.
+        """
+        raw_tokens = [re.sub(r'[^\w_]', '', t.lower()) for t in query.split()]
+        clean_tokens = [t for t in raw_tokens if t and t not in self.STOPWORDS]
+        if not clean_tokens:
+            clean_tokens = [t for t in raw_tokens if t]
+        if not clean_tokens:
+            return []
+
+        fts_query = " OR ".join(f'"{t}"*' for t in clean_tokens)
+        cursor = self._conn.cursor()
+        try:
+            cursor.execute("""
+                SELECT block_id, bm25(chunks_fts) as rank
+                FROM chunks_fts
+                WHERE chunks_fts MATCH ?
+                ORDER BY rank
+                LIMIT ?;
+            """, (fts_query, limit))
+            results = []
+            for r in cursor.fetchall():
+                raw_rank = r["rank"]
+                score = abs(raw_rank) if raw_rank != 0.0 else 0.001
+                results.append((r["block_id"], score))
+            return results
+        except sqlite3.OperationalError:
+            return []
 
     def search_lexical(self, query: str, limit: int = 10) -> List[Dict[str, Any]]:
         """
