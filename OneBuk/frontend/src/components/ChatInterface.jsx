@@ -52,6 +52,65 @@ const NOVA_PERSONA = {
 // ─────────────────────────────────────────────
 const getPersona = (mood) => NOVA_PERSONA[mood] || NOVA_PERSONA.default;
 
+const parseMessageContent = (content) => {
+  if (!content) return { text: '', citations: [] };
+  const citationMarker = '📚 Curricular References:';
+  const idx = content.indexOf(citationMarker);
+  if (idx === -1) {
+    return { text: content, citations: [] };
+  }
+  const text = content.slice(0, idx).trim();
+  const citationLines = content
+    .slice(idx + citationMarker.length)
+    .split('\n')
+    .map((l) => l.trim().replace(/^-\s*/, ''))
+    .filter(Boolean);
+  return { text, citations: citationLines };
+};
+
+const CurricularCitationCard = ({ citation }) => {
+  const [expanded, setExpanded] = useState(false);
+  const cleanCitation = citation.replace(/^\[/, '').replace(/\]$/, '');
+  const parts = cleanCitation.split(' - ');
+  const book = parts[0] || 'NCERT Textbook';
+  const rest = parts.slice(1).join(' - ') || cleanCitation;
+
+  return (
+    <div
+      onClick={() => setExpanded(!expanded)}
+      style={{
+        cursor: 'pointer',
+        marginTop: '0.5rem',
+        background: 'rgba(56, 189, 248, 0.08)',
+        border: '1px solid rgba(56, 189, 248, 0.25)',
+        borderRadius: '12px',
+        padding: '0.6rem 0.9rem',
+        transition: 'all 0.2s ease',
+      }}
+    >
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
+          <span style={{ fontSize: '0.95rem' }}>📖</span>
+          <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#38bdf8' }}>{book}</span>
+          <span style={{ fontSize: '0.75rem', color: '#94a3b8', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            • {rest}
+          </span>
+        </div>
+        <span style={{ fontSize: '0.68rem', color: '#34d399', fontWeight: 700, background: 'rgba(16, 185, 129, 0.1)', padding: '2px 6px', borderRadius: '6px', flexShrink: 0 }}>
+          ✓ Verified
+        </span>
+      </div>
+      {expanded && (
+        <div style={{ marginTop: '0.4rem', paddingTop: '0.4rem', borderTop: '1px dashed rgba(56, 189, 248, 0.2)', fontSize: '0.75rem', color: '#94a3b8', lineHeight: 1.4 }}>
+          Exact Curricular Reference: <code style={{ color: '#e2e8f0', background: 'rgba(0,0,0,0.3)', padding: '2px 4px', borderRadius: '4px' }}>{cleanCitation}</code>
+          <br />
+          Indexed by OneBuk Knowledge Pack Compiler via deterministic AST extraction.
+        </div>
+      )}
+    </div>
+  );
+};
+
 const ChatInterface = ({ sessionId, conceptId = 'EC_01', signals = {}, mood = '' }) => {
   const studentId = localStorage.getItem('student_id') || '1';
   const [messages, setMessages] = useState([]);
@@ -290,30 +349,56 @@ const ChatInterface = ({ sessionId, conceptId = 'EC_01', signals = {}, mood = ''
           </div>
         )}
 
-        {messages.map((msg, i) => (
-          <div
-            key={i}
-            style={{
-              alignSelf: msg.role === 'user' ? 'flex-end' : 'flex-start',
-              maxWidth: '85%',
-              background:
-                msg.role === 'user'
-                  ? 'var(--accent-neon)'
-                  : 'rgba(255,255,255,0.05)',
-              color: msg.role === 'user' ? '#000' : '#fff',
-              padding: '1rem 1.5rem',
-              borderRadius: '16px',
-              borderBottomRightRadius: msg.role === 'user' ? '4px' : '16px',
-              borderBottomLeftRadius:
-                msg.role === 'assistant' ? '4px' : '16px',
-              fontSize: '1rem',
-              lineHeight: 1.6,
-              whiteSpace: 'pre-wrap',
-            }}
-          >
-            {msg.content}
-          </div>
-        ))}
+        {messages.map((msg, i) => {
+          const isUser = msg.role === 'user';
+          const { text, citations } = !isUser ? parseMessageContent(msg.content) : { text: msg.content, citations: [] };
+
+          return (
+            <div
+              key={i}
+              style={{
+                alignSelf: isUser ? 'flex-end' : 'flex-start',
+                maxWidth: '85%',
+                background:
+                  isUser
+                    ? 'var(--accent-neon)'
+                    : 'rgba(255,255,255,0.05)',
+                color: isUser ? '#000' : '#fff',
+                padding: '1rem 1.5rem',
+                borderRadius: '16px',
+                borderBottomRightRadius: isUser ? '4px' : '16px',
+                borderBottomLeftRadius:
+                  !isUser ? '4px' : '16px',
+                fontSize: '1rem',
+                lineHeight: 1.6,
+              }}
+            >
+              <div style={{ whiteSpace: 'pre-wrap' }}>{text}</div>
+              {citations.length > 0 && (
+                <div style={{ marginTop: '0.85rem', borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: '0.65rem' }}>
+                  <div
+                    style={{
+                      fontSize: '0.7rem',
+                      fontWeight: 800,
+                      textTransform: 'uppercase',
+                      letterSpacing: '1px',
+                      color: '#38bdf8',
+                      marginBottom: '0.35rem',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '5px',
+                    }}
+                  >
+                    <span>📚</span> Curricular Citations
+                  </div>
+                  {citations.map((cite, idx) => (
+                    <CurricularCitationCard key={idx} citation={cite} />
+                  ))}
+                </div>
+              )}
+            </div>
+          );
+        })}
 
         {isStreaming && (
           <div

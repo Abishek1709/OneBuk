@@ -224,7 +224,80 @@ class TestFrontendIntegration(unittest.TestCase):
             self.assertIn("action", first_trace)
             self.assertIn("rationale", first_trace)
 
+    def test_15_task_engine_endpoints(self):
+        """Validates Task Engine start, status check, and transition endpoints."""
+        # 1. Check current task
+        res_curr = self.client.get("/api/v1/tasks/1/current")
+        self.assertEqual(res_curr.status_code, 200)
+        self.assertIn("has_active_task", res_curr.json())
+
+        # 2. Start new task
+        res_start = self.client.post("/api/v1/tasks/start", json={
+            "student_id": 1,
+            "task_id": "SIM_EC_05_01",
+            "session_id": "sess_default"
+        })
+        self.assertEqual(res_start.status_code, 200)
+        data = res_start.json()
+        self.assertIn("instance_id", data)
+        self.assertEqual(data["state"], "ACTIVE")
+        instance_id = data["instance_id"]
+
+        # 3. Transition step (EXECUTE_STEP)
+        res_trans = self.client.post(f"/api/v1/tasks/{instance_id}/transition", json={
+            "action": "EXECUTE_STEP",
+            "payload": {"note": "Completed first circuit connection"}
+        })
+        self.assertEqual(res_trans.status_code, 200)
+        task_updated = res_trans.json()["task"]
+        self.assertEqual(task_updated["state"], "IN_PROGRESS")
+        self.assertEqual(task_updated["current_step"], 2)
+
+        # 4. Pause task
+        res_pause = self.client.post(f"/api/v1/tasks/{instance_id}/transition", json={
+            "action": "PAUSE"
+        })
+        self.assertEqual(res_pause.status_code, 200)
+        self.assertEqual(res_pause.json()["task"]["state"], "PAUSED")
+
+    def test_16_suggestion_engine_endpoint(self):
+        """GET /api/v1/suggestions/{student_id} returns contextual pedagogical suggestions."""
+        res = self.client.get("/api/v1/suggestions/1")
+        self.assertEqual(res.status_code, 200)
+        data = res.json()
+        self.assertIn("is_suppressed", data)
+        self.assertIn("suggestions", data)
+        self.assertIsInstance(data["suggestions"], list)
+
+    def test_17_chat_message_with_citations(self):
+        """POST /api/chat/message returns structured trace, citations, and intent."""
+        res = self.client.post("/api/chat/message", json={
+            "session_id": "sess_integration_cite",
+            "student_id": 1,
+            "concept_id": "EC_01",
+            "message": "Can you explain the formula for Ohm's Law and current?"
+        })
+        self.assertEqual(res.status_code, 200)
+        data = res.json()
+        self.assertIn("coach_response", data)
+        self.assertIn("rag_context", data)
+        self.assertIn("observation", data)
+        self.assertIn("intervention", data)
+        citations = data["rag_context"].get("citations", [])
+        self.assertIsInstance(citations, list)
+        self.assertGreater(len(citations), 0)
+        # Verify citation format contains chapter or section reference
+        self.assertTrue(any("Chapter 12" in c["citation"] or "Electricity" in c["citation"] for c in citations))
+
+    def test_18_static_asset_delivery_verification(self):
+        """Verify newly compiled production static assets are served properly."""
+        res_root = self.client.get("/")
+        self.assertEqual(res_root.status_code, 200)
+        self.assertIn("text/html", res_root.headers.get("content-type", ""))
+        self.assertIn("<div id=\"root\"></div>", res_root.text)
+
 
 if __name__ == "__main__":
     unittest.main()
+
 

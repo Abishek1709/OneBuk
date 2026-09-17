@@ -2,10 +2,13 @@ import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import ChatInterface from '../components/ChatInterface';
+import SuggestionPills from '../components/SuggestionPills';
+import TaskProgressBanner from '../components/TaskProgressBanner';
 
 const LearningPage = () => {
   const { conceptId } = useParams();
   const navigate = useNavigate();
+  const studentId = localStorage.getItem('student_id') || '1';
   const [sessionId, setSessionId] = useState(null);
   const [conceptDetails, setConceptDetails] = useState(null);
   const [sessionStarted, setSessionStarted] = useState(false);
@@ -179,6 +182,10 @@ const LearningPage = () => {
           <p style={{ color: '#64748b', fontSize: '0.85rem', letterSpacing: '0.5px' }}>Cognitive DNA Profile & Live Tracking</p>
         </div>
 
+        {/* Phase 6 Intelligence: Suggestions & Task Engine */}
+        <SuggestionPills studentId={studentId} currentConceptId={conceptId} />
+        <TaskProgressBanner studentId={studentId} conceptId={conceptId} />
+
         {/* 🧬 DYNAMIC COGNITIVE DNA PORTAL */}
         <div className="glass-panel" style={{ padding: '2rem', border: '1px solid rgba(77, 158, 255, 0.15)', borderRadius: '24px', background: 'rgba(15, 23, 42, 0.65)', backdropFilter: 'blur(20px)', boxShadow: '0 20px 40px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.05)' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.2rem' }}>
@@ -321,7 +328,7 @@ const LearningPage = () => {
       {/* Right: Socratic Chat Interface OR Concept Briefing */}
       <div style={{ borderLeft: '1px solid var(--glass-border)', background: '#0e1220', display: 'flex', flexDirection: 'column', minHeight: 0 }}>
         {sessionStarted && sessionId ? (
-          <ChatInterface sessionId={sessionId} signals={status.last_signals} mood={status.current_mood} />
+          <ChatInterface sessionId={sessionId} conceptId={conceptId} signals={status.last_signals} mood={status.current_mood} />
         ) : (
           <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflowY: 'auto', background: '#0c0c14' }}>
             <div style={{ padding: '3.5rem 3rem', display: 'flex', flexDirection: 'column', gap: '2.5rem', flex: 1 }}>

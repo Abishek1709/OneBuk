@@ -6,10 +6,13 @@ import ConceptEngine from './engines/ConceptEngine';
 import StimulationEngine from './engines/StimulationEngine';
 import CircuitLabEngine from './engines/CircuitLabEngine';
 import VariablePanel from './VariablePanel';
+import SuggestionPills from '../../components/SuggestionPills';
+import TaskProgressBanner from '../../components/TaskProgressBanner';
 
 const SimulationPage = () => {
   const { conceptId } = useParams();
   const navigate = useNavigate();
+  const studentId = localStorage.getItem('student_id') || '1';
   const [schema, setSchema] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -108,6 +111,12 @@ const SimulationPage = () => {
           <h1 style={{ margin: 0, fontSize: '2rem' }}>{schema.title || 'Simulation Lab'}</h1>
           <p style={{ color: '#aaa', margin: '5px 0 0 0' }}>{schema.description}</p>
         </div>
+      </div>
+
+      {/* Phase 6 Intelligence: Suggestions & Active Task Tracking */}
+      <div style={{ width: '800px', marginBottom: '15px' }}>
+        <SuggestionPills studentId={studentId} currentConceptId={conceptId} />
+        <TaskProgressBanner studentId={studentId} conceptId={conceptId} />
       </div>
 
       {/* Tabs Selector */}
