@@ -123,6 +123,21 @@ const ChatInterface = ({ sessionId, conceptId = 'EC_01', signals = {}, mood = ''
   const scrollRef = useRef();
 
   const persona = getPersona(mood);
+  const [companionChar, setCompanionChar] = useState(() => localStorage.getItem('companion_character') || 'dragon');
+
+  useEffect(() => {
+    const handleCharChange = () => {
+      setCompanionChar(localStorage.getItem('companion_character') || 'dragon');
+    };
+    window.addEventListener('companion_changed', handleCharChange);
+    return () => window.removeEventListener('companion_changed', handleCharChange);
+  }, []);
+
+  const companionInfo = companionChar === 'peter_pan'
+    ? { name: 'Pip', role: 'Astral Sprite Companion', greeting: "I'm Pip! Let's explore the starlight clues together." }
+    : companionChar === 'lego'
+    ? { name: 'Brickley', role: 'Lego Scholar Companion', greeting: "I'm Brickley! Ready to build knowledge block-by-block." }
+    : { name: 'Lumi', role: 'Celestial Dragon Companion', greeting: "I'm Lumi! Share your thoughts and let's explore together." };
 
   // Fetch chat history on mount / session change
   useEffect(() => {
@@ -222,6 +237,7 @@ const ChatInterface = ({ sessionId, conceptId = 'EC_01', signals = {}, mood = ''
         {/* Companion Avatar & Identity */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
           <VoltMascot
+            character={companionChar}
             size="sm"
             mood={mood}
             state={isStreaming ? 'thinking' : 'idle'}
@@ -240,9 +256,9 @@ const ChatInterface = ({ sessionId, conceptId = 'EC_01', signals = {}, mood = ''
                 gap: '6px'
               }}
             >
-              <span>Volt & Nova</span>
+              <span>{companionInfo.name} & Nova</span>
               <span className="ob-badge" style={{ background: 'rgba(56, 189, 248, 0.12)', color: '#38bdf8', padding: '1px 7px', fontSize: '0.68rem' }}>
-                AI Companion
+                {companionInfo.role}
               </span>
             </div>
             <div
@@ -315,16 +331,17 @@ const ChatInterface = ({ sessionId, conceptId = 'EC_01', signals = {}, mood = ''
             }}
           >
             <VoltMascot
+              character={companionChar}
               size="lg"
               mood={mood}
               state="idle"
-              speechBubble="I'm Volt! Share your scientific thoughts and let's explore together."
+              speechBubble={companionInfo.greeting}
             />
             <h3 style={{ fontSize: '1.25rem', fontWeight: 800, marginTop: '1.2rem', marginBottom: '0.4rem', color: '#f8fafc' }}>
-              Volt is ready to reason
+              {companionInfo.name} is ready to reason
             </h3>
             <p style={{ fontSize: '0.88rem', color: 'var(--ob-text-secondary)', maxWidth: '380px', margin: 0, lineHeight: 1.5 }}>
-              Ask questions, test an electrical hypothesis, or analyze circuit behavior step-by-step.
+              Ask questions, test a scientific hypothesis, or analyze circuit behavior step-by-step.
             </p>
           </div>
         )}
@@ -362,8 +379,8 @@ const ChatInterface = ({ sessionId, conceptId = 'EC_01', signals = {}, mood = ''
               {!isUser && (
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.6rem', paddingBottom: '0.4rem', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <VoltMascot size="sm" state={isAssistantStreaming ? 'explaining' : 'idle'} />
-                    <span style={{ fontSize: '0.8rem', fontWeight: 800, color: '#38bdf8', letterSpacing: '0.4px' }}>Volt</span>
+                    <VoltMascot character={companionChar} size="sm" state={isAssistantStreaming ? 'explaining' : 'idle'} />
+                    <span style={{ fontSize: '0.8rem', fontWeight: 800, color: '#38bdf8', letterSpacing: '0.4px' }}>{companionInfo.name}</span>
                   </div>
                   {isAssistantStreaming && (
                     <LivingAiOrb size="sm" isStreaming={true} label="Live Synthesis" />
@@ -411,7 +428,7 @@ const ChatInterface = ({ sessionId, conceptId = 'EC_01', signals = {}, mood = ''
             }}
           >
             <LivingAiOrb size="sm" isStreaming={true} />
-            <span>Volt is formulating Socratic guidance...</span>
+            <span>{companionInfo.name} is formulating Socratic guidance...</span>
           </div>
         )}
       </div>

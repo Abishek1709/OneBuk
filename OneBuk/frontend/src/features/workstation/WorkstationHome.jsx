@@ -15,6 +15,40 @@ export default function WorkstationHome() {
   const [concepts, setConcepts] = useState([]);
   const [dueWarmup, setDueWarmup] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [selectedChar, setSelectedChar] = useState(() => localStorage.getItem('companion_character') || 'dragon');
+
+  const handleSelectChar = (charId) => {
+    setSelectedChar(charId);
+    localStorage.setItem('companion_character', charId);
+    // Dispatch custom event so other mounted components can update
+    window.dispatchEvent(new Event('companion_changed'));
+  };
+
+  const companions = {
+    dragon: {
+      id: 'dragon',
+      name: 'Lumi',
+      title: 'Celestial Starlight Dragon',
+      badge: '🐉 Dragon Companion',
+      bubble: "I'm Lumi! Ready to fly through Ohm's Law and explore circuits with me?"
+    },
+    peter_pan: {
+      id: 'peter_pan',
+      name: 'Pip',
+      title: 'Astral Peter Pan Sprite',
+      badge: '🧚 Sprite Companion',
+      bubble: "Hey adventurer! Let's follow the starlight clues and solve today's challenge!"
+    },
+    lego: {
+      id: 'lego',
+      name: 'Brickley',
+      title: 'Lego Wizard Scholar',
+      badge: '🧱 Lego Scholar',
+      bubble: "Greetings scholar! Every complex circuit is just modular building blocks. Let's build!"
+    }
+  };
+
+  const currentCompanion = companions[selectedChar] || companions.dragon;
 
   useEffect(() => {
     const fetchHomeData = async () => {
@@ -85,8 +119,42 @@ export default function WorkstationHome() {
             {getGreeting()}, <span style={{ color: 'var(--ob-accent-primary)' }}>{studentName}</span>
           </h1>
           <p style={{ fontSize: '1rem', color: 'var(--ob-text-secondary)', marginTop: '6px', margin: 0 }}>
-            Your learning trajectory is evolving smoothly. Volt is here to guide your discovery today.
+            Your learning trajectory is evolving smoothly. <strong style={{ color: '#38bdf8' }}>{currentCompanion.name}</strong> ({currentCompanion.title}) is here to guide your discovery today.
           </p>
+        </div>
+
+        {/* Fantasy Companion Selector (Dragon Lumi, Sprite Pip, Lego Brickley) */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+          <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ob-text-muted)', textTransform: 'uppercase', letterSpacing: '0.8px' }}>
+            Companion:
+          </span>
+          {[
+            { id: 'dragon', label: '🐉 Lumi', desc: 'Celestial Dragon' },
+            { id: 'peter_pan', label: '🧚 Pip', desc: 'Peter Pan Sprite' },
+            { id: 'lego', label: '🧱 Brickley', desc: 'Lego Scholar' }
+          ].map((item) => {
+            const isSelected = selectedChar === item.id;
+            return (
+              <button
+                key={item.id}
+                onClick={() => handleSelectChar(item.id)}
+                className={`ob-pill-widget ${isSelected ? 'ob-pill-cyan' : ''}`}
+                style={{
+                  cursor: 'pointer',
+                  padding: '5px 12px',
+                  fontSize: '0.8rem',
+                  background: isSelected ? undefined : 'rgba(255, 255, 255, 0.04)',
+                  border: isSelected ? undefined : '1px solid rgba(255, 255, 255, 0.1)',
+                  color: isSelected ? undefined : 'var(--ob-text-secondary)',
+                  transition: 'all 0.2s ease'
+                }}
+                title={item.desc}
+              >
+                <span>{item.label}</span>
+                {isSelected && <span style={{ fontSize: '0.7rem', opacity: 0.9 }}>✓</span>}
+              </button>
+            );
+          })}
         </div>
 
         {/* Tactile Status Telemetry Bar (Synthesized from Reference Image 1 & 2) */}
@@ -215,12 +283,13 @@ export default function WorkstationHome() {
             </div>
           </div>
 
-          {/* Volt 3D Companion Hero Stage */}
+          {/* Fantasy Companion 3D Hero Stage */}
           <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
             <VoltMascot
+              character={selectedChar}
               variant="3d"
               size="hero"
-              speechBubble="Ready to explore Ohm's Law and solve circuit mysteries today?"
+              speechBubble={currentCompanion.bubble}
               onClick={() => navigate('/learn/EC_05')}
             />
           </div>

@@ -15,6 +15,8 @@ export default function WorkstationLearn() {
   const [sessionId, setSessionId] = useState(null);
   const [sessionStarted, setSessionStarted] = useState(false);
   const [loading, setLoading] = useState(true);
+  const companionChar = localStorage.getItem('companion_character') || 'dragon';
+  const companionName = companionChar === 'peter_pan' ? 'Pip' : companionChar === 'lego' ? 'Brickley' : 'Lumi';
 
   useEffect(() => {
     const fetchConceptAndStart = async () => {
@@ -144,12 +146,13 @@ export default function WorkstationLearn() {
           }}
         >
           <VoltMascot
+            character={companionChar}
             size="md"
             state="explaining"
-            speechBubble="I'm here to guide you! Try thinking: what happens if resistance doubles?"
+            speechBubble={`I'm ${companionName}! Try predicting: what happens if resistance doubles?`}
           />
           <div style={{ fontSize: '0.78rem', color: 'var(--ob-text-secondary)', lineHeight: 1.4 }}>
-            Volt adapts in real time to your inquiries and circuit experiments.
+            {companionName} adapts in real time to your inquiries and circuit experiments.
           </div>
         </div>
 
