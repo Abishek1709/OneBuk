@@ -60,8 +60,11 @@ class ConversationalIntentClassifier:
         (r'i\s*=\s*v\s*/\s*r', "MATH_EQ_I_V_R"),
         (r'p\s*=\s*v\s*[*·x]?\s*i', "MATH_EQ_P_VI"),
         (r'p\s*=\s*i\^?2\s*[*·x]?\s*r', "MATH_EQ_P_I2R"),
-        (r'r_?(?:eq|total)\s*=\s*r_?1\s*\+\s*r_?2', "MATH_EQ_REQ_SERIES"),
-        (r'1\s*/\s*r_?(?:eq|total)', "MATH_EQ_REQ_PARALLEL"),
+        (r'p\s*=\s*v\^?2\s*/\s*r', "MATH_EQ_P_V2R"),
+        (r'h\s*=\s*i\^?2\s*[*·x]?\s*r\s*[*·x]?\s*t', "MATH_EQ_JOULE_HEATING"),
+        (r'r\s*=\s*(?:rho|ρ)\s*[*·x]?\s*l\s*/\s*a', "MATH_EQ_RESISTIVITY"),
+        (r'r_?(?:eq|total|s)\s*=\s*r_?1\s*\+\s*r_?2', "MATH_EQ_REQ_SERIES"),
+        (r'1\s*/\s*r_?(?:eq|total|p)', "MATH_EQ_REQ_PARALLEL"),
         (r'v\s*=\s*w\s*/\s*q', "MATH_EQ_V_W_Q"),
         (r'i\s*=\s*q\s*/\s*t', "MATH_EQ_I_Q_T"),
     ]
@@ -73,6 +76,9 @@ class ConversationalIntentClassifier:
         "MATH_EQ_REQ_PARALLEL": "EC_07",
         "MATH_EQ_P_VI": "EC_08",
         "MATH_EQ_P_I2R": "EC_08",
+        "MATH_EQ_P_V2R": "EC_08",
+        "MATH_EQ_JOULE_HEATING": "EC_09",
+        "MATH_EQ_RESISTIVITY": "EC_04",
         "MATH_EQ_V_W_Q": "EC_03",
         "MATH_EQ_I_Q_T": "EC_02"
     }

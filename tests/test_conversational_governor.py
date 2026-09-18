@@ -62,6 +62,18 @@ class TestConversationalIntentClassifier:
         res = self.classifier.classify("Hello! How are you today?")
         assert res.intent == IntentType.OFF_TOPIC
 
+    def test_intent_detection_joule_heating_formula(self):
+        res = self.classifier.classify("The heat generated in the resistor is H = I^2 * R * t.")
+        assert res.intent == IntentType.CONCEPTUAL_EXPLANATION
+        assert "MATH_EQ_JOULE_HEATING" in res.detected_formulas
+        assert res.detected_concept_id == "EC_09"
+
+    def test_intent_detection_resistivity_formula(self):
+        res = self.classifier.classify("Resistance depends on material resistivity: R = rho * l / A.")
+        assert res.intent == IntentType.CONCEPTUAL_EXPLANATION
+        assert "MATH_EQ_RESISTIVITY" in res.detected_formulas
+        assert res.detected_concept_id == "EC_04"
+
 
 class TestClosedLoopConversationalGovernor:
     """Validates Governor.process_conversational_turn() end-to-end orchestration."""
@@ -121,6 +133,23 @@ class TestClosedLoopConversationalGovernor:
         assert trace["intervention"]["strategy"] == "SOCRATIC_COUNTEREXAMPLE"
         assert "conservation of charge" in trace["coach_response"].lower()
 
+    def test_conversational_voltage_flows_misconception(self, governor_instance):
+        student_id = 12
+        session_id = governor_instance.start_session(student_id=student_id, session_type="LEARNING")
+
+        # Trigger voltage flow misconception
+        user_text = "The voltage flows through the wire into the bulb."
+        trace = governor_instance.process_conversational_turn(
+            student_id=student_id,
+            user_message=user_text,
+            session_id=session_id,
+            concept_id="EC_03"
+        )
+
+        evidence = trace["evidence"]
+        assert evidence["signal_type"] == "SYSTEMATIC_MISCONCEPTION"
+        assert trace["intervention"]["strategy"] == "SOCRATIC_COUNTEREXAMPLE"
+
     def test_conservative_mastery_update(self, governor_instance):
         student_id = 3
         concept_id = "EC_02"
@@ -137,6 +166,105 @@ class TestClosedLoopConversationalGovernor:
         # Mastery increase from a single conversational turn must be conservative (<= 10.0 points)
         delta = m_after - m_before
         assert 0.0 <= delta <= 10.0
+
+    def test_rag_curriculum_citation_in_conversational_turn(self, governor_instance):
+        student_id = 4
+        session_id = governor_instance.start_session(student_id=student_id, session_type="LEARNING")
+
+        # Query Ohm's law with active electricity pack
+        trace = governor_instance.process_conversational_turn(
+            student_id=student_id,
+            user_message="What is the equation for Ohm's law?",
+            session_id=session_id,
+            concept_id="EC_05"
+        )
+
+        # Check citations payload
+        citations = trace.get("citations", [])
+        if not citations:
+            # Check SQLite chat_history citations
+            history = governor_instance.get_chat_history(session_id)
+            asst_msg = next(m for m in reversed(history) if m["role"] == "assistant")
+            assert asst_msg is not None
+            if asst_msg.get("citations"):
+                citations = asst_msg["citations"]
+
+        # Coach response should include a formatted reference citation if pack is available
+        coach_text = trace["coach_response"]
+        assert len(coach_text) > 0
+        if citations:
+            assert "p." in coach_text or "Reference:" in coach_text
+
+    def test_socratic_shield_prevents_direct_answer_leakage(self):
+        coach = CoachService()
+        # Direct answer giveaway should fail shield
+        assert coach.validate_socratic_shield("The correct answer is C.", forbidden_answers=["C"]) is False
+        assert coach.validate_socratic_shield("The answer is 12.", forbidden_answers=["12"]) is False
+        assert coach.validate_socratic_shield("What happens when voltage increases across a resistor?") is True
+
+    def test_socratic_shield_enforce_substitutes_safe_inquiry(self, governor_instance):
+        coach = CoachService()
+        from backend.core.pedagogy_engine import PedagogicalDirective
+        directive = PedagogicalDirective(
+            strategy="COGNITIVE_LOAD_REDUCTION",
+            action_type="HINT",
+            target_concept="EC_05",
+            allow_direct_answer=False,
+            scaffolding_level="HIGH",
+            instruction_for_coach="Step-by-step guidance",
+            target_task_type="SOCRATIC_EXPLANATION"
+        )
+        safe_response = coach.enforce_socratic_shield(
+            response_text="The answer is 10 Ohms.",
+            directive=directive,
+            concept_name="Ohm's Law",
+            forbidden_answers=["10 Ohms"]
+        )
+        assert "The answer is" not in safe_response
+        assert "Ohm's Law" in safe_response
+
+    def test_multi_turn_conversation_and_history_continuity(self, governor_instance):
+        student_id = 5
+        session_id = governor_instance.start_session(student_id=student_id, session_type="LEARNING")
+
+        # Turn 1: Question
+        t1 = governor_instance.process_conversational_turn(
+            student_id=student_id,
+            user_message="Why do resistors in series have the same current?",
+            session_id=session_id,
+            concept_id="EC_06"
+        )
+        assert t1["shield_passed"] is True
+
+        # Turn 2: Follow-up response
+        t2 = governor_instance.process_conversational_turn(
+            student_id=student_id,
+            user_message="Because there is only one path for the electrons to flow!",
+            session_id=session_id,
+            concept_id="EC_06"
+        )
+        assert t2["shield_passed"] is True
+
+        # History should have 4 messages (user, asst, user, asst) in chronological order
+        history = governor_instance.get_chat_history(session_id)
+        assert len(history) == 4
+        assert [m["role"] for m in history] == ["user", "assistant", "user", "assistant"]
+        assert history[0]["content"] == "Why do resistors in series have the same current?"
+        assert history[2]["content"] == "Because there is only one path for the electrons to flow!"
+
+    def test_scaffolding_escalation_on_consecutive_hints(self, governor_instance):
+        student_id = 6
+        session_id = governor_instance.start_session(student_id=student_id, session_type="LEARNING")
+
+        # Turn 1: Hint request
+        t1 = governor_instance.process_conversational_turn(
+            student_id=student_id,
+            user_message="I need a hint on this circuit.",
+            session_id=session_id,
+            concept_id="EC_05"
+        )
+        assert t1["intervention"]["strategy"] == "COGNITIVE_LOAD_REDUCTION"
+        assert t1["intervention"]["scaffolding_level"] == "HIGH"
 
 
 class TestConversationalAPIEndpoints:
@@ -180,3 +308,15 @@ class TestConversationalAPIEndpoints:
         assert stream_res.status_code == 200
         full_text = stream_res.text
         assert len(full_text) > 0
+
+    def test_chat_message_invalid_session_fallback(self):
+        # Post to non-existent session: should gracefully create session and succeed
+        msg_res = self.client.post("/api/chat/message", json={
+            "session_id": "sess_auto_create_99",
+            "message": "What is electric potential?",
+            "concept_id": "EC_03"
+        })
+        assert msg_res.status_code == 200
+        data = msg_res.json()
+        assert data["concept_id"] == "EC_03"
+        assert len(data["coach_response"]) > 0

@@ -126,10 +126,13 @@ class CoachService:
         self,
         directive: PedagogicalDirective,
         concept_name: str,
-        student_answer: Optional[str] = None
+        student_answer: Optional[str] = None,
+        rag_context: Optional[str] = None,
+        retrieved_chunks: Optional[List[Any]] = None
     ) -> str:
         """
-        Builds the tailored pedagogical inquiry based on the Governor directive.
+        Builds the tailored pedagogical inquiry based on the Governor directive,
+        incorporating retrieved curriculum context when available.
         """
         strat = directive.strategy
         target = directive.target_concept
@@ -193,27 +196,73 @@ class CoachService:
         self,
         directive: PedagogicalDirective,
         concept_name: str,
-        student_answer: Optional[str] = None
+        student_answer: Optional[str] = None,
+        rag_context: Optional[str] = None,
+        retrieved_chunks: Optional[List[Any]] = None
     ) -> Iterator[str]:
         """Streams Socratic response tokens."""
-        prompt_text = self.construct_socratic_prompt(directive, concept_name, student_answer)
+        prompt_text = self.construct_socratic_prompt(
+            directive, concept_name, student_answer, rag_context=rag_context, retrieved_chunks=retrieved_chunks
+        )
         yield from self.provider.generate_stream(self.SYSTEM_PROMPT, prompt_text, max_tokens=80)
 
     def generate_complete(
         self,
         directive: PedagogicalDirective,
         concept_name: str,
-        student_answer: Optional[str] = None
+        student_answer: Optional[str] = None,
+        rag_context: Optional[str] = None,
+        retrieved_chunks: Optional[List[Any]] = None
     ) -> str:
         """Returns the complete Socratic response string."""
-        return "".join(list(self.generate_stream(directive, concept_name, student_answer)))
+        return "".join(list(self.generate_stream(
+            directive, concept_name, student_answer, rag_context=rag_context, retrieved_chunks=retrieved_chunks
+        )))
 
-    def validate_socratic_shield(self, response_text: str, forbidden_answers: List[str]) -> bool:
+    def validate_socratic_shield(self, response_text: str, forbidden_answers: Optional[List[str]] = None) -> bool:
         """
-        Validates that the Socratic response does not leak the forbidden direct answer.
+        Validates that the Socratic response does not leak the forbidden direct answer
+        or emit direct answer giveaway phrases.
         """
+        import re
         lower_resp = response_text.lower()
-        for forbidden in forbidden_answers:
-            if forbidden.lower() in lower_resp and len(forbidden) > 3:
+        if forbidden_answers:
+            for forbidden in forbidden_answers:
+                fb = forbidden.strip().lower()
+                if not fb:
+                    continue
+                # For short tokens (e.g., 'C', '12', 'B'), check whole word match
+                if len(fb) <= 3:
+                    if re.search(r'\b' + re.escape(fb) + r'\b', lower_resp):
+                        return False
+                else:
+                    if fb in lower_resp:
+                        return False
+        
+        giveaway_patterns = [
+            r'\bthe\s+(?:correct\s+)?answer\s+is\s+([a-z0-9]+)\b',
+            r'\bthe\s+final\s+solution\s+is\b',
+            r'\bthe\s+exact\s+result\s+is\b'
+        ]
+        for pat in giveaway_patterns:
+            if re.search(pat, lower_resp, re.IGNORECASE):
                 return False
         return True
+
+    def enforce_socratic_shield(
+        self,
+        response_text: str,
+        directive: PedagogicalDirective,
+        concept_name: str,
+        forbidden_answers: Optional[List[str]] = None
+    ) -> str:
+        """
+        Audits the response and if a shield violation occurs, substitutes a safe Socratic question.
+        """
+        if self.validate_socratic_shield(response_text, forbidden_answers):
+            return response_text
+        # Fallback safe inquiry
+        return (
+            f"Let's explore the physical mechanism behind {concept_name}. "
+            "What happens to the charges as they move through this part of the circuit?"
+        )

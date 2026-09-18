@@ -519,21 +519,78 @@ class EvidenceEngine:
 
         # 1. Check for systematic misconception in conversation
         matched_misconception = None
-        for misc in self.misconception_patterns:
-            if misc["concept_id"] == concept_id:
-                for pat in misc["patterns"]:
+        all_misconceptions = list(self.misconception_patterns)
+        
+        # Built-in fallbacks if DB catalog is unpopulated or missing specific conversational patterns
+        builtin_fallbacks = [
+            {
+                "id": "current_consumed_misconception",
+                "concept_id": "EC_06",
+                "name": "Current Consumption in Series Circuit",
+                "patterns": [
+                    r'\bcurrent\s*(?:is|gets)?\s*(?:used up|consumed|lost|decreases after|less current)\b',
+                    r'\bfirst resistor\s+(?:takes|consumes|uses up|gets more)\b'
+                ],
+                "skill_id": "circuit_topology"
+            },
+            {
+                "id": "voltage_flow_misconception",
+                "concept_id": "EC_03",
+                "name": "Voltage Flows as a Fluid",
+                "patterns": [
+                    r'\bvoltage\s+(?:flows|travels|moves|goes through)\b',
+                    r'\bvolts\s+flow\b'
+                ],
+                "skill_id": "conceptual_reasoning"
+            },
+            {
+                "id": "parallel_resistance_additive",
+                "concept_id": "EC_07",
+                "name": "Parallel Resistance Additive",
+                "patterns": [
+                    r'\badding\s+(?:more\s+)?resistors\s+in\s+parallel\s+(?:increases|makes\s+bigger|adds\s+to)\s+resistance\b',
+                    r'\bparallel\s+resistance\s+is\s+greater\b'
+                ],
+                "skill_id": "circuit_topology"
+            },
+            {
+                "id": "short_circuit_bypass",
+                "concept_id": "EC_10",
+                "name": "Short Circuit Total Bypass",
+                "patterns": [
+                    r'\bcurrent\s+only\s+flows\s+through\s+(?:the\s+)?wire\b',
+                    r'\belectricity\s+takes\s+shortest\s+path\s+only\b'
+                ],
+                "skill_id": "circuit_topology"
+            }
+        ]
+        
+        for fb in builtin_fallbacks:
+            existing = next((m for m in all_misconceptions if m.get("id") == fb["id"]), None)
+            if existing:
+                for p in fb["patterns"]:
+                    if p not in existing.get("patterns", []):
+                        existing["patterns"].append(p)
+            else:
+                all_misconceptions.append(fb)
+
+        for misc in all_misconceptions:
+            if misc.get("concept_id") == concept_id or concept_id in ("EC_01", None):
+                for pat in misc.get("patterns", []):
                     if re.search(pat, clean_text):
                         matched_misconception = misc
                         break
             if matched_misconception:
                 break
 
-        if not matched_misconception and concept_id == "EC_06":
-            if re.search(r'\bcurrent\s*(?:is|gets)?\s*(?:used up|consumed|lost|decreases after)\b', clean_text):
-                for misc in self.misconception_patterns:
-                    if misc["id"] == "current_consumed_misconception":
+        if not matched_misconception:
+            for misc in all_misconceptions:
+                for pat in misc.get("patterns", []):
+                    if re.search(pat, clean_text):
                         matched_misconception = misc
                         break
+                if matched_misconception:
+                    break
 
         if matched_misconception:
             signal_type = "SYSTEMATIC_MISCONCEPTION"

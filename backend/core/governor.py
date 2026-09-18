@@ -51,7 +51,8 @@ class Governor:
         knowledge_graph: Optional[KnowledgeGraph] = None,
         diagnostic_engine: Optional[DiagnosticEngine] = None,
         pedagogy_engine: Optional[PedagogyEngine] = None,
-        circuit_solver: Optional[MNACircuitSolver] = None
+        circuit_solver: Optional[MNACircuitSolver] = None,
+        retriever: Optional[Any] = None
     ):
         self.db_path = db_path or DB_PATH
         self.brain = student_brain or StudentBrain(self.db_path)
@@ -61,7 +62,19 @@ class Governor:
         self.pedagogy = pedagogy_engine or PedagogyEngine(self.kg)
         self.solver = circuit_solver or MNACircuitSolver()
         self.intent_classifier = ConversationalIntentClassifier()
+        self._retriever = retriever
         self._ensure_chat_history_table()
+
+    @property
+    def retriever(self):
+        """Lazy cached HybridRetriever instance."""
+        if self._retriever is None and DEFAULT_PKG_PATH.exists():
+            try:
+                from backend.core.hybrid_retriever import HybridRetriever
+                self._retriever = HybridRetriever(DEFAULT_PKG_PATH)
+            except Exception:
+                self._retriever = None
+        return self._retriever
 
     def _ensure_chat_history_table(self):
         """Initializes the chat_history table in SQLite for conversation persistence."""
@@ -146,10 +159,68 @@ class Governor:
         conn = sqlite3.connect(str(self.db_path), timeout=10.0)
         conn.row_factory = sqlite3.Row
         conn.execute("PRAGMA foreign_keys = ON;")
-        conn.execute("PRAGMA journal_mode = WAL;")
         conn.execute("PRAGMA synchronous = NORMAL;")
         conn.execute("PRAGMA busy_timeout = 5000;")
         return conn
+
+    def _persist_conversational_turn_atomic(
+        self,
+        user_msg_id: str,
+        asst_msg_id: str,
+        session_id: str,
+        student_id: int,
+        concept_id: str,
+        user_message: str,
+        coach_response: str,
+        intent: str,
+        citations_payload: List[Dict[str, Any]],
+        decision_record: Dict[str, Any],
+        decision_trace: Dict[str, Any],
+        timestamp: Optional[datetime] = None
+    ) -> None:
+        """Persists chat dialogue turns and Governor decision trace in a single atomic transaction."""
+        if not self.db_path.exists():
+            return
+        try:
+            conn = self._get_connection()
+            ts = (timestamp or datetime.now()).isoformat()
+            
+            # User message
+            conn.execute("""
+                INSERT INTO chat_history 
+                (message_id, session_id, student_id, concept_id, role, content, intent, citations_json, decision_id, timestamp)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """, (user_msg_id, session_id, student_id, concept_id, "user", user_message, intent, None, decision_record["decision_id"], ts))
+            
+            # Assistant message
+            conn.execute("""
+                INSERT INTO chat_history 
+                (message_id, session_id, student_id, concept_id, role, content, intent, citations_json, decision_id, timestamp)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """, (asst_msg_id, session_id, student_id, concept_id, "assistant", coach_response, intent, json.dumps(citations_payload), decision_record["decision_id"], ts))
+            
+            # Decision record
+            conn.execute("""
+                INSERT INTO governor_decisions
+                (decision_id, student_id, session_id, concept_id, decision_type, target_concept_id, rationale_json, confidence, executed_action, cycle_trace_json)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """, (
+                decision_record["decision_id"],
+                decision_record["student_id"],
+                decision_record["session_id"],
+                decision_trace["concept_id"],
+                decision_record["decision_type"],
+                decision_record["target_concept_id"],
+                json.dumps(decision_record["rationale"]),
+                decision_record["confidence"],
+                decision_record["strategy"],
+                json.dumps(decision_trace)
+            ))
+            
+            conn.commit()
+            conn.close()
+        except Exception as e:
+            print(f"⚠️ Warning persisting conversational turn atomic: {e}")
 
     def _format_state_summary(self, state: Dict[str, Any]) -> Dict[str, Any]:
         return {
@@ -689,13 +760,7 @@ class Governor:
 
         # 4. RAG Knowledge Retrieval
         retrieved_chunks = []
-        active_retriever = retriever
-        if active_retriever is None and DEFAULT_PKG_PATH.exists():
-            try:
-                from backend.core.hybrid_retriever import HybridRetriever
-                active_retriever = HybridRetriever(DEFAULT_PKG_PATH)
-            except Exception:
-                active_retriever = None
+        active_retriever = retriever or self.retriever
 
         if active_retriever:
             try:
@@ -747,46 +812,40 @@ class Governor:
         concept_info = self.kg.concepts_data.get(target_concept, {})
         concept_name = concept_info.get("name", target_concept)
 
-        coach_response_text = coach_svc.generate_complete(directive, concept_name, student_answer=user_message)
+        rag_context_str = None
+        if active_retriever and retrieved_chunks:
+            try:
+                rag_context_str = active_retriever.format_rag_context_for_prompt(
+                    retrieved_chunks, max_tokens=250, include_provenance=True
+                )
+            except Exception:
+                rag_context_str = None
+
+        coach_response_text = coach_svc.generate_complete(
+            directive=directive,
+            concept_name=concept_name,
+            student_answer=user_message,
+            rag_context=rag_context_str,
+            retrieved_chunks=retrieved_chunks
+        )
 
         # Append authoritative citation if relevant
         citations_payload = [c.to_citation_dict() for c in retrieved_chunks]
-        if retrieved_chunks:
-            coach_response_text += f"\n\n📖 Reference: {retrieved_chunks[0].citation}"
+        if retrieved_chunks and hasattr(retrieved_chunks[0], "citation") and retrieved_chunks[0].citation:
+            if retrieved_chunks[0].citation not in coach_response_text:
+                coach_response_text += f"\n\n📖 Reference: {retrieved_chunks[0].citation}"
 
-        # 9. Socratic Shield Check
+        # 9. Socratic Shield Check & Enforcement
         shield_passed = coach_svc.validate_socratic_shield(coach_response_text, forbidden_answers=[])
+        if not shield_passed:
+            coach_response_text = coach_svc.enforce_socratic_shield(
+                coach_response_text, directive, concept_name, forbidden_answers=[]
+            )
 
-        # 10. Persistence
-        # User message
+        # 10. Assemble Decision Record & Machine-Readable Trace
         user_msg_id = f"msg_{uuid.uuid4().hex[:12]}"
-        self.save_chat_message(
-            message_id=user_msg_id,
-            session_id=session_id,
-            student_id=student_id,
-            role="user",
-            content=user_message,
-            concept_id=target_concept,
-            intent=intent_res.intent.value,
-            timestamp=now_dt
-        )
-
-        # Assistant message
         asst_msg_id = f"msg_{uuid.uuid4().hex[:12]}"
-        self.save_chat_message(
-            message_id=asst_msg_id,
-            session_id=session_id,
-            student_id=student_id,
-            role="assistant",
-            content=coach_response_text,
-            concept_id=target_concept,
-            intent=intent_res.intent.value,
-            citations_json=json.dumps(citations_payload),
-            decision_id=decision_id,
-            timestamp=now_dt
-        )
 
-        # Decision record & trace
         governor_rationale = [
             f"Classified conversational intent as '{intent_res.intent.value}' (confidence {intent_res.confidence:.2f}).",
             f"Target concept: '{target_concept}'. Detected formulas: {intent_res.detected_formulas}.",
@@ -844,5 +903,20 @@ class Governor:
             "learner_outcome": "SOCRATIC_TURN_COMPLETED"
         }
 
-        self._persist_decision(decision_record, decision_trace)
+        # 11. Atomic Persistence to SQLite in a Single Transaction
+        self._persist_conversational_turn_atomic(
+            user_msg_id=user_msg_id,
+            asst_msg_id=asst_msg_id,
+            session_id=session_id,
+            student_id=student_id,
+            concept_id=target_concept,
+            user_message=user_message,
+            coach_response=coach_response_text,
+            intent=intent_res.intent.value,
+            citations_payload=citations_payload,
+            decision_record=decision_record,
+            decision_trace=decision_trace,
+            timestamp=now_dt
+        )
+
         return decision_trace
