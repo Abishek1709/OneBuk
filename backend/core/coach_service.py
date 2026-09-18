@@ -8,6 +8,7 @@ Strictly enforces the Socratic Shield: NEVER gives direct solutions.
 Clamps token budgets (<= 80 tokens) and streams tokens to UI via SSE/WebSockets.
 """
 
+import re
 from abc import ABC, abstractmethod
 from typing import Iterator, Dict, Any, Optional, List
 from backend.core.pedagogy_engine import PedagogicalDirective
@@ -37,13 +38,16 @@ class DeterministicSocraticProvider(ModelProvider):
     """
 
     ANALOGIES = {
+        "EC_01": "Think of electric charge like the fundamental property of matter carried by electrons and protons; like charges repel and opposite charges attract.",
         "EC_02": "Think of electric current like water flowing through a pipe; a wider pipe allows more current to flow simultaneously.",
         "EC_03": "Think of voltage like water pressure in a hose; the higher the push, the more energy the electrons carry.",
         "EC_04": "Think of resistance like a narrow straw or rocks in a stream that impede the flow of water.",
         "EC_05": "Ohm's law shows that current depends directly on the voltage push and inversely on the resistance opposition.",
         "EC_06": "In a series circuit, there is only one continuous path; every charge must pass through each component in turn.",
         "EC_07": "In a parallel circuit, the current branches into multiple paths; each branch receives the full source voltage.",
-        "EC_08": "Kirchhoff's rules state that charge cannot vanish at a junction, and energy gained around any closed loop must equal energy lost."
+        "EC_08": "Kirchhoff's rules state that charge cannot vanish at a junction, and energy gained around any closed loop must equal energy lost.",
+        "EC_09": "Joule heating shows that electrical work converts into thermal dissipation when flowing charges collide with conductor lattice atoms.",
+        "EC_10": "Safety devices like fuses and MCBs protect circuits by safely interrupting the loop whenever excessive current could cause dangerous overheating."
     }
 
     COUNTEREXAMPLES = {
@@ -136,6 +140,11 @@ class CoachService:
         """
         strat = directive.strategy
         target = directive.target_concept
+        clean_ans = (student_answer or "").strip().lower()
+
+        # Check for gratitude / conversational closure
+        if re.search(r"\b(thank you|thanks|that helped|makes sense now|got it now|goodbye|bye)\b", clean_ans):
+            return "You're very welcome! You've done excellent thinking today. Whenever you're ready, what would you like to explore next?"
 
         if strat == "SOCRATIC_COUNTEREXAMPLE":
             counter = self.deterministic_provider.COUNTEREXAMPLES.get(
@@ -144,24 +153,54 @@ class CoachService:
             )
             return f"{counter} How does conservation of charge help us understand this?"
 
+        elif strat == "FOUNDATIONAL_EXPLANATION":
+            analogy = self.deterministic_provider.ANALOGIES.get(target, self.deterministic_provider.ANALOGIES.get(concept_name, "Let's examine the foundational principles."))
+            return f"{analogy} What do you think happens to the charges as they move through this part of the circuit?"
+
         elif strat == "RETEACH_PREREQUISITE":
             analogy = self.deterministic_provider.ANALOGIES.get(target, "Let's revisit the foundational principles.")
-            return (
-                f"Before solving {concept_name}, let's strengthen our foundation in '{target}'. "
-                f"{analogy} What do you think happens to the charges here?"
-            )
+            templates = [
+                f"Before solving {concept_name}, let's strengthen our foundation in '{target}'. {analogy} What do you think happens to the charges here?",
+                f"Let's step back and look at the physical picture of '{target}'. {analogy} Can you visualize how the current moves through this section?",
+                f"Let's break '{target}' down into a simpler model. {analogy} How does that relate to what you're observing?"
+            ]
+            idx = abs(hash(clean_ans)) % len(templates)
+            return templates[idx]
 
         elif strat == "VERIFY_CALCULATION":
-            return (
-                "Your physical understanding and formula selection are spot-on! "
-                "However, take a second look at your arithmetic calculation. Can you double-check your numbers?"
-            )
+            nums = [float(x) for x in re.findall(r"\b\d+\.?\d*\b", clean_ans) if float(x) > 0]
+            is_consistent = False
+            if len(nums) >= 3:
+                for i in range(len(nums)):
+                    for j in range(len(nums)):
+                        if i == j:
+                            continue
+                        for k in range(len(nums)):
+                            if k == i or k == j:
+                                continue
+                            a, b, c = nums[i], nums[j], nums[k]
+                            if abs(a / b - c) < 0.05 or abs(a * b - c) < 0.05 or abs(a + b - c) < 0.05:
+                                is_consistent = True
+                                break
+                        if is_consistent:
+                            break
+                    if is_consistent:
+                        break
+            if is_consistent:
+                return "Your physical understanding and calculation are spot-on! That matches the formula perfectly. What do you predict happens if we double one of the values?"
+            elif len(nums) >= 3:
+                return "Your physical reasoning and formula choice are on the right track! However, take a second look at your arithmetic calculation. Can you double-check your numbers?"
+            else:
+                return "Your physical understanding and formula selection are spot-on! How do the numerical values relate through the equation?"
 
         elif strat == "DEMAND_DEEP_EXPLANATION":
-            return (
-                "You recalled the definition accurately! But what is happening physically beneath the formula? "
-                "Can you describe in your own words what the electrons experience?"
-            )
+            templates = [
+                "You articulated that concept well! What is happening physically beneath the equation—can you describe what the electrons experience as they move?",
+                "Spot-on definition! If you had to explain this physical principle without formulas, how would you describe the underlying mechanism?",
+                "That's a solid conceptual grasp. How does conservation of charge or energy account for this behavior in the circuit?"
+            ]
+            idx = abs(hash(clean_ans)) % len(templates)
+            return templates[idx]
 
         elif strat == "COGNITIVE_LOAD_REDUCTION":
             return (
@@ -176,6 +215,8 @@ class CoachService:
             )
 
         elif strat == "VERIFY_THINKING_PATH":
+            if re.search(r"\b(i understand|i know this|good at|easy|already have)\b", clean_ans):
+                return f"You're feeling confident with {concept_name}! Let's put that into practice: in your own words, what physical quantity determines how much charge flows each second?"
             return (
                 "You selected that answer very quickly! "
                 "Can you briefly explain the reasoning or physical step that led you to that choice?"
@@ -188,7 +229,7 @@ class CoachService:
             )
 
         else: # STANDARD_SCAFFOLDING
-            analogy = self.deterministic_provider.ANALOGIES.get(target, "")
+            analogy = self.deterministic_provider.ANALOGIES.get(target, self.deterministic_provider.ANALOGIES.get(concept_name, ""))
             guidance = f" {analogy}" if analogy else ""
             return f"Keep going with {concept_name}.{guidance} What is the relationship between the components here?"
 

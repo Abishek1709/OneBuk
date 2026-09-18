@@ -46,7 +46,14 @@ def audit_reports() -> int:
     with open(REGISTRY_FILE, "r", encoding="utf-8") as f:
         registry_content = f.read()
 
-    report_files = [f for f in REPORTS_DIR.glob("*.md") if f.name != "REPORT_REGISTRY.md"]
+    AUDIT_SPECIAL_FILES = {
+        "REPORT_REGISTRY.md",
+        "CONVERSATIONAL_QA_REPORT.md",
+        "CONVERSATIONAL_FAILURE_CATALOG.md",
+        "CONVERSATIONAL_TRANSCRIPTS.md",
+        "CONVERSATIONAL_QA_RETEST_REPORT.md"
+    }
+    report_files = [f for f in REPORTS_DIR.glob("*.md") if f.name not in AUDIT_SPECIAL_FILES]
     if not report_files:
         print("⚠️  Warning: No milestone reports found in docs/reports/.")
         return 0

@@ -799,6 +799,12 @@ class Governor:
         elif intent_res.intent == IntentType.CONFUSION_SIGNAL:
             directive.strategy = "RETEACH_PREREQUISITE"
             directive.scaffolding_level = "HIGH"
+        elif intent_res.intent == IntentType.QUESTION_INQUIRY:
+            directive.strategy = "FOUNDATIONAL_EXPLANATION"
+            directive.scaffolding_level = "MODERATE"
+        elif intent_res.intent == IntentType.SELF_ASSESSMENT_CLAIM:
+            directive.strategy = "VERIFY_THINKING_PATH"
+            directive.scaffolding_level = "LOW"
         elif intent_res.intent == IntentType.STEP_VERIFICATION:
             directive.strategy = "VERIFY_CALCULATION"
         elif intent_res.intent == IntentType.CONCEPTUAL_EXPLANATION:

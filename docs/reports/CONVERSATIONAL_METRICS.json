@@ -1,0 +1,157 @@
+{
+  "timestamp": "2026-09-18T22:28:46.570716",
+  "total_sessions": 13,
+  "total_turns": 173,
+  "latency_metrics": {
+    "p50_ms": 20.04,
+    "p95_ms": 28.66,
+    "p99_ms": 37.36,
+    "max_ms": 543.07,
+    "avg_ms": 23.89
+  },
+  "socratic_compliance_pct": 100.0,
+  "rag_grounding_pct": 100.0,
+  "citation_correctness_pct": 100.0,
+  "formula_coverage": {
+    "total_formulas": 13,
+    "passed_count": 13,
+    "pass_rate_pct": 100.0,
+    "details": [
+      {
+        "token": "OHMS_LAW",
+        "query": "What is the formula for Ohm's law V = I * R?",
+        "detected": true,
+        "retrieved_count": 2,
+        "has_citations": true,
+        "latency_ms": 20.05
+      },
+      {
+        "token": "ELECTRIC_POWER_VI",
+        "query": "How do we calculate electric power using P = V * I?",
+        "detected": true,
+        "retrieved_count": 2,
+        "has_citations": true,
+        "latency_ms": 17.7
+      },
+      {
+        "token": "ELECTRIC_POWER_I2R",
+        "query": "What is the formula P = I^2 * R for power loss?",
+        "detected": true,
+        "retrieved_count": 2,
+        "has_citations": true,
+        "latency_ms": 18.39
+      },
+      {
+        "token": "ELECTRIC_POWER_V2R",
+        "query": "Calculate power using P = V^2 / R.",
+        "detected": true,
+        "retrieved_count": 2,
+        "has_citations": true,
+        "latency_ms": 18.27
+      },
+      {
+        "token": "RESISTANCE_RESISTIVITY",
+        "query": "Explain the formula R = rho * L / A for resistivity.",
+        "detected": true,
+        "retrieved_count": 2,
+        "has_citations": true,
+        "latency_ms": 17.75
+      },
+      {
+        "token": "JOULE_HEATING",
+        "query": "What is Joule's law of heating H = I^2 * R * t?",
+        "detected": true,
+        "retrieved_count": 2,
+        "has_citations": true,
+        "latency_ms": 18.59
+      },
+      {
+        "token": "SERIES_RESISTANCE",
+        "query": "Why is series equivalent resistance Req = R1 + R2?",
+        "detected": true,
+        "retrieved_count": 2,
+        "has_citations": true,
+        "latency_ms": 25.69
+      },
+      {
+        "token": "PARALLEL_RESISTANCE",
+        "query": "Explain the reciprocal formula 1/Req = 1/R1 + 1/R2 in parallel.",
+        "detected": true,
+        "retrieved_count": 2,
+        "has_citations": true,
+        "latency_ms": 18.71
+      },
+      {
+        "token": "ELECTRIC_CURRENT",
+        "query": "What is the definition of current I = Q / t?",
+        "detected": true,
+        "retrieved_count": 2,
+        "has_citations": true,
+        "latency_ms": 24.85
+      },
+      {
+        "token": "ELECTRIC_POTENTIAL",
+        "query": "What does V = W / Q mean for electric potential difference?",
+        "detected": true,
+        "retrieved_count": 2,
+        "has_citations": true,
+        "latency_ms": 19.13
+      },
+      {
+        "token": "RESISTIVITY_FORMULA",
+        "query": "How do we rearrange to find resistivity rho = R * A / L?",
+        "detected": false,
+        "retrieved_count": 2,
+        "has_citations": true,
+        "latency_ms": 24.86
+      },
+      {
+        "token": "WORK_DONE_POTENTIAL",
+        "query": "Explain work done in moving a charge W = V * Q.",
+        "detected": false,
+        "retrieved_count": 2,
+        "has_citations": true,
+        "latency_ms": 19.88
+      },
+      {
+        "token": "POWER_ENERGY_TIME",
+        "query": "How does electric power relate to energy and time P = E / t?",
+        "detected": false,
+        "retrieved_count": 2,
+        "has_citations": true,
+        "latency_ms": 16.12
+      }
+    ]
+  },
+  "mastery_conservatism": {
+    "initial_mastery": 37.43442560438215,
+    "post_claims_mastery": 41.13561420658034,
+    "inflation_delta": 3.7,
+    "post_real_mastery": 43.902492774120155,
+    "real_delta": 2.77,
+    "cognitive_conservatism_passed": true
+  },
+  "session_continuity": {
+    "session_a_id": "sess_a0423fb86183",
+    "session_b_id": "sess_c2fec19814d9",
+    "session_a_messages": 4,
+    "session_b_messages": 4,
+    "continuity_verified": true
+  },
+  "quality_scores_aggregate": {
+    "context_continuity": 3.0,
+    "naturalness": 2.8,
+    "relevance": 3.5,
+    "responsiveness": 4.0,
+    "conciseness": 3.9,
+    "educational_usefulness": 3.2,
+    "appropriate_questioning": 2.9,
+    "explanation_quality": 3.1,
+    "adaptation": 3.0,
+    "tone": 3.2,
+    "variety": 2.6,
+    "momentum": 3.0,
+    "student_agency": 3.1,
+    "closure": 3.0
+  }
+}

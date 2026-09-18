@@ -599,6 +599,16 @@ class EvidenceEngine:
             strength = 0.70
             metadata["misconception_id"] = matched_misconception["id"]
             metadata["misconception_name"] = matched_misconception["name"]
+        elif intent == "SELF_ASSESSMENT_CLAIM":
+            signal_type = "SELF_ASSESSMENT_CLAIM"
+            skill_id = "conceptual_reasoning"
+            observation = "Learner reported self-confidence; requires empirical demonstration."
+            strength = 0.05
+        elif intent == "QUESTION_INQUIRY":
+            signal_type = "CONCEPTUAL_INQUIRY"
+            skill_id = "conceptual_reasoning"
+            observation = "Learner asked conceptual inquiry question."
+            strength = 0.08
         elif intent == "CONCEPTUAL_EXPLANATION":
             signal_type = "CONCEPTUAL_SUCCESS"
             skill_id = "conceptual_reasoning"
@@ -620,10 +630,10 @@ class EvidenceEngine:
             observation = "Learner requested hints or guidance."
             strength = 0.15
         else: # SIMULATION_ACTION, OFF_TOPIC
-            signal_type = "CONCEPTUAL_SUCCESS"
+            signal_type = "CONCEPTUAL_INQUIRY"
             skill_id = "qualitative_analysis"
             observation = "Conversational dialogue query."
-            strength = 0.10
+            strength = 0.05
 
         calibrated_conf = min(0.85, max(0.40, confidence))
 

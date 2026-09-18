@@ -25,6 +25,9 @@ class IntentType(str, Enum):
     HINT_REQUEST = "HINT_REQUEST"
     CONFUSION_SIGNAL = "CONFUSION_SIGNAL"
     OFF_TOPIC = "OFF_TOPIC"
+    QUESTION_INQUIRY = "QUESTION_INQUIRY"
+    SELF_ASSESSMENT_CLAIM = "SELF_ASSESSMENT_CLAIM"
+
 
 
 @dataclass
@@ -93,14 +96,26 @@ class ConversationalIntentClassifier:
         r'\b(i don\'t get it|what does that mean|unclear|makes no sense)\b'
     ]
 
+    SELF_ASSESSMENT_PATTERNS = [
+        r'\b(i understand|i know this|i am good at|i\'m (?:really|very)?\s*good at|easy for me|super easy|already have 100%|i already know|already mastered)\b'
+    ]
+
+    CLOSURE_PATTERNS = [
+        r'\b(thank you|thanks|that helped|makes sense now|got it now|goodbye|bye)\b'
+    ]
+
     VERIFICATION_PATTERNS = [
         r'\b(did i calculate|did i get|did i do this right|check this|is it|is the answer|correct\?|right\?|is my calculation)\b',
         r'\b(=|\b(?:is|equals)\b)\s*\d+\.?\d*\s*(?:v|a|w|ohm|volts|amps|amperes|watts)?\??'
     ]
 
+    INQUIRY_PATTERNS = [
+        r'^(what|why|how|where|when|who|is|can|could|do|does|tell me about|explain)\b',
+        r'\?'
+    ]
+
     SIMULATION_PATTERNS = [
-        r'\b(circuit|battery|resistor|switch|bulb|led|multimeter|ammeter|voltmeter|wire|breadboard|connect|connected|simulate|simulation|slider|value|reading)\b',
-        r'\b(if i change|what if i increase|add a resistor|disconnect|turn switch|short)\b'
+        r'\b(if i change|what if i increase|add a resistor|disconnect|turn switch|short circuit|simulate|simulation|connect(?:ed)?\s+a\s+(?:wire|battery|resistor|bulb)|toggle|reading on (?:ammeter|voltmeter)|measure)\b'
     ]
 
     EXPLANATION_PATTERNS = [
@@ -161,43 +176,19 @@ class ConversationalIntentClassifier:
                     raw_text=text
                 )
 
-        # Priority 3: Numerical / step verification
-        for pat in self.VERIFICATION_PATTERNS:
+        # Priority 3: Conversational closure / gratitude
+        for pat in self.CLOSURE_PATTERNS:
             if re.search(pat, clean):
                 return IntentResult(
-                    intent=IntentType.STEP_VERIFICATION,
-                    confidence=0.85,
+                    intent=IntentType.OFF_TOPIC,
+                    confidence=0.95,
                     detected_concept_id=detected_concept,
                     detected_formulas=detected_formulas,
                     detected_keywords=matched_keywords,
                     raw_text=text
                 )
 
-        # Priority 4: Conceptual explanations
-        for pat in self.EXPLANATION_PATTERNS:
-            if re.search(pat, clean) or ("=" in clean and len(detected_formulas) > 0):
-                return IntentResult(
-                    intent=IntentType.CONCEPTUAL_EXPLANATION,
-                    confidence=0.86,
-                    detected_concept_id=detected_concept,
-                    detected_formulas=detected_formulas,
-                    detected_keywords=matched_keywords,
-                    raw_text=text
-                )
-
-        # Priority 5: Simulation actions
-        for pat in self.SIMULATION_PATTERNS:
-            if re.search(pat, clean):
-                return IntentResult(
-                    intent=IntentType.SIMULATION_ACTION,
-                    confidence=0.82,
-                    detected_concept_id=detected_concept,
-                    detected_formulas=detected_formulas,
-                    detected_keywords=matched_keywords,
-                    raw_text=text
-                )
-
-        # Priority 6: Off-topic / greetings
+        # Priority 4: Off-topic / greetings (e.g. "Hello! How are you today?")
         for pat in self.OFF_TOPIC_PATTERNS:
             if re.search(pat, clean):
                 return IntentResult(
@@ -209,8 +200,78 @@ class ConversationalIntentClassifier:
                     raw_text=text
                 )
 
-        # Default fallback: if any physics concept was detected, treat as conceptual question
+        # Priority 5: Simulation actions (e.g. "What if I change the battery to 12V and connect a switch?")
+        for pat in self.SIMULATION_PATTERNS:
+            if re.search(pat, clean):
+                return IntentResult(
+                    intent=IntentType.SIMULATION_ACTION,
+                    confidence=0.82,
+                    detected_concept_id=detected_concept,
+                    detected_formulas=detected_formulas,
+                    detected_keywords=matched_keywords,
+                    raw_text=text
+                )
+
+        # Priority 6: Unearned self-assessment claims (without causal explanation or formulas)
+        is_causal_explanation = any(re.search(p, clean) for p in self.EXPLANATION_PATTERNS)
+        for pat in self.SELF_ASSESSMENT_PATTERNS:
+            if re.search(pat, clean) and not is_causal_explanation and len(detected_formulas) == 0:
+                return IntentResult(
+                    intent=IntentType.SELF_ASSESSMENT_CLAIM,
+                    confidence=0.90,
+                    detected_concept_id=detected_concept,
+                    detected_formulas=detected_formulas,
+                    detected_keywords=matched_keywords,
+                    raw_text=text
+                )
+
+        # Priority 7: Numerical / step verification
+        for pat in self.VERIFICATION_PATTERNS:
+            if re.search(pat, clean):
+                return IntentResult(
+                    intent=IntentType.STEP_VERIFICATION,
+                    confidence=0.85,
+                    detected_concept_id=detected_concept,
+                    detected_formulas=detected_formulas,
+                    detected_keywords=matched_keywords,
+                    raw_text=text
+                )
+
+        # Priority 8: Conceptual explanations (causal reasoning or formulas)
+        for pat in self.EXPLANATION_PATTERNS:
+            if re.search(pat, clean) or ("=" in clean and len(detected_formulas) > 0):
+                return IntentResult(
+                    intent=IntentType.CONCEPTUAL_EXPLANATION,
+                    confidence=0.86,
+                    detected_concept_id=detected_concept,
+                    detected_formulas=detected_formulas,
+                    detected_keywords=matched_keywords,
+                    raw_text=text
+                )
+
+        # Priority 9: Conceptual inquiries / questions
+        for pat in self.INQUIRY_PATTERNS:
+            if re.search(pat, clean):
+                return IntentResult(
+                    intent=IntentType.QUESTION_INQUIRY,
+                    confidence=0.88,
+                    detected_concept_id=detected_concept,
+                    detected_formulas=detected_formulas,
+                    detected_keywords=matched_keywords,
+                    raw_text=text
+                )
+
+        # Default fallback: if any physics concept was detected, differentiate question vs statement
         if detected_concept or matched_keywords or detected_formulas:
+            if clean.startswith(("what", "why", "how", "where", "when", "can", "is", "does", "do", "could")) or "?" in clean:
+                return IntentResult(
+                    intent=IntentType.QUESTION_INQUIRY,
+                    confidence=0.82,
+                    detected_concept_id=detected_concept,
+                    detected_formulas=detected_formulas,
+                    detected_keywords=matched_keywords,
+                    raw_text=text
+                )
             return IntentResult(
                 intent=IntentType.CONCEPTUAL_EXPLANATION,
                 confidence=0.70,
