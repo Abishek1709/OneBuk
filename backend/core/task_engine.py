@@ -2,11 +2,14 @@
 OneBuk / IAECLS — State-Machine Task Engine (Phase 6.4)
 ======================================================
 Formal finite-state machine governing learner task progression:
-CREATED -> ACTIVE -> IN_PROGRESS -> BLOCKED -> COMPLETED / ABANDONED.
+CREATED -> ACTIVE -> IN_PROGRESS -> BLOCKED -> COMPLETED / ABANDONED (+ PAUSED).
+
 Features:
 1. Step-wise empirical progress tracking (Hypothesis -> Build -> Measure -> Reflect).
-2. Cognitive block detection and dynamic scaffolding trigger.
+2. Cognitive block detection and dynamic scaffolding trigger (HIGH -> MODERATE).
 3. Multi-session pause and resume persistence in SQLite.
+4. Terminal state immutability.
+5. High-throughput cached connection with synchronous=NORMAL for sub-millisecond execution.
 """
 
 import json
@@ -66,7 +69,7 @@ class TaskEngine:
 
     ALLOWED_TRANSITIONS = {
         TaskState.CREATED: [TaskAction.START, TaskAction.ABANDON],
-        TaskState.ACTIVE: [TaskAction.EXECUTE_STEP, TaskAction.PAUSE, TaskAction.BLOCK, TaskAction.ABANDON],
+        TaskState.ACTIVE: [TaskAction.EXECUTE_STEP, TaskAction.PAUSE, TaskAction.BLOCK, TaskAction.COMPLETE, TaskAction.ABANDON],
         TaskState.IN_PROGRESS: [TaskAction.EXECUTE_STEP, TaskAction.PAUSE, TaskAction.BLOCK, TaskAction.COMPLETE, TaskAction.ABANDON],
         TaskState.PAUSED: [TaskAction.RESUME, TaskAction.ABANDON],
         TaskState.BLOCKED: [TaskAction.UNBLOCK, TaskAction.PAUSE, TaskAction.ABANDON],
@@ -76,18 +79,37 @@ class TaskEngine:
 
     def __init__(self, db_path: Optional[Path] = None):
         self.db_path = db_path or DB_PATH
+        self._conn: Optional[sqlite3.Connection] = None
         self._ensure_task_tables()
 
     def _get_connection(self) -> sqlite3.Connection:
-        conn = sqlite3.connect(str(self.db_path), timeout=10.0)
-        conn.row_factory = sqlite3.Row
-        conn.execute("PRAGMA foreign_keys = ON;")
-        conn.execute("PRAGMA journal_mode = WAL;")
-        conn.execute("PRAGMA synchronous = NORMAL;")
-        return conn
+        """Returns a cached, high-throughput SQLite connection with foreign keys and WAL mode."""
+        if self._conn is not None:
+            try:
+                _ = self._conn.total_changes
+            except Exception:
+                self._conn = None
+
+        if self._conn is None:
+            self._conn = sqlite3.connect(str(self.db_path), timeout=10.0, check_same_thread=False)
+            self._conn.row_factory = sqlite3.Row
+            self._conn.execute("PRAGMA foreign_keys = ON;")
+            self._conn.execute("PRAGMA journal_mode = WAL;")
+            self._conn.execute("PRAGMA synchronous = NORMAL;")
+            self._conn.execute("PRAGMA busy_timeout = 5000;")
+        return self._conn
+
+    def close(self):
+        """Closes the cached SQLite connection if open."""
+        if self._conn is not None:
+            try:
+                self._conn.close()
+            except Exception:
+                pass
+            self._conn = None
 
     def _ensure_task_tables(self):
-        """Ensures task_instances table exists in SQLite."""
+        """Ensures task_instances table and indexes exist in SQLite."""
         if not self.db_path.exists():
             return
         try:
@@ -112,59 +134,14 @@ class TaskEngine:
                 );
             """)
             conn.execute("CREATE INDEX IF NOT EXISTS idx_task_inst_student ON task_instances(student_id, state);")
+            conn.execute("CREATE INDEX IF NOT EXISTS idx_task_inst_session ON task_instances(session_id);")
             conn.commit()
-            conn.close()
         except Exception as e:
             print(f"⚠️ Warning ensuring task_instances table: {e}")
 
-    def create_task_instance(
-        self,
-        student_id: int,
-        task_id: str,
-        session_id: str,
-        total_steps: int = 4
-    ) -> TaskInstance:
-        """Initializes a new task instance in CREATED state."""
-        instance_id = f"inst_{uuid.uuid4().hex[:12]}"
-        now = datetime.now().isoformat()
-
-        conn = self._get_connection()
-        conn.execute("INSERT OR IGNORE INTO students (student_id, name) VALUES (?, ?)", (student_id, f"Student_{student_id}"))
-
-        conn.execute("""
-            INSERT INTO task_instances 
-            (instance_id, task_id, student_id, session_id, state, current_step, total_steps, progress_pct, step_data_json, started_at, updated_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        """, (
-            instance_id, task_id, student_id, session_id,
-            TaskState.CREATED.value, 1, total_steps, 0.0, json.dumps({}),
-            now, now
-        ))
-        conn.commit()
-        conn.close()
-
-        return TaskInstance(
-            instance_id=instance_id,
-            task_id=task_id,
-            student_id=student_id,
-            session_id=session_id,
-            state=TaskState.CREATED,
-            current_step=1,
-            total_steps=total_steps,
-            progress_pct=0.0,
-            step_data={},
-            started_at=now,
-            updated_at=now
-        )
-
-    def get_task_instance(self, instance_id: str) -> Optional[TaskInstance]:
-        """Retrieves a specific task instance by ID."""
-        conn = self._get_connection()
-        row = conn.execute("SELECT * FROM task_instances WHERE instance_id = ?", (instance_id,)).fetchone()
-        conn.close()
-        if not row:
-            return None
-
+    @staticmethod
+    def _row_to_instance(row: sqlite3.Row) -> TaskInstance:
+        """Helper to deserialize a sqlite3.Row into a TaskInstance."""
         data = dict(row)
         step_data = json.loads(data.get("step_data_json") or "{}")
         return TaskInstance(
@@ -184,6 +161,53 @@ class TaskEngine:
             completed_at=data.get("completed_at")
         )
 
+    def create_task_instance(
+        self,
+        student_id: int,
+        task_id: str,
+        session_id: str,
+        total_steps: int = 4
+    ) -> TaskInstance:
+        """Initializes a new task instance in CREATED state."""
+        instance_id = f"inst_{uuid.uuid4().hex[:12]}"
+        now = datetime.now().isoformat()
+
+        conn = self._get_connection()
+        conn.execute("INSERT OR IGNORE INTO students (student_id, name) VALUES (?, ?)", (int(student_id), f"Student_{student_id}"))
+
+        conn.execute("""
+            INSERT INTO task_instances 
+            (instance_id, task_id, student_id, session_id, state, current_step, total_steps, progress_pct, step_data_json, started_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """, (
+            instance_id, task_id, int(student_id), session_id,
+            TaskState.CREATED.value, 1, total_steps, 0.0, json.dumps({}),
+            now, now
+        ))
+        conn.commit()
+
+        return TaskInstance(
+            instance_id=instance_id,
+            task_id=task_id,
+            student_id=int(student_id),
+            session_id=session_id,
+            state=TaskState.CREATED,
+            current_step=1,
+            total_steps=total_steps,
+            progress_pct=0.0,
+            step_data={},
+            started_at=now,
+            updated_at=now
+        )
+
+    def get_task_instance(self, instance_id: str) -> Optional[TaskInstance]:
+        """Retrieves a specific task instance by ID."""
+        conn = self._get_connection()
+        row = conn.execute("SELECT * FROM task_instances WHERE instance_id = ?", (instance_id,)).fetchone()
+        if not row:
+            return None
+        return self._row_to_instance(row)
+
     def get_active_task(self, student_id: int) -> Optional[TaskInstance]:
         """Returns the current non-terminal task instance for a student if any."""
         conn = self._get_connection()
@@ -191,11 +215,10 @@ class TaskEngine:
             SELECT * FROM task_instances 
             WHERE student_id = ? AND state IN ('ACTIVE', 'IN_PROGRESS', 'BLOCKED', 'PAUSED')
             ORDER BY updated_at DESC LIMIT 1
-        """, (student_id,)).fetchone()
-        conn.close()
+        """, (int(student_id),)).fetchone()
         if not row:
             return None
-        return self.get_task_instance(row["instance_id"])
+        return self._row_to_instance(row)
 
     def transition(
         self,
@@ -205,6 +228,7 @@ class TaskEngine:
     ) -> TaskInstance:
         """
         Executes a formal state machine transition on the task instance.
+        Enforces allowed transitions, immutable terminal states, and updates progress.
         """
         instance = self.get_task_instance(instance_id)
         if not instance:
@@ -233,12 +257,20 @@ class TaskEngine:
             new_state = TaskState.IN_PROGRESS
             step_num = payload.get("step_number", instance.current_step)
             step_name = payload.get("step_name", f"step_{step_num}")
-            new_step_data[step_name] = payload.get("result", {})
+
+            # Capture structured empirical data flexibly
+            result_data = payload.get("result")
+            if result_data is None:
+                result_data = payload.get("data")
+            if result_data is None:
+                result_data = {k: v for k, v in payload.items() if k not in ("step_number", "step_name", "complete")}
+
+            new_step_data[step_name] = result_data
             new_step = min(instance.total_steps, step_num + 1)
             new_progress = round((step_num / float(instance.total_steps)) * 100.0, 1)
 
-            # Check if all steps completed
-            if step_num >= instance.total_steps:
+            # Check if all steps completed or explicitly marked complete
+            if step_num >= instance.total_steps or payload.get("complete", False):
                 new_state = TaskState.COMPLETED
                 new_progress = 100.0
                 completed_at = now
@@ -267,7 +299,7 @@ class TaskEngine:
         elif action == TaskAction.ABANDON:
             new_state = TaskState.ABANDONED
 
-        # Save to SQLite
+        # Save to SQLite atomically
         conn = self._get_connection()
         conn.execute("""
             UPDATE task_instances SET
@@ -285,7 +317,6 @@ class TaskEngine:
             scaffolding, block_reason, now, completed_at, instance_id
         ))
         conn.commit()
-        conn.close()
 
         instance.state = new_state
         instance.current_step = new_step
@@ -297,12 +328,45 @@ class TaskEngine:
         instance.completed_at = completed_at
         return instance
 
+    def execute_step(
+        self,
+        instance_id: str,
+        step_number: int,
+        step_name: str = "",
+        result: Optional[Dict[str, Any]] = None
+    ) -> TaskInstance:
+        """Convenience method to execute a single task step."""
+        return self.transition(
+            instance_id,
+            TaskAction.EXECUTE_STEP,
+            payload={
+                "step_number": step_number,
+                "step_name": step_name or f"step_{step_number}",
+                "result": result or {}
+            }
+        )
+
+    def block_task(self, instance_id: str, reason: str = "Learner blocked") -> TaskInstance:
+        """Convenience method to flag a task as blocked with high scaffolding."""
+        return self.transition(instance_id, TaskAction.BLOCK, payload={"reason": reason})
+
+    def unblock_task(self, instance_id: str) -> TaskInstance:
+        """Convenience method to unblock a task with moderated scaffolding."""
+        return self.transition(instance_id, TaskAction.UNBLOCK)
+
+    def pause_task(self, instance_id: str) -> TaskInstance:
+        """Convenience method to pause a task."""
+        return self.transition(instance_id, TaskAction.PAUSE)
+
+    def resume_task(self, instance_id: str) -> TaskInstance:
+        """Convenience method to resume a task."""
+        return self.transition(instance_id, TaskAction.RESUME)
+
     def pause_session_tasks(self, session_id: str):
-        """Pauses all active or in-progress tasks for a session."""
+        """Pauses all active or in-progress tasks for a session across multi-session trajectories."""
         conn = self._get_connection()
         conn.execute("""
             UPDATE task_instances SET state = 'PAUSED', updated_at = ?
             WHERE session_id = ? AND state IN ('ACTIVE', 'IN_PROGRESS')
         """, (datetime.now().isoformat(), session_id))
         conn.commit()
-        conn.close()
