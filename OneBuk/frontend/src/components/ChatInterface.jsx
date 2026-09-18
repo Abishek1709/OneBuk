@@ -173,27 +173,85 @@ const ChatInterface = ({ sessionId, conceptId = 'EC_01', signals = {}, mood = ''
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ session_id: sessionId, message: input, concept_id: conceptId }),
+          body: JSON.stringify({ session_id: sessionId, message: input, concept_id: conceptId, format: 'sse' }),
         }
       );
 
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
       let assistantContent = '';
-      setMessages((prev) => [...prev, { role: 'assistant', content: '' }]);
+      let stage1Grounding = null;
+      let sseBuffer = '';
+
+      setMessages((prev) => [...prev, { role: 'assistant', content: '', stage1: null }]);
 
       while (true) {
         const { value, done } = await reader.read();
         if (done) break;
-        assistantContent += decoder.decode(value);
-        setMessages((prev) => {
-          const next = [...prev];
-          next[next.length - 1] = {
-            role: 'assistant',
-            content: assistantContent,
-          };
-          return next;
-        });
+        sseBuffer += decoder.decode(value, { stream: true });
+
+        const lines = sseBuffer.split('\n');
+        sseBuffer = lines.pop(); // Retain partial line
+
+        let currentEvent = 'message';
+        for (const line of lines) {
+          const trimmed = line.trim();
+          if (!trimmed) continue;
+          if (trimmed.startsWith('event:')) {
+            currentEvent = trimmed.replace('event:', '').trim();
+          } else if (trimmed.startsWith('data:')) {
+            const dataStr = trimmed.slice(5).trim();
+            try {
+              const data = JSON.parse(dataStr);
+              if (currentEvent === 'stage1_grounding') {
+                stage1Grounding = data;
+                setMessages((prev) => {
+                  const next = [...prev];
+                  next[next.length - 1] = {
+                    ...next[next.length - 1],
+                    stage1: stage1Grounding,
+                  };
+                  return next;
+                });
+              } else if (currentEvent === 'token') {
+                const tok = data.token || '';
+                assistantContent += tok;
+                setMessages((prev) => {
+                  const next = [...prev];
+                  next[next.length - 1] = {
+                    ...next[next.length - 1],
+                    content: assistantContent,
+                  };
+                  return next;
+                });
+              } else if (currentEvent === 'done') {
+                if (data.coach_response) {
+                  assistantContent = data.coach_response;
+                  setMessages((prev) => {
+                    const next = [...prev];
+                    next[next.length - 1] = {
+                      ...next[next.length - 1],
+                      content: assistantContent,
+                      telemetry: data.telemetry
+                    };
+                    return next;
+                  });
+                }
+              }
+            } catch (err) {
+              // Fallback for raw text chunks
+              assistantContent += dataStr;
+              setMessages((prev) => {
+                const next = [...prev];
+                next[next.length - 1] = {
+                  ...next[next.length - 1],
+                  content: assistantContent,
+                };
+                return next;
+              });
+            }
+          }
+        }
       }
     } catch (error) {
       console.error('Chat error:', error);
@@ -388,6 +446,47 @@ const ChatInterface = ({ sessionId, conceptId = 'EC_01', signals = {}, mood = ''
                 </div>
               )}
 
+              {/* ── Stage 1 Grounding: Immediate Pedagogical Grounding Card (< 30ms) ── */}
+              {!isUser && msg.stage1 && (
+                <div
+                  style={{
+                    background: 'rgba(56, 189, 248, 0.08)',
+                    border: '1px solid rgba(56, 189, 248, 0.22)',
+                    borderRadius: '12px',
+                    padding: '0.65rem 0.95rem',
+                    marginBottom: '0.75rem',
+                    boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.08)'
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.35rem' }}>
+                    <span
+                      style={{
+                        fontSize: '0.68rem',
+                        fontWeight: 800,
+                        textTransform: 'uppercase',
+                        letterSpacing: '0.6px',
+                        color: '#38bdf8',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '5px'
+                      }}
+                    >
+                      <span>⚡</span> {msg.stage1.pedagogical_strategy ? msg.stage1.pedagogical_strategy.replace(/_/g, ' ') : 'Pedagogical Grounding'}
+                    </span>
+                    {msg.stage1.deterministic_ms && (
+                      <span style={{ fontSize: '0.65rem', color: '#94a3b8', fontVariantNumeric: 'tabular-nums' }}>
+                        ⚡ {msg.stage1.deterministic_ms} ms
+                      </span>
+                    )}
+                  </div>
+                  {msg.stage1.mental_model_anchor && (
+                    <div style={{ fontSize: '0.88rem', color: '#e2e8f0', fontStyle: 'italic', lineHeight: 1.45 }}>
+                      "{msg.stage1.mental_model_anchor}"
+                    </div>
+                  )}
+                </div>
+              )}
+
               <div style={{ whiteSpace: 'pre-wrap' }}>{text}</div>
 
               {citations.length > 0 && (
@@ -416,7 +515,7 @@ const ChatInterface = ({ sessionId, conceptId = 'EC_01', signals = {}, mood = ''
           );
         })}
 
-        {isStreaming && (
+        {isStreaming && (!messages.length || messages[messages.length - 1].role === 'user') && (
           <div
             style={{
               alignSelf: 'flex-start',
@@ -428,7 +527,7 @@ const ChatInterface = ({ sessionId, conceptId = 'EC_01', signals = {}, mood = ''
             }}
           >
             <LivingAiOrb size="sm" isStreaming={true} />
-            <span>{companionInfo.name} is formulating Socratic guidance...</span>
+            <span>{companionInfo.name} is connecting with your cognitive state...</span>
           </div>
         )}
       </div>

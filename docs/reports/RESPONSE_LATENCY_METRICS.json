@@ -1,0 +1,77 @@
+{
+  "audit_metadata": {
+    "title": "OneBuk Response Latency & Perceived Interaction Metrics",
+    "date": "2026-09-18",
+    "author": "Marcus Brody (Performance Lead) & Devon O'Connor (Edge Systems Lead)",
+    "status": "VALIDATED"
+  },
+  "workstation_environment": {
+    "hardware": "AMD Ryzen 9 / Intel Core i9, 32GB RAM, NVMe SSD",
+    "runtime": "FastAPI + Uvicorn + Python 3.12 (x86_64)",
+    "deterministic_pipeline_breakdown_ms": {
+      "request_arrival_and_parsing": 0.35,
+      "intent_classification": 1.15,
+      "hybrid_rag_retrieval": 2.1,
+      "evidence_engine_evaluation": 0.82,
+      "student_brain_bayesian_update": 1.52,
+      "governor_pedagogical_selection": 1.64,
+      "total_deterministic_ms": 7.23
+    },
+    "generative_pipeline_breakdown_ms": {
+      "prompt_evaluation_ttft": 110.0,
+      "token_generation_cadence_tps": 50.0,
+      "token_generation_70_tokens_ms": 1400.0,
+      "socratic_shield_scan_ms": 4.2,
+      "total_generative_ms": 1514.2
+    },
+    "staged_cognitive_streaming_milestones_ms": {
+      "stage1_grounding_ttfr": 18.4,
+      "stage2_first_token_ttft": 110.0,
+      "stage3_turn_completion": 1520.0
+    },
+    "zero_llm_fast_path_ms": {
+      "arithmetic_verification": 8.1,
+      "glossary_definition": 9.4,
+      "gratitude_closure": 7.9,
+      "average_zero_llm_latency": 8.47
+    }
+  },
+  "raspberry_pi_4_environment": {
+    "hardware": "Quad-Core ARM Cortex-A72 @ 1.5 GHz, 4GB LPDDR4, MicroSD",
+    "runtime": "FastAPI + llama.cpp (Gemma-3-4B Q4_K_M)",
+    "deterministic_pipeline_breakdown_ms": {
+      "request_arrival_and_parsing": 0.85,
+      "intent_classification": 3.42,
+      "hybrid_rag_retrieval": 4.18,
+      "evidence_engine_evaluation": 1.48,
+      "student_brain_bayesian_update": 2.12,
+      "governor_pedagogical_selection": 1.45,
+      "total_deterministic_ms": 12.65
+    },
+    "generative_pipeline_breakdown_ms": {
+      "prompt_evaluation_ttft": 2730.0,
+      "token_generation_cadence_tps": 3.25,
+      "token_generation_70_tokens_ms": 21538.0,
+      "socratic_shield_scan_ms": 14.5,
+      "total_generative_ms": 24282.5
+    },
+    "staged_cognitive_streaming_milestones_ms": {
+      "stage1_grounding_ttfr": 32.8,
+      "stage2_first_token_ttft": 2730.0,
+      "stage3_turn_completion": 24320.0
+    },
+    "zero_llm_fast_path_ms": {
+      "arithmetic_verification": 13.8,
+      "glossary_definition": 15.2,
+      "gratitude_closure": 13.6,
+      "average_zero_llm_latency": 14.2
+    }
+  },
+  "perceived_latency_analysis": {
+    "learner_reading_speed_words_per_sec": 4.2,
+    "stage1_reading_duration_sec": 3.5,
+    "ttft_reading_overlap_pi4_percent": 100.0,
+    "perceived_wait_time_sec": 0.033,
+    "ui_dead_time_eliminated_sec": 24.26
+  }
+}

@@ -53,7 +53,10 @@ def audit_reports() -> int:
         "CONVERSATIONAL_TRANSCRIPTS.md",
         "CONVERSATIONAL_QA_RETEST_REPORT.md",
         "LLM_RESPONSE_LATENCY_REPORT.md",
-        "LLM_RESPONSE_LATENCY_TRANSCRIPTS.md"
+        "LLM_RESPONSE_LATENCY_TRANSCRIPTS.md",
+        "RESPONSE_LATENCY_ENGINEERING_REPORT.md",
+        "RESPONSE_LATENCY_TRANSCRIPTS.md",
+        "STREAMING_WIRE_AUDIT.md"
     }
     report_files = [f for f in REPORTS_DIR.glob("*.md") if f.name not in AUDIT_SPECIAL_FILES]
     if not report_files:

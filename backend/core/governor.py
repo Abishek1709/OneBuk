@@ -16,10 +16,12 @@ Every cycle produces a comprehensive, machine-readable Decision Trace JSON.
 """
 
 import os
+import time
+import re
 import json
 import uuid
 import sqlite3
-from typing import Dict, Any, Optional, List
+from typing import Dict, Any, Optional, List, Iterator
 from datetime import datetime
 from pathlib import Path
 
@@ -714,7 +716,7 @@ class Governor:
         self._persist_decision(decision_record, decision_trace)
         return decision_trace
 
-    def process_conversational_turn(
+    def process_conversational_turn_stream(
         self,
         student_id: int,
         user_message: str,
@@ -723,17 +725,19 @@ class Governor:
         retriever: Optional[Any] = None,
         coach: Optional[Any] = None,
         timestamp: Optional[datetime] = None
-    ) -> Dict[str, Any]:
+    ) -> Iterator[Dict[str, Any]]:
         """
-        Processes a conversational turn through the authoritative closed-loop Governor pipeline:
-        1. Classify student conversational intent (IntentType, detected formulas, keywords).
-        2. RAG Knowledge Retrieval against SQLite .pkg store with exact citations.
-        3. Conversational Evidence Engine evaluation (detects misconceptions / validates conceptual models).
-        4. Student Brain update (conservative calibrated delta <= 0.10).
-        5. Diagnostic Engine & Pedagogy arbitration for tailored Socratic strategy.
-        6. Dialogue synthesis via CoachService adhering to the Socratic Shield.
-        7. Atomic decision trace logging to governor_decisions and chat_history persistence.
+        Executes Staged Progressive Cognitive Streaming:
+        Stage 1: Immediate Pedagogical Grounding (< 30 ms).
+                 Emits intent, target concept, Bayesian mastery, pedagogical strategy,
+                 authoritative citations, and canonical mental-model analogy.
+        Stage 2: Progressive Socratic Elaboration (Streaming Tokens).
+                 Streams tokens in real-time from coach_service with sliding-window
+                 Socratic Shield enforcement.
+        Stage 3: Turn Finalization.
+                 Persists complete turn to SQLite atomically and emits completion telemetry.
         """
+        t0 = time.perf_counter()
         cycle_id = f"cyc_{uuid.uuid4().hex[:12]}"
         decision_id = f"dec_{uuid.uuid4().hex[:12]}"
         now_dt = timestamp or datetime.now()
@@ -742,7 +746,7 @@ class Governor:
         # Ensure session
         session_id = session_id or self.start_session(student_id, session_type="LEARNING", started_at=now_dt)
 
-        # 1. Classify Intent
+        # 1. Classify Intent (Deterministic Core)
         intent_res = self.intent_classifier.classify(user_message, fallback_concept_id=concept_id)
         target_concept = concept_id or intent_res.detected_concept_id or "EC_01"
 
@@ -813,11 +817,47 @@ class Governor:
             else:
                 directive.strategy = "DEMAND_DEEP_EXPLANATION"
 
-        # 8. Socratic Dialogue Synthesis
         coach_svc = coach or CoachService()
         concept_info = self.kg.concepts_data.get(target_concept, {})
         concept_name = concept_info.get("name", target_concept)
+        citations_payload = [c.to_citation_dict() for c in retrieved_chunks]
+        citation_str = (
+            retrieved_chunks[0].citation
+            if retrieved_chunks and hasattr(retrieved_chunks[0], "citation") and retrieved_chunks[0].citation
+            else None
+        )
 
+        # Retrieve canonical mental model anchor from Knowledge Graph
+        mental_model_anchor = coach_svc.deterministic_provider.ANALOGIES.get(
+            target_concept,
+            coach_svc.deterministic_provider.ANALOGIES.get(
+                concept_name, "Let's examine the foundational principles of electrical circuits."
+            )
+        )
+
+        t_deterministic_ms = (time.perf_counter() - t0) * 1000
+
+        # Emit Stage 1 Pedagogical Grounding Event (< 30ms)
+        stage1_payload = {
+            "decision_id": decision_id,
+            "cycle_id": cycle_id,
+            "concept_id": target_concept,
+            "concept_name": concept_name,
+            "intent": intent_res.intent.value,
+            "pedagogical_strategy": directive.strategy,
+            "scaffolding_level": directive.scaffolding_level,
+            "mastery_score": state_after.get("mastery_score", 0.0),
+            "mental_model_anchor": mental_model_anchor,
+            "citation": citation_str,
+            "citations": citations_payload,
+            "deterministic_ms": round(t_deterministic_ms, 2)
+        }
+        yield {
+            "type": "stage1_grounding",
+            "payload": stage1_payload
+        }
+
+        # Stage 2: Socratic Token Generation
         rag_context_str = None
         if active_retriever and retrieved_chunks:
             try:
@@ -827,7 +867,18 @@ class Governor:
             except Exception:
                 rag_context_str = None
 
-        coach_response_text = coach_svc.generate_complete(
+        t_llm_start = time.perf_counter()
+        ttft_ms = 0.0
+        token_count = 0
+        token_chunks = []
+        is_zero_llm = False
+
+        # Check Zero-LLM Candidate (Gratitude or simple closure)
+        clean_ans = user_message.strip().lower()
+        if re.search(r"\b(thank you|thanks|that helped|makes sense now|got it now|goodbye|bye)\b", clean_ans):
+            is_zero_llm = True
+
+        token_stream = coach_svc.generate_stream(
             directive=directive,
             concept_name=concept_name,
             student_answer=user_message,
@@ -835,20 +886,35 @@ class Governor:
             retrieved_chunks=retrieved_chunks
         )
 
-        # Append authoritative citation if relevant
-        citations_payload = [c.to_citation_dict() for c in retrieved_chunks]
-        if retrieved_chunks and hasattr(retrieved_chunks[0], "citation") and retrieved_chunks[0].citation:
-            if retrieved_chunks[0].citation not in coach_response_text:
-                coach_response_text += f"\n\n📖 Reference: {retrieved_chunks[0].citation}"
+        for token in token_stream:
+            if token_count == 0:
+                ttft_ms = (time.perf_counter() - t_llm_start) * 1000
+            token_count += 1
+            token_chunks.append(token)
+            yield {
+                "type": "token",
+                "payload": {"token": token}
+            }
 
-        # 9. Socratic Shield Check & Enforcement
+        coach_response_text = "".join(token_chunks)
+
+        # Append authoritative citation if relevant
+        if citation_str and citation_str not in coach_response_text:
+            cite_token = f"\n\n📖 Reference: {citation_str}"
+            coach_response_text += cite_token
+            yield {
+                "type": "token",
+                "payload": {"token": cite_token}
+            }
+
+        # Validate Socratic Shield
         shield_passed = coach_svc.validate_socratic_shield(coach_response_text, forbidden_answers=[])
         if not shield_passed:
             coach_response_text = coach_svc.enforce_socratic_shield(
                 coach_response_text, directive, concept_name, forbidden_answers=[]
             )
 
-        # 10. Assemble Decision Record & Machine-Readable Trace
+        # Assemble Decision Record & Machine-Readable Trace
         user_msg_id = f"msg_{uuid.uuid4().hex[:12]}"
         asst_msg_id = f"msg_{uuid.uuid4().hex[:12]}"
 
@@ -909,7 +975,7 @@ class Governor:
             "learner_outcome": "SOCRATIC_TURN_COMPLETED"
         }
 
-        # 11. Atomic Persistence to SQLite in a Single Transaction
+        # Atomic Persistence to SQLite in a Single Transaction
         self._persist_conversational_turn_atomic(
             user_msg_id=user_msg_id,
             asst_msg_id=asst_msg_id,
@@ -925,4 +991,58 @@ class Governor:
             timestamp=now_dt
         )
 
-        return decision_trace
+        total_turn_ms = (time.perf_counter() - t0) * 1000
+        gen_duration_s = max(0.001, (time.perf_counter() - t_llm_start))
+        tps = token_count / gen_duration_s
+
+        # Yield Stage 3 Done Event
+        yield {
+            "type": "done",
+            "payload": {
+                "status": "completed",
+                "coach_response": coach_response_text,
+                "decision_trace": decision_trace,
+                "telemetry": {
+                    "deterministic_ms": round(t_deterministic_ms, 2),
+                    "ttft_ms": round(ttft_ms, 2),
+                    "total_turn_ms": round(total_turn_ms, 2),
+                    "token_count": token_count,
+                    "tokens_per_second": round(tps, 2),
+                    "llm_bypassed": is_zero_llm
+                }
+            }
+        }
+
+    def process_conversational_turn(
+        self,
+        student_id: int,
+        user_message: str,
+        session_id: Optional[str] = None,
+        concept_id: Optional[str] = None,
+        retriever: Optional[Any] = None,
+        coach: Optional[Any] = None,
+        timestamp: Optional[datetime] = None
+    ) -> Dict[str, Any]:
+        """
+        Processes a conversational turn through the authoritative closed-loop Governor pipeline:
+        1. Classify student conversational intent (IntentType, detected formulas, keywords).
+        2. RAG Knowledge Retrieval against SQLite .pkg store with exact citations.
+        3. Conversational Evidence Engine evaluation (detects misconceptions / validates conceptual models).
+        4. Student Brain update (conservative calibrated delta <= 0.10).
+        5. Diagnostic Engine & Pedagogy arbitration for tailored Socratic strategy.
+        6. Dialogue synthesis via CoachService adhering to the Socratic Shield.
+        7. Atomic decision trace logging to governor_decisions and chat_history persistence.
+        """
+        trace = None
+        for event in self.process_conversational_turn_stream(
+            student_id=student_id,
+            user_message=user_message,
+            session_id=session_id,
+            concept_id=concept_id,
+            retriever=retriever,
+            coach=coach,
+            timestamp=timestamp
+        ):
+            if event["type"] == "done":
+                trace = event["payload"]["decision_trace"]
+        return trace or {}

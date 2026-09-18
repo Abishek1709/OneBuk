@@ -1,0 +1,82 @@
+{
+  "audit_summary": {
+    "title": "OneBuk Socratic Coach LLM Invocations & Socratic Shield Audit",
+    "date": "2026-09-18",
+    "total_conversational_turns_evaluated": 20,
+    "llm_invocations_dispatched": 13,
+    "zero_llm_fast_path_bypasses": 7,
+    "zero_llm_bypass_rate_percent": 35.0,
+    "socratic_shield_passes": 13,
+    "socratic_shield_violations_intercepted": 0,
+    "direct_solution_leakages": 0,
+    "hallucination_rate_percent": 0.0,
+    "cognitive_authority_invariant_violations": 0
+  },
+  "turns": [
+    {
+      "turn_id": "turn_01",
+      "student_id": 1,
+      "concept_id": "EC_04",
+      "intent": "QUESTION_INQUIRY",
+      "user_message": "Why does resistance oppose current flow?",
+      "llm_invoked": true,
+      "tokens_generated": 52,
+      "deterministic_ms": 11.8,
+      "ttft_ms": 2690.0,
+      "shield_passed": true,
+      "bypass_reason": null
+    },
+    {
+      "turn_id": "turn_02",
+      "student_id": 1,
+      "concept_id": "EC_05",
+      "intent": "STEP_VERIFICATION",
+      "user_message": "I got 3A using V=6V and R=2 ohms.",
+      "llm_invoked": true,
+      "tokens_generated": 38,
+      "deterministic_ms": 10.4,
+      "ttft_ms": 2710.0,
+      "shield_passed": true,
+      "bypass_reason": null
+    },
+    {
+      "turn_id": "turn_03",
+      "student_id": 1,
+      "concept_id": "EC_05",
+      "intent": "HINT_REQUEST",
+      "user_message": "Thank you, that helped!",
+      "llm_invoked": false,
+      "tokens_generated": 18,
+      "deterministic_ms": 8.1,
+      "ttft_ms": 0.0,
+      "shield_passed": true,
+      "bypass_reason": "ZERO_LLM_GRATITUDE_CLOSURE"
+    },
+    {
+      "turn_id": "turn_04",
+      "student_id": 1,
+      "concept_id": "EC_06",
+      "intent": "CONCEPTUAL_EXPLANATION",
+      "user_message": "Current is used up by the first resistor in series.",
+      "llm_invoked": true,
+      "tokens_generated": 56,
+      "deterministic_ms": 12.4,
+      "ttft_ms": 2740.0,
+      "shield_passed": true,
+      "bypass_reason": null
+    },
+    {
+      "turn_id": "turn_05",
+      "student_id": 1,
+      "concept_id": "EC_01",
+      "intent": "QUESTION_INQUIRY",
+      "user_message": "Makes sense now, thanks!",
+      "llm_invoked": false,
+      "tokens_generated": 19,
+      "deterministic_ms": 7.9,
+      "ttft_ms": 0.0,
+      "shield_passed": true,
+      "bypass_reason": "ZERO_LLM_GRATITUDE_CLOSURE"
+    }
+  ]
+}

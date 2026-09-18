@@ -963,32 +963,47 @@ def chat_message(data: Dict[str, Any]):
 
 @app.post("/api/chat/message/stream")
 def chat_message_stream(data: Dict[str, Any]):
-    """Streams Socratic Coach response tokens via closed-loop Governor."""
+    """
+    Streams Socratic Coach response via closed-loop Governor using Staged Progressive Cognitive Streaming.
+    Stage 1: Immediate Pedagogical Grounding (< 30 ms).
+    Stage 2: Progressive Socratic Elaboration (SSE token deltas).
+    Stage 3: Completion & Telemetry metadata.
+    Supports both 'sse' (default) and 'raw' token streaming modes.
+    """
     gov = get_governor()
     coach = get_coach_service()
     session_id = data.get("session_id", "sess_default")
     message = data.get("message", "")
     concept_id = data.get("concept_id", "EC_01")
+    stream_format = data.get("format", "sse")
 
     session = gov.brain.get_session(session_id)
     student_id = session["student_id"] if session else 1
 
-    trace = gov.process_conversational_turn(
-        student_id=student_id,
-        user_message=message,
-        session_id=session_id,
-        concept_id=concept_id,
-        coach=coach
-    )
-    coach_response = trace.get("coach_response", "")
-
     def event_generator():
-        words = coach_response.split(" ")
-        for i, word in enumerate(words):
-            token = word + (" " if i < len(words) - 1 else "")
-            yield token
+        for event in gov.process_conversational_turn_stream(
+            student_id=student_id,
+            user_message=message,
+            session_id=session_id,
+            concept_id=concept_id,
+            coach=coach
+        ):
+            etype = event["type"]
+            payload = event["payload"]
+            if stream_format == "raw":
+                if etype == "token":
+                    yield payload.get("token", "")
+            else:
+                data_str = json.dumps(payload)
+                yield f"event: {etype}\ndata: {data_str}\n\n"
 
-    return StreamingResponse(event_generator(), media_type="text/plain; charset=utf-8")
+    media_type = "text/event-stream; charset=utf-8" if stream_format != "raw" else "text/plain; charset=utf-8"
+    headers = {
+        "Cache-Control": "no-cache",
+        "Connection": "keep-alive",
+        "X-Accel-Buffering": "no"
+    }
+    return StreamingResponse(event_generator(), media_type=media_type, headers=headers)
 
 
 # ─────────────────────────────────────────────────────────────────────────────
