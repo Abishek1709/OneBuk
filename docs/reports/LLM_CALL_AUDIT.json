@@ -1,0 +1,20 @@
+{
+  "timestamp": "2026-09-18T22:56:24.596791",
+  "total_turns_audited": 36,
+  "call_counts_summary": {
+    "llm_calls_per_normal_turn": 0,
+    "rag_calls_per_turn": 1,
+    "db_calls_per_turn": 4,
+    "agent_calls_per_turn": 0,
+    "retries_per_turn": 0,
+    "model_reloads_per_turn": 0
+  },
+  "historical_vs_current_comparison": {
+    "legacy_gen1_llm_calls_per_turn": 3,
+    "legacy_gen1_tokens_per_turn": 600,
+    "current_gen2_llm_calls_per_turn": 1,
+    "current_gen2_tokens_per_turn": 80,
+    "reduction_in_calls": "66.7% reduction",
+    "reduction_in_tokens": "86.7% reduction"
+  }
+}

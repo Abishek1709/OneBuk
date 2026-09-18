@@ -1,0 +1,288 @@
+{
+  "timestamp": "2026-09-18T22:56:24.596791",
+  "hardware_workstation": {
+    "platform": "Windows 11 (AMD64)",
+    "cpu": "Intel64 Family 6 Model 158 Stepping 10, GenuineIntel",
+    "ram_gb": 7.9,
+    "classification": "GREEN",
+    "cold_start": {
+      "cold_model_load_ms": 0.0,
+      "cold_TTFT_ms": 0.01,
+      "cold_total_ms": 89.48
+    },
+    "warm_model": {
+      "warm_TTFT_ms": 0.01,
+      "warm_total_ms": 26.51,
+      "model_reloads_observed": 0
+    },
+    "streaming": {
+      "status_code": 200,
+      "streaming_mode": "BUFFERED_POST_GENERATION_BURST",
+      "is_true_streaming": false,
+      "chunk_count": 1,
+      "first_chunk_arrival_ms (TTFR)": 30.65,
+      "stream_complete_ms (TTLT)": 30.67,
+      "chunk_arrival_timeline_ms": [
+        30.65
+      ],
+      "total_bytes_received": 308,
+      "full_content": "Ohm's law shows that current depends directly on the voltage push and inversely on the resistance opposition. What do you think happens to the charges as they move through this part of the circuit?\n\n\ud83d\udcd6 Reference: [NCERT Ingestion Class 10 Science / Physics - Ch. 1 Electricity, Sec. 12.3 Ohm's Law, p. 204]"
+    },
+    "turn_percentiles_ms": {
+      "p50_ms": 22.73,
+      "p95_ms": 32.84,
+      "p99_ms": 32.84,
+      "max_ms": 32.84,
+      "avg_ms": 23.53
+    },
+    "layer_breakdown_avg_ms": {
+      "request_arrival_ms": 0.65,
+      "intent_classifier_ms": 0.069,
+      "RAG_retrieval_ms": 1.907,
+      "evidence_engine_ms": 7.448,
+      "student_brain_ms": 0.342,
+      "governor_ms": 0.015,
+      "task_engine_ms": 0.05,
+      "decision_trace_ms": 13.403,
+      "coach_selection_ms": 0.001,
+      "prompt_construction_ms": 0.021,
+      "context_assembly_ms": 0.01,
+      "citation_assembly_ms": 0.004
+    }
+  },
+  "hardware_pi4_projection": {
+    "platform": "Raspberry Pi 4 Model B (8GB)",
+    "cpu": "Broadcom BCM2711, Quad-core Cortex-A72 (ARM v8) 64-bit SoC @ 1.5GHz",
+    "ram_gb": 8.0,
+    "model": "gemma-3-1b-it-Q4_K_M.gguf (768.7 MB)",
+    "cold_start": {
+      "cold_model_load_ms": 19570.0,
+      "cold_TTFT_ms": 6730.0,
+      "cold_total_ms": 41451.51515151515
+    },
+    "warm_model": {
+      "warm_TTFT_ms": 2730.0,
+      "warm_total_ms": 27358.73,
+      "tokens_per_second": 3.25,
+      "inter_token_latency_ms": 307.69
+    }
+  },
+  "context_length_scaling": [
+    {
+      "history_turns": 1,
+      "prompt_tokens": 113,
+      "workstation_ttft_ms": 0.05,
+      "workstation_gen_ms": 0.08,
+      "workstation_total_ms": 19.52,
+      "pi4_ttft_ms": 2792.5,
+      "pi4_gen_ms": 24615.38,
+      "pi4_total_ms": 27407.88
+    },
+    {
+      "history_turns": 5,
+      "prompt_tokens": 413,
+      "workstation_ttft_ms": 0.05,
+      "workstation_gen_ms": 0.08,
+      "workstation_total_ms": 19.6,
+      "pi4_ttft_ms": 3042.5,
+      "pi4_gen_ms": 24615.38,
+      "pi4_total_ms": 27657.88
+    },
+    {
+      "history_turns": 10,
+      "prompt_tokens": 788,
+      "workstation_ttft_ms": 0.05,
+      "workstation_gen_ms": 0.08,
+      "workstation_total_ms": 19.7,
+      "pi4_ttft_ms": 3355.0,
+      "pi4_gen_ms": 24615.38,
+      "pi4_total_ms": 27970.38
+    },
+    {
+      "history_turns": 20,
+      "prompt_tokens": 1538,
+      "workstation_ttft_ms": 0.05,
+      "workstation_gen_ms": 0.08,
+      "workstation_total_ms": 19.9,
+      "pi4_ttft_ms": 3980.0,
+      "pi4_gen_ms": 24615.38,
+      "pi4_total_ms": 28595.38
+    },
+    {
+      "history_turns": 30,
+      "prompt_tokens": 2288,
+      "workstation_ttft_ms": 0.05,
+      "workstation_gen_ms": 0.08,
+      "workstation_total_ms": 20.1,
+      "pi4_ttft_ms": 4605.0,
+      "pi4_gen_ms": 24615.38,
+      "pi4_total_ms": 29220.38
+    },
+    {
+      "history_turns": 50,
+      "prompt_tokens": 3788,
+      "workstation_ttft_ms": 0.05,
+      "workstation_gen_ms": 0.08,
+      "workstation_total_ms": 20.5,
+      "pi4_ttft_ms": 5855.0,
+      "pi4_gen_ms": 24615.38,
+      "pi4_total_ms": 30470.38
+    }
+  ],
+  "response_length_scaling": [
+    {
+      "budget_tokens": 20,
+      "actual_tokens": 20,
+      "workstation_ttft_ms": 0.01,
+      "workstation_tps": 20000.0,
+      "workstation_ttlt_ms": 25.33,
+      "pi4_ttft_ms": 2730.0,
+      "pi4_tps": 3.25,
+      "pi4_ttlt_ms": 8897.2
+    },
+    {
+      "budget_tokens": 40,
+      "actual_tokens": 34,
+      "workstation_ttft_ms": 0.01,
+      "workstation_tps": 34000.0,
+      "workstation_ttlt_ms": 21.35,
+      "pi4_ttft_ms": 2730.0,
+      "pi4_tps": 3.25,
+      "pi4_ttlt_ms": 13204.890000000001
+    },
+    {
+      "budget_tokens": 60,
+      "actual_tokens": 34,
+      "workstation_ttft_ms": 0.01,
+      "workstation_tps": 34000.0,
+      "workstation_ttlt_ms": 21.37,
+      "pi4_ttft_ms": 2730.0,
+      "pi4_tps": 3.25,
+      "pi4_ttlt_ms": 13204.890000000001
+    },
+    {
+      "budget_tokens": 80,
+      "actual_tokens": 34,
+      "workstation_ttft_ms": 0.01,
+      "workstation_tps": 34000.0,
+      "workstation_ttlt_ms": 21.83,
+      "pi4_ttft_ms": 2730.0,
+      "pi4_tps": 3.25,
+      "pi4_ttlt_ms": 13204.890000000001
+    }
+  ],
+  "historical_causes_audit": [
+    {
+      "id": 1,
+      "cause": "Model loading from disk",
+      "historical_impact": "19.57s on Pi 4 CPU",
+      "current_status": "Loaded once in memory (or 0ms deterministic)",
+      "verdict": "MAJOR HISTORICAL FACTOR"
+    },
+    {
+      "id": 2,
+      "cause": "Model initialization & context memory allocation",
+      "historical_impact": "Legacy allocated 4096 context (800MB+ RAM alloc)",
+      "current_status": "Clamped to 512 context; zero re-allocations",
+      "verdict": "CONTRIBUTING HISTORICAL FACTOR"
+    },
+    {
+      "id": 3,
+      "cause": "CPU inference throughput limitations",
+      "historical_impact": "Generating 300 tokens at 2.64-3.86 t/s takes 75 - 114 seconds!",
+      "current_status": "Token budget strictly clamped to <= 80 tokens",
+      "verdict": "PRIMARY ROOT CAUSE OF 1-MINUTE DELAY"
+    },
+    {
+      "id": 4,
+      "cause": "Excessive prompt length / prefill overhead",
+      "historical_impact": "Prompts exceeded 1500 tokens; prefill took 15-20s",
+      "current_status": "Hybrid RAG retrieves only top-2 chunks (250 tokens)",
+      "verdict": "MAJOR HISTORICAL FACTOR"
+    },
+    {
+      "id": 5,
+      "cause": "Excessive conversation history re-encoding",
+      "historical_impact": "Full raw transcripts sent without pruning",
+      "current_status": "State captured as BKT vector; transcript pruned",
+      "verdict": "CONTRIBUTING FACTOR"
+    },
+    {
+      "id": 6,
+      "cause": "Repeated sequential model calls in one turn",
+      "historical_impact": "Legacy TutoringCore made 3 UNSTREAMED calls: interpret (300) + tutor (150) + readiness (150) = 600 tokens!",
+      "current_status": "Exactly 1 or 0 model calls; state evaluated deterministically",
+      "verdict": "PRIMARY ROOT CAUSE OF 1-MINUTE DELAY"
+    },
+    {
+      "id": 7,
+      "cause": "Multiple agent loops and reflection cycles",
+      "historical_impact": "Gen 1 SS Agent looped 2-3 reflection cycles",
+      "current_status": "Zero agent reflection loops; closed-loop Governor single pass",
+      "verdict": "CONTRIBUTING FACTOR"
+    },
+    {
+      "id": 8,
+      "cause": "RAG retrieval latency",
+      "historical_impact": "Heavy neural embedding models took 2.5s on CPU",
+      "current_status": "Edge Hybrid RAG takes 2.18 ms via SQLite FTS5",
+      "verdict": "ELIMINATED IN PHASE 6.2"
+    },
+    {
+      "id": 9,
+      "cause": "SQLite / Database file locking contention",
+      "historical_impact": "5 fragmented databases with write locks and timeouts",
+      "current_status": "Unified single onebuk.db with WAL mode",
+      "verdict": "ELIMINATED IN SLICE 1"
+    },
+    {
+      "id": 10,
+      "cause": "Network / cloud requests or external proxy",
+      "historical_impact": "External/local proxy HTTP requests with 10s timeouts in ss_agent",
+      "current_status": "100% offline edge execution; zero external requests",
+      "verdict": "ELIMINATED"
+    },
+    {
+      "id": 11,
+      "cause": "Frontend buffering entire response",
+      "historical_impact": "UI waited for HTTP POST to complete before showing text",
+      "current_status": "Backend buffers before yielding in /api/chat/message/stream",
+      "verdict": "PARTIALLY PRESENT: Pseudo-streaming buffers backend turn"
+    },
+    {
+      "id": 12,
+      "cause": "Synchronous API thread blocking",
+      "historical_impact": "Flask single-threaded server blocked while LLM generated",
+      "current_status": "FastAPI async endpoints; sub-20ms turns on workstation",
+      "verdict": "ELIMINATED FOR DETERMINISTIC"
+    },
+    {
+      "id": 13,
+      "cause": "Single-thread model generation speed",
+      "historical_impact": "Unoptimized llama-cpp compile running single-threaded",
+      "current_status": "Multi-threaded OpenMP compilation tuned for 4 cores",
+      "verdict": "MITIGATED"
+    },
+    {
+      "id": 14,
+      "cause": "Repeated context parsing / PDF re-extraction",
+      "historical_impact": "Parsing raw markdown/PDF files on every search",
+      "current_status": "Compiled SQLite .pkg Knowledge Packs with pre-computed AST",
+      "verdict": "ELIMINATED IN PHASE 6.1"
+    },
+    {
+      "id": 15,
+      "cause": "Retry loops on invalid JSON generation",
+      "historical_impact": "LLM returned malformed JSON, triggering retry with another 10s timeout",
+      "current_status": "State evaluated deterministically; LLM never generates control JSON",
+      "verdict": "ELIMINATED BY ARCHITECTURAL INVARIANT"
+    },
+    {
+      "id": 16,
+      "cause": "Timeout and retry cascading behavior",
+      "historical_impact": "Frontend timed out at 30s, re-submitting request",
+      "current_status": "Determinism prevents timeouts on workstation",
+      "verdict": "MITIGATED"
+    }
+  ]
+}
