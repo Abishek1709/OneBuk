@@ -296,8 +296,37 @@ class TestFrontendIntegration(unittest.TestCase):
         self.assertIn("text/html", res_root.headers.get("content-type", ""))
         self.assertIn("<div id=\"root\"></div>", res_root.text)
 
+    def test_19_workstation_routes_fallback(self):
+        """Verify all Phase 6.5 Production Learner Workstation routes fallback correctly to SPA."""
+        workstation_routes = ["/", "/learn/EC_05", "/simulate/EC_05", "/lab/EC_05", "/graph", "/progress"]
+        for r in workstation_routes:
+            res = self.client.get(r)
+            self.assertEqual(res.status_code, 200, f"Route {r} failed")
+            self.assertIn("<div id=\"root\"></div>", res.text)
+
+    def test_20_workstation_data_contracts(self):
+        """Verify all essential data contracts feeding the Workstation Home and Progress views."""
+        # 1. Startup / Due Reviews contract
+        res_startup = self.client.get("/api/v1/sessions/1/startup")
+        self.assertEqual(res_startup.status_code, 200)
+        self.assertIn("status", res_startup.json())
+
+        # 2. Suggestions contract
+        res_sug = self.client.get("/api/v1/suggestions/1")
+        self.assertEqual(res_sug.status_code, 200)
+        self.assertIn("is_suppressed", res_sug.json())
+        self.assertIn("suggestions", res_sug.json())
+
+        # 3. Brain / Cognitive Twin contract
+        res_brain = self.client.get("/api/v1/brain/1")
+        self.assertEqual(res_brain.status_code, 200)
+        brain_data = res_brain.json()
+        self.assertIn("radar_5d", brain_data)
+        self.assertIn("overall_mastery", brain_data)
+
 
 if __name__ == "__main__":
     unittest.main()
+
 
 

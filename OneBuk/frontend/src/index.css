@@ -175,3 +175,123 @@ input:focus {
 a:hover {
   opacity: 0.85;
 }
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   ONEBUK PRODUCTION DESIGN TOKENS (PHASE 6.5)
+   ───────────────────────────────────────────────────────────────────────────── */
+:root {
+  --ob-bg-canvas: #090d16;
+  --ob-bg-surface: #111827;
+  --ob-bg-surface-elevated: #1a2234;
+  --ob-bg-translucent: rgba(17, 24, 39, 0.85);
+
+  --ob-border-subtle: rgba(255, 255, 255, 0.08);
+  --ob-border-hover: rgba(255, 255, 255, 0.16);
+  --ob-border-focus: #38bdf8;
+
+  --ob-accent-primary: #38bdf8;     /* Intelligence Cyan */
+  --ob-accent-warm: #f59e0b;        /* Growth & Attention Amber */
+  --ob-accent-success: #10b981;     /* Verification & Mastery Emerald */
+  --ob-accent-danger: #f87171;      /* Friction & Caution Coral */
+
+  --ob-text-primary: #f8fafc;
+  --ob-text-secondary: #94a3b8;
+  --ob-text-muted: #64748b;
+
+  --ob-radius-sm: 8px;
+  --ob-radius-md: 14px;
+  --ob-radius-lg: 22px;
+  --ob-radius-full: 9999px;
+
+  --ob-shadow-card: 0 10px 30px rgba(0, 0, 0, 0.35);
+  --ob-shadow-glow: 0 0 25px rgba(56, 189, 248, 0.15);
+}
+
+.ob-card {
+  background: var(--ob-bg-surface);
+  border: 1px solid var(--ob-border-subtle);
+  border-radius: var(--ob-radius-lg);
+  box-shadow: var(--ob-shadow-card);
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ob-card-interactive {
+  cursor: pointer;
+}
+
+.ob-card-interactive:hover {
+  border-color: var(--ob-border-hover);
+  transform: translateY(-2px);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+}
+
+.ob-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  background: linear-gradient(135deg, #38bdf8 0%, #2563eb 100%);
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 0.95rem;
+  padding: 0.85rem 1.6rem;
+  border-radius: var(--ob-radius-full);
+  border: none;
+  cursor: pointer;
+  box-shadow: 0 4px 20px rgba(56, 189, 248, 0.25);
+  transition: all 0.2s ease;
+  min-height: 48px;
+  touch-action: manipulation;
+}
+
+.ob-btn-primary:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 25px rgba(56, 189, 248, 0.35);
+}
+
+.ob-btn-primary:active {
+  transform: scale(0.98);
+}
+
+.ob-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--ob-text-primary);
+  font-weight: 600;
+  font-size: 0.9rem;
+  padding: 0.75rem 1.4rem;
+  border-radius: var(--ob-radius-full);
+  border: 1px solid var(--ob-border-subtle);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  min-height: 48px;
+  touch-action: manipulation;
+}
+
+.ob-btn-secondary:hover {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: var(--ob-border-hover);
+}
+
+.ob-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--ob-radius-full);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+}
+
+/* Touch targets for 7-inch Raspberry Pi (1024x600) */
+@media (max-width: 1024px) {
+  .ob-touch-target {
+    min-height: 48px;
+    min-width: 48px;
+  }
+}
+

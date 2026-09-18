@@ -1,9 +1,19 @@
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 
-import HomePage from './pages/HomePage';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
+import ProtectedRoute from './components/ProtectedRoute';
+
+// Phase 6.5 Production Learner Workstation
+import WorkstationLayout from './features/workstation/WorkstationLayout';
+import WorkstationHome from './features/workstation/WorkstationHome';
+import WorkstationLearn from './features/workstation/WorkstationLearn';
+import WorkstationLab from './features/workstation/WorkstationLab';
+import WorkstationProgress from './features/workstation/WorkstationProgress';
+
+// Legacy Pages & Features (Preserved)
+import HomePage from './pages/HomePage';
 import DiagnosticPage from './pages/DiagnosticPage';
 import GraphPage from './pages/GraphPage';
 import LearningPage from './pages/LearningPage';
@@ -18,56 +28,48 @@ import FeatureSplashPage from './pages/FeatureSplashPage';
 import ExamLobby from './features/f09_exam_prep/ExamLobby';
 import ExamSession from './features/f09_exam_prep/ExamSession';
 import ExamResults from './features/f09_exam_prep/ExamResults';
-
 import FormulaExplorer from './features/f17_formula_forge/FormulaExplorer';
 import FormulaDrill from './features/f17_formula_forge/FormulaDrill';
-
 import WritingDesk from './features/f04_writing_workshop/WritingDesk';
-
 import TimelineView from './features/f19_time_machine/TimelineView';
 import RescueList from './features/f19_time_machine/RescueList';
-
 import SparkCard from './features/f11_daily_spark/SparkCard';
-
 import StoryLibrary from './features/f08_story_mode/StoryLibrary';
 import StoryReader from './features/f08_story_mode/StoryReader';
-
 import GamePicker from './features/f16_game_library/GamePicker';
 import MatchGame from './features/f16_game_library/MatchGame';
 import SortGame from './features/f16_game_library/SortGame';
-
 import DebateArena from './features/f18_debate_club/DebateArena';
-
 import CuriosityPanel from './features/f20_curiosity_corner/CuriosityPanel';
-
-// Components
-import Navbar from './components/Navbar';
-import ProtectedRoute from './components/ProtectedRoute';
 
 function App() {
   return (
     <Router>
       <div className="app-container">
-        <Navbar />
-        <main className="main-content">
-          <Routes>
-            {/* Public Routes */}
-            <Route path="/login" element={<LoginPage />} />
-            <Route path="/register" element={<RegisterPage />} />
+        <Routes>
+          {/* Public Authentication Routes */}
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
 
-            {/* Protected Routes */}
-            <Route element={<ProtectedRoute />}>
-              <Route path="/" element={<HomePage />} />
+          {/* Protected Routes inside Production Learner Workstation */}
+          <Route element={<ProtectedRoute />}>
+            <Route element={<WorkstationLayout />}>
+              {/* Primary 4 Workstation Destinations */}
+              <Route path="/" element={<WorkstationHome />} />
+              <Route path="/learn/:conceptId" element={<WorkstationLearn />} />
+              <Route path="/simulate/:conceptId" element={<WorkstationLab />} />
+              <Route path="/lab/:conceptId" element={<WorkstationLab />} />
+              <Route path="/graph" element={<WorkstationProgress />} />
+              <Route path="/progress" element={<WorkstationProgress />} />
+
+              {/* Utility & Exploratory Features */}
               <Route path="/diagnostic" element={<DiagnosticPage />} />
-              <Route path="/graph" element={<GraphPage />} />
-              <Route path="/learn/:conceptId" element={<LearningPage />} />
-              <Route path="/simulate/:conceptId" element={<SimulationPage />} />
+              <Route path="/admin" element={<AdminPage />} />
+              <Route path="/ingest" element={<IngestPage />} />
+              <Route path="/path" element={<PathPage />} />
               <Route path="/arena" element={<ArenaPage />} />
               <Route path="/arena/battle/:conceptId" element={<BattleView />} />
               <Route path="/app/:appId" element={<FeatureSplashPage />} />
-              <Route path="/ingest" element={<IngestPage />} />
-              <Route path="/admin" element={<AdminPage />} />
-              <Route path="/path" element={<PathPage />} />
               <Route path="/exam" element={<ExamLobby />} />
               <Route path="/exam/session/:paperId" element={<ExamSession />} />
               <Route path="/exam/results/:attemptId" element={<ExamResults />} />
@@ -84,12 +86,18 @@ function App() {
               <Route path="/games/sort" element={<SortGame />} />
               <Route path="/debate/:conceptId" element={<DebateArena />} />
               <Route path="/curiosity/:conceptId" element={<CuriosityPanel />} />
-            </Route>
 
-            {/* Default Redirect */}
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </main>
+              {/* Legacy Page Fallbacks */}
+              <Route path="/legacy/home" element={<HomePage />} />
+              <Route path="/legacy/learn/:conceptId" element={<LearningPage />} />
+              <Route path="/legacy/simulate/:conceptId" element={<SimulationPage />} />
+              <Route path="/legacy/graph" element={<GraphPage />} />
+            </Route>
+          </Route>
+
+          {/* Fallback Redirect */}
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
       </div>
     </Router>
   );
