@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import axios from 'axios';
-import { ArrowRight, Sparkles, Cpu, BookOpen, Clock, CheckCircle2, Circle, AlertCircle } from 'lucide-react';
+import { ArrowRight, Sparkles, Cpu, BookOpen, Clock, CheckCircle2, Circle, AlertCircle, Flame } from 'lucide-react';
+import VoltMascot from '../../components/VoltMascot';
+import TactilePillWidget from '../../components/TactilePillWidget';
 
 export default function WorkstationHome() {
   const navigate = useNavigate();
@@ -73,17 +75,46 @@ export default function WorkstationHome() {
       flexDirection: 'column',
       gap: '2.5rem'
     }}>
-      {/* 1. Welcoming Header */}
-      <div>
-        <div style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--ob-text-muted)', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '4px' }}>
-          {todayStr}
+      {/* 1. Welcoming Header & Tactile Status Bar */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '1.2rem' }}>
+        <div>
+          <div style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--ob-text-muted)', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '4px' }}>
+            {todayStr}
+          </div>
+          <h1 style={{ fontSize: '2.4rem', fontWeight: 800, color: 'var(--ob-text-primary)', margin: 0, letterSpacing: '-0.5px' }}>
+            {getGreeting()}, <span style={{ color: 'var(--ob-accent-primary)' }}>{studentName}</span>
+          </h1>
+          <p style={{ fontSize: '1rem', color: 'var(--ob-text-secondary)', marginTop: '6px', margin: 0 }}>
+            Your learning trajectory is evolving smoothly. Volt is here to guide your discovery today.
+          </p>
         </div>
-        <h1 style={{ fontSize: '2.4rem', fontWeight: 800, color: 'var(--ob-text-primary)', margin: 0, letterSpacing: '-0.5px' }}>
-          {getGreeting()}, <span style={{ color: 'var(--ob-accent-primary)' }}>{studentName}</span>
-        </h1>
-        <p style={{ fontSize: '1rem', color: 'var(--ob-text-secondary)', marginTop: '6px', margin: 0 }}>
-          Your learning trajectory is evolving smoothly. Where would you like to explore today?
-        </p>
+
+        {/* Tactile Status Telemetry Bar (Synthesized from Reference Image 1 & 2) */}
+        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
+          <TactilePillWidget
+            variant="amber"
+            label="Streak"
+            value="14 Days"
+            icon={<Flame size={14} color="#f59e0b" />}
+            showGrip={true}
+          />
+          <TactilePillWidget
+            variant="magenta"
+            label="Strain"
+            value="32%"
+          />
+          <TactilePillWidget
+            variant="cyan"
+            label="Sync"
+            value="100%"
+            active={true}
+          />
+          <TactilePillWidget
+            variant="emerald"
+            label="Mastery"
+            value="84%"
+          />
+        </div>
       </div>
 
       {/* 2. Spaced Retrieval Warmup Banner (if due) */}
@@ -134,38 +165,65 @@ export default function WorkstationHome() {
         </div>
       )}
 
-      {/* 3. Hero "Continue Your Journey" Card */}
-      <div className="ob-card" style={{
+      {/* 3. Hero "Continue Your Journey" Stage with Volt Mascot (From Reference Images 2 & 3) */}
+      <div className="ob-liquid-glass" style={{
         padding: '2.5rem',
-        background: 'radial-gradient(circle at 85% 20%, rgba(56, 189, 248, 0.12) 0%, rgba(17, 24, 39, 0.95) 70%)',
-        borderColor: 'rgba(56, 189, 248, 0.25)',
         display: 'flex',
         flexDirection: 'column',
-        gap: '1.5rem'
+        gap: '2rem'
       }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem' }}>
-          <div>
-            <span className="ob-badge" style={{ background: 'rgba(56, 189, 248, 0.15)', color: '#38bdf8', border: '1px solid rgba(56, 189, 248, 0.3)', marginBottom: '0.8rem' }}>
-              <Sparkles size={12} /> Continue Your Journey
-            </span>
-            <h2 style={{ fontSize: '1.8rem', fontWeight: 800, color: 'var(--ob-text-primary)', margin: '0 0 0.4rem 0' }}>
-              {activeTask ? (activeTask.task_id === 'SIM_EC_05_01' ? "Ohm's Law & Circuit Investigation" : activeTask.task_id) : "Electric Circuits & Potential Difference"}
-            </h2>
-            <p style={{ fontSize: '0.95rem', color: 'var(--ob-text-secondary)', margin: 0, maxWidth: '640px', lineHeight: 1.5 }}>
-              {activeTask ?
-                "Investigate how current behaves across series and parallel components using empirical prediction and live measurement." :
-                "Explore how electric pressure pushes charge through conductors and test Ohm's relationship in the virtual laboratory."}
-            </p>
+        <div style={{
+          display: 'grid',
+          gridTemplateColumns: '1.5fr minmax(240px, 1fr)',
+          alignItems: 'center',
+          gap: '2rem'
+        }}>
+          {/* Journey Narrative & Action */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+            <div>
+              <span className="ob-badge" style={{ background: 'rgba(56, 189, 248, 0.15)', color: '#38bdf8', border: '1px solid rgba(56, 189, 248, 0.3)', marginBottom: '0.8rem' }}>
+                <Sparkles size={12} /> Continue Your Journey
+              </span>
+              <h2 style={{ fontSize: '2rem', fontWeight: 800, color: 'var(--ob-text-primary)', margin: '0 0 0.5rem 0', lineHeight: 1.2 }}>
+                {activeTask ? (activeTask.task_id === 'SIM_EC_05_01' ? "Ohm's Law & Circuit Investigation" : activeTask.task_id) : "Electric Circuits & Potential Difference"}
+              </h2>
+              <p style={{ fontSize: '0.98rem', color: 'var(--ob-text-secondary)', margin: 0, maxWidth: '580px', lineHeight: 1.6 }}>
+                {activeTask ?
+                  "Investigate how current behaves across series and parallel components using empirical prediction and live measurement." :
+                  "Explore how electric pressure pushes charge through conductors and test Ohm's relationship in the virtual laboratory."}
+              </p>
+            </div>
+
+            <div style={{ display: 'flex', gap: '1rem', alignItems: 'center', marginTop: '0.5rem', flexWrap: 'wrap' }}>
+              <button
+                onClick={() => navigate(activeTask ? `/simulate/${activeTask.task_id?.split('_')?.[1] || 'EC_05'}` : '/learn/EC_05')}
+                className="ob-btn-primary"
+                style={{ padding: '0.9rem 2rem', fontSize: '1rem' }}
+              >
+                <span>{activeTask ? 'Resume Investigation' : 'Continue Learning'}</span>
+                <ArrowRight size={18} />
+              </button>
+
+              <button
+                onClick={() => navigate('/simulate/EC_05')}
+                className="ob-btn-secondary"
+                style={{ padding: '0.9rem 1.6rem', fontSize: '0.92rem' }}
+              >
+                <Cpu size={16} color="#38bdf8" />
+                <span>Sandbox Lab</span>
+              </button>
+            </div>
           </div>
 
-          <button
-            onClick={() => navigate(activeTask ? `/simulate/${activeTask.task_id?.split('_')?.[1] || 'EC_05'}` : '/learn/EC_05')}
-            className="ob-btn-primary"
-            style={{ padding: '1rem 2rem', fontSize: '1rem' }}
-          >
-            <span>{activeTask ? 'Resume Investigation' : 'Continue Learning'}</span>
-            <ArrowRight size={18} />
-          </button>
+          {/* Volt 3D Companion Hero Stage */}
+          <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+            <VoltMascot
+              variant="3d"
+              size="hero"
+              speechBubble="Ready to explore Ohm's Law and solve circuit mysteries today?"
+              onClick={() => navigate('/learn/EC_05')}
+            />
+          </div>
         </div>
 
         {/* 4-Step Empirical Workflow Progress Indicator */}

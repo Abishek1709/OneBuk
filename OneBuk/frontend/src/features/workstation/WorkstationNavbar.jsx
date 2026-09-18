@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Compass, BookOpen, Cpu, Activity, User, Wifi, WifiOff, Settings } from 'lucide-react';
 import axios from 'axios';
+import VoltMascot from '../../components/VoltMascot';
 
 export default function WorkstationNavbar() {
   const location = useLocation();
@@ -71,31 +72,26 @@ export default function WorkstationNavbar() {
         top: 0,
         zIndex: 100
       }}>
-        {/* Brand */}
-        <Link to="/" style={{ display: 'flex', alignItems: 'center', gap: '8px', textDecoration: 'none' }}>
-          <div style={{
-            width: '10px',
-            height: '10px',
-            borderRadius: '50%',
-            background: 'var(--ob-accent-primary)',
-            boxShadow: 'var(--ob-shadow-glow)'
-          }} />
-          <span style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--ob-text-primary)', letterSpacing: '-0.3px' }}>
-            OneBuk
-          </span>
-          <span style={{
-            fontSize: '0.7rem',
-            fontWeight: 700,
-            textTransform: 'uppercase',
-            letterSpacing: '0.8px',
-            color: 'var(--ob-text-muted)',
-            marginLeft: '4px',
-            background: 'rgba(255,255,255,0.05)',
-            padding: '2px 6px',
-            borderRadius: '6px'
-          }}>
-            Workstation
-          </span>
+        {/* Brand with Volt Mascot */}
+        <Link to="/" style={{ display: 'flex', alignItems: 'center', gap: '10px', textDecoration: 'none' }}>
+          <VoltMascot size="sm" state="idle" style={{ transform: 'scale(0.85)' }} />
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: '6px' }}>
+            <span style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--ob-text-primary)', letterSpacing: '-0.3px' }}>
+              OneBuk
+            </span>
+            <span style={{
+              fontSize: '0.68rem',
+              fontWeight: 700,
+              textTransform: 'uppercase',
+              letterSpacing: '0.8px',
+              color: '#38bdf8',
+              background: 'rgba(56, 189, 248, 0.12)',
+              padding: '2px 6px',
+              borderRadius: '6px'
+            }}>
+              Workstation
+            </span>
+          </div>
         </Link>
 
         {/* Center Desktop Navigation Tabs */}

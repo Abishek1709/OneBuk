@@ -1,6 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
 import axios from 'axios';
 import GovernorTraceInspector from './GovernorTraceInspector';
+import VoltMascot from './VoltMascot';
+import LivingAiOrb from './LivingAiOrb';
+import TactilePillWidget from './TactilePillWidget';
 
 // ─────────────────────────────────────────────
 //  Nova Persona Config — driven by student mood
@@ -202,118 +205,90 @@ const ChatInterface = ({ sessionId, conceptId = 'EC_01', signals = {}, mood = ''
         ...persona.aura,
       }}
     >
-      {/* ── Nova Header ── */}
+      {/* ── Volt & Nova Liquid Glass Header ── */}
       <div
+        className="ob-liquid-glass-subtle"
         style={{
-          padding: '1rem 1.5rem',
-          borderBottom: '1px solid var(--glass-border)',
+          padding: '0.9rem 1.4rem',
+          borderBottom: '1px solid rgba(255,255,255,0.08)',
           display: 'flex',
           alignItems: 'center',
+          justifyContent: 'space-between',
           gap: '0.75rem',
-          background: 'rgba(255,255,255,0.02)',
           flexShrink: 0,
+          borderRadius: 0
         }}
       >
-        {/* Avatar bubble */}
-        <div
-          style={{
-            width: '40px',
-            height: '40px',
-            borderRadius: '50%',
-            background: 'rgba(255,255,255,0.06)',
-            border: `1px solid ${persona.aura.borderColor || 'rgba(255,255,255,0.08)'}`,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            fontSize: '1.2rem',
-            transition: 'border-color 0.6s ease',
-            flexShrink: 0,
-          }}
-        >
-          {persona.avatar}
-        </div>
+        {/* Companion Avatar & Identity */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <VoltMascot
+            size="sm"
+            mood={mood}
+            state={isStreaming ? 'thinking' : 'idle'}
+            style={{ flexShrink: 0 }}
+          />
 
-        {/* Name + tagline */}
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div
-            style={{
-              fontSize: '0.9rem',
-              fontWeight: 700,
-              color: '#eef2ff',
-              letterSpacing: '0.3px',
-            }}
-          >
-            Nova
-          </div>
-          <div
-            style={{
-              fontSize: '0.75rem',
-              color: '#7c8fba',
-              whiteSpace: 'nowrap',
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-              transition: 'color 0.4s ease',
-            }}
-          >
-            {persona.tagline}
+          <div style={{ minWidth: 0 }}>
+            <div
+              style={{
+                fontSize: '0.95rem',
+                fontWeight: 800,
+                color: '#f8fafc',
+                letterSpacing: '0.3px',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px'
+              }}
+            >
+              <span>Volt & Nova</span>
+              <span className="ob-badge" style={{ background: 'rgba(56, 189, 248, 0.12)', color: '#38bdf8', padding: '1px 7px', fontSize: '0.68rem' }}>
+                AI Companion
+              </span>
+            </div>
+            <div
+              style={{
+                fontSize: '0.75rem',
+                color: 'var(--ob-text-secondary)',
+                whiteSpace: 'nowrap',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+              }}
+            >
+              {persona.tagline}
+            </div>
           </div>
         </div>
 
-        {/* Governor Trace Inspector Button */}
-        <button
-          onClick={() => setShowTraceInspector(true)}
-          style={{
-            fontSize: '0.72rem',
-            fontWeight: 700,
-            padding: '4px 10px',
-            borderRadius: '8px',
-            background: 'rgba(147, 51, 234, 0.15)',
-            border: '1px solid rgba(147, 51, 234, 0.3)',
-            color: '#c084fc',
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '5px',
-            flexShrink: 0,
-            transition: 'all 0.2s ease'
-          }}
-          title="Inspect Authoritative Governor Decisions"
-        >
-          <span>⚖️</span> Traces
-        </button>
+        {/* Status Indicators & Traces */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+          {isStreaming ? (
+            <LivingAiOrb size="sm" isStreaming={true} label="Thinking" />
+          ) : (
+            <TactilePillWidget
+              variant="cyan"
+              label="Sync"
+              value="100%"
+              showGrip={true}
+              active={true}
+            />
+          )}
 
-        {/* Live indicator pill */}
-        {isStreaming ? (
-          <div
+          {/* Governor Trace Inspector Button */}
+          <button
+            onClick={() => setShowTraceInspector(true)}
+            className="ob-pill-widget ob-pill-magenta"
             style={{
-              fontSize: '0.7rem',
-              fontWeight: 600,
-              padding: '3px 10px',
-              borderRadius: '20px',
-              background: 'rgba(16,185,129,0.12)',
-              color: '#10b981',
-              letterSpacing: '0.3px',
-              flexShrink: 0,
+              padding: '5px 10px',
+              fontSize: '0.74rem',
+              cursor: 'pointer',
+              border: '1px solid rgba(217, 70, 239, 0.4)'
             }}
+            title="Inspect Authoritative Governor Decisions"
           >
-            ● Thinking
-          </div>
-        ) : mood ? (
-          <div
-            style={{
-              fontSize: '0.7rem',
-              fontWeight: 600,
-              padding: '3px 10px',
-              borderRadius: '20px',
-              ...persona.pill,
-              letterSpacing: '0.3px',
-              flexShrink: 0,
-              textTransform: 'capitalize',
-            }}
-          >
-            ● {mood}
-          </div>
-        ) : null}
+            <span>⚖️</span>
+            <span>Traces</span>
+          </button>
+        </div>
       </div>
 
       {/* ── Messages ── */}
@@ -332,19 +307,24 @@ const ChatInterface = ({ sessionId, conceptId = 'EC_01', signals = {}, mood = ''
           <div
             style={{
               textAlign: 'center',
-              color: '#555',
-              marginTop: '4rem',
+              marginTop: '3.5rem',
               userSelect: 'none',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center'
             }}
           >
-            <div style={{ fontSize: '2rem', marginBottom: '0.75rem' }}>
-              {persona.avatar}
-            </div>
-            <p style={{ fontSize: '1rem', marginBottom: '0.4rem', color: '#7c8fba' }}>
-              Nova is ready
-            </p>
-            <p style={{ fontSize: '0.85rem', color: '#444' }}>
-              Ask anything — or just start reasoning out loud.
+            <VoltMascot
+              size="lg"
+              mood={mood}
+              state="idle"
+              speechBubble="I'm Volt! Share your scientific thoughts and let's explore together."
+            />
+            <h3 style={{ fontSize: '1.25rem', fontWeight: 800, marginTop: '1.2rem', marginBottom: '0.4rem', color: '#f8fafc' }}>
+              Volt is ready to reason
+            </h3>
+            <p style={{ fontSize: '0.88rem', color: 'var(--ob-text-secondary)', maxWidth: '380px', margin: 0, lineHeight: 1.5 }}>
+              Ask questions, test an electrical hypothesis, or analyze circuit behavior step-by-step.
             </p>
           </div>
         )}
@@ -352,28 +332,47 @@ const ChatInterface = ({ sessionId, conceptId = 'EC_01', signals = {}, mood = ''
         {messages.map((msg, i) => {
           const isUser = msg.role === 'user';
           const { text, citations } = !isUser ? parseMessageContent(msg.content) : { text: msg.content, citations: [] };
+          const isLatestAssistant = !isUser && i === messages.length - 1;
+          const isAssistantStreaming = isLatestAssistant && isStreaming;
 
           return (
             <div
               key={i}
+              className={isAssistantStreaming ? 'ob-chromatic-active' : ''}
               style={{
                 alignSelf: isUser ? 'flex-end' : 'flex-start',
                 maxWidth: '85%',
-                background:
-                  isUser
-                    ? 'var(--accent-neon)'
-                    : 'rgba(255,255,255,0.05)',
-                color: isUser ? '#000' : '#fff',
-                padding: '1rem 1.5rem',
-                borderRadius: '16px',
-                borderBottomRightRadius: isUser ? '4px' : '16px',
-                borderBottomLeftRadius:
-                  !isUser ? '4px' : '16px',
-                fontSize: '1rem',
-                lineHeight: 1.6,
+                background: isUser
+                  ? 'var(--accent-neon)'
+                  : 'rgba(15, 23, 42, 0.72)',
+                backdropFilter: !isUser ? 'blur(28px) saturate(190%)' : undefined,
+                WebkitBackdropFilter: !isUser ? 'blur(28px) saturate(190%)' : undefined,
+                border: !isUser ? '1px solid rgba(255, 255, 255, 0.12)' : 'none',
+                boxShadow: !isUser ? '0 12px 36px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.15)' : '0 4px 16px rgba(255, 170, 0, 0.25)',
+                color: isUser ? '#000' : '#f8fafc',
+                padding: '1.1rem 1.6rem',
+                borderRadius: '20px',
+                borderBottomRightRadius: isUser ? '4px' : '20px',
+                borderBottomLeftRadius: !isUser ? '4px' : '20px',
+                fontSize: '0.96rem',
+                lineHeight: 1.65,
+                transition: 'all 0.3s ease'
               }}
             >
+              {!isUser && (
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.6rem', paddingBottom: '0.4rem', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <VoltMascot size="sm" state={isAssistantStreaming ? 'explaining' : 'idle'} />
+                    <span style={{ fontSize: '0.8rem', fontWeight: 800, color: '#38bdf8', letterSpacing: '0.4px' }}>Volt</span>
+                  </div>
+                  {isAssistantStreaming && (
+                    <LivingAiOrb size="sm" isStreaming={true} label="Live Synthesis" />
+                  )}
+                </div>
+              )}
+
               <div style={{ whiteSpace: 'pre-wrap' }}>{text}</div>
+
               {citations.length > 0 && (
                 <div style={{ marginTop: '0.85rem', borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: '0.65rem' }}>
                   <div
@@ -404,44 +403,48 @@ const ChatInterface = ({ sessionId, conceptId = 'EC_01', signals = {}, mood = ''
           <div
             style={{
               alignSelf: 'flex-start',
-              color: '#7c8fba',
+              color: '#38bdf8',
               fontSize: '0.85rem',
               display: 'flex',
-              gap: '0.5rem',
+              gap: '0.75rem',
               alignItems: 'center',
             }}
           >
-            <span className="pulse-dot" />
-            Nova is thinking...
+            <LivingAiOrb size="sm" isStreaming={true} />
+            <span>Volt is formulating Socratic guidance...</span>
           </div>
         )}
       </div>
 
-      {/* ── Input Bar ── */}
+      {/* ── Apple Liquid Glass Input Bar ── */}
       <div
+        className="ob-liquid-glass-subtle"
         style={{
-          padding: '1.25rem 1.5rem',
-          borderTop: '1px solid var(--glass-border)',
+          padding: '0.85rem 1.2rem',
+          borderTop: '1px solid rgba(255,255,255,0.08)',
           display: 'flex',
+          alignItems: 'center',
           gap: '0.75rem',
-          background: 'rgba(255,255,255,0.015)',
           flexShrink: 0,
+          margin: '0.6rem 1.2rem 1.2rem 1.2rem',
+          borderRadius: '16px'
         }}
       >
+        <div className="ob-tactile-grip" style={{ width: '18px', height: '26px', opacity: 0.35, flexShrink: 0 }} />
         <input
           type="text"
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && handleSend()}
-          placeholder="Share your reasoning..."
+          placeholder="Share your reasoning with Volt..."
           style={{
             flex: 1,
-            padding: '0.9rem 1.2rem',
-            borderRadius: '12px',
-            border: '1px solid var(--glass-border)',
-            background: 'rgba(255,255,255,0.03)',
+            padding: '0.75rem 1.1rem',
+            borderRadius: '10px',
+            border: '1px solid rgba(255,255,255,0.08)',
+            background: 'rgba(0,0,0,0.25)',
             color: '#fff',
-            fontSize: '1rem',
+            fontSize: '0.95rem',
             outline: 'none',
             transition: 'border-color 0.3s ease',
           }}
@@ -449,8 +452,8 @@ const ChatInterface = ({ sessionId, conceptId = 'EC_01', signals = {}, mood = ''
         />
         <button
           onClick={handleSend}
-          className="btn-primary"
-          style={{ padding: '0.8rem 1.5rem', flexShrink: 0 }}
+          className="ob-btn-primary"
+          style={{ padding: '0.6rem 1.4rem', minHeight: '40px', fontSize: '0.88rem', flexShrink: 0 }}
           disabled={isStreaming || !input.trim()}
         >
           Send

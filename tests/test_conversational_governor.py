@@ -16,6 +16,7 @@ import json
 import tempfile
 import pytest
 from pathlib import Path
+from datetime import datetime
 from fastapi.testclient import TestClient
 
 from backend.main import app, DB_PATH
@@ -153,6 +154,16 @@ class TestClosedLoopConversationalGovernor:
     def test_conservative_mastery_update(self, governor_instance):
         student_id = 3
         concept_id = "EC_02"
+
+        # Align last_interaction to avoid external elapsed-time decay during single turn benchmark
+        now_iso = datetime.now().isoformat()
+        with governor_instance._get_connection() as conn:
+            conn.execute(
+                "UPDATE student_concept_state SET last_interaction = ? WHERE student_id = ? AND concept_id = ?",
+                (now_iso, student_id, concept_id)
+            )
+            conn.commit()
+
         state_before = governor_instance.brain.get_concept_state(student_id, concept_id)
         m_before = float(state_before["mastery_score"])
 

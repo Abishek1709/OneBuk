@@ -3,6 +3,8 @@ import { useParams, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { ArrowLeft, Cpu, BookOpen, Sparkles, HelpCircle } from 'lucide-react';
 import ChatInterface from '../../components/ChatInterface';
+import VoltMascot from '../../components/VoltMascot';
+import TactilePillWidget from '../../components/TactilePillWidget';
 
 export default function WorkstationLearn() {
   const { conceptId = 'EC_05' } = useParams();
@@ -109,16 +111,58 @@ export default function WorkstationLearn() {
           </div>
         </div>
 
+        {/* Tactile Telemetry Row (From Reference Image 1) */}
+        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+          <TactilePillWidget
+            variant="magenta"
+            label="Strain"
+            value="28%"
+            showGrip={true}
+          />
+          <TactilePillWidget
+            variant="amber"
+            label="Streak"
+            value="14D"
+          />
+          <TactilePillWidget
+            variant="cyan"
+            label="Align"
+            value="100%"
+          />
+        </div>
+
+        {/* Volt Companion Guidance Card (From Reference Image 4) */}
+        <div
+          className="ob-liquid-glass-subtle"
+          style={{
+            padding: '1.2rem',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            gap: '0.8rem',
+            textAlign: 'center'
+          }}
+        >
+          <VoltMascot
+            size="md"
+            state="explaining"
+            speechBubble="I'm here to guide you! Try thinking: what happens if resistance doubles?"
+          />
+          <div style={{ fontSize: '0.78rem', color: 'var(--ob-text-secondary)', lineHeight: 1.4 }}>
+            Volt adapts in real time to your inquiries and circuit experiments.
+          </div>
+        </div>
+
         {/* Scientific Principle Card */}
-        <div style={{
-          padding: '1.2rem',
-          background: 'rgba(255, 255, 255, 0.02)',
-          borderRadius: 'var(--ob-radius-md)',
-          border: '1px solid var(--ob-border-subtle)',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '0.6rem'
-        }}>
+        <div
+          className="ob-liquid-glass-subtle"
+          style={{
+            padding: '1.2rem',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '0.6rem'
+          }}
+        >
           <div style={{ fontSize: '0.72rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.8px', color: 'var(--ob-text-muted)' }}>
             Authoritative Definition
           </div>
@@ -129,25 +173,27 @@ export default function WorkstationLearn() {
 
         {/* Core Mathematical Relationship */}
         {conceptDetails?.key_formula && (
-          <div style={{
-            padding: '1.2rem',
-            background: 'rgba(56, 189, 248, 0.04)',
-            borderRadius: 'var(--ob-radius-md)',
-            border: '1px solid rgba(56, 189, 248, 0.18)',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '0.6rem'
-          }}>
+          <div
+            className="ob-liquid-glass-subtle"
+            style={{
+              padding: '1.2rem',
+              border: '1px solid rgba(56, 189, 248, 0.25)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '0.6rem'
+            }}
+          >
             <div style={{ fontSize: '0.72rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.8px', color: '#38bdf8' }}>
               Canonical Relationship
             </div>
-            <div style={{
-              fontSize: '1.15rem',
-              fontWeight: 800,
-              fontFamily: 'monospace',
-              color: '#38bdf8',
-              letterSpacing: '0.5px'
-            }}>
+            <div
+              className="ob-dot-matrix ob-dot-matrix-glow"
+              style={{
+                fontSize: '1.15rem',
+                color: '#38bdf8',
+                letterSpacing: '1px'
+              }}
+            >
               {conceptDetails.key_formula}
             </div>
           </div>
