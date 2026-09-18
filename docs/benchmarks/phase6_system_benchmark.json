@@ -1,0 +1,141 @@
+{
+  "benchmark_title": "Phase 6.6 End-to-End System Integration Benchmark",
+  "timestamp": "2026-09-18 15:19:57",
+  "telemetry": {
+    "platform": "Windows-11-10.0.26200-SP0",
+    "processor": "Intel64 Family 6 Model 158 Stepping 10, GenuineIntel",
+    "python_version": "3.12.6",
+    "cpu_count": 8,
+    "total_ram_gb": 7.86
+  },
+  "parameters": {
+    "iterations": 50,
+    "database": "C:\\Users\\91861\\.gemini\\antigravity\\scratch\\OneBuk\\DATABASE\\onebuk.db",
+    "knowledge_pack": "C:\\Users\\91861\\.gemini\\antigravity\\scratch\\OneBuk\\DATA\\knowledge_packs\\physics_electricity.pkg"
+  },
+  "summary": {
+    "intent_classification": {
+      "median_ms": 0.061,
+      "mean_ms": 0.104,
+      "p95_ms": 0.229,
+      "max_ms": 2.134
+    },
+    "hybrid_rag_retrieval": {
+      "median_ms": 2.179,
+      "mean_ms": 2.224,
+      "p95_ms": 2.689,
+      "max_ms": 2.963
+    },
+    "conversational_governor": {
+      "median_ms": 11.268,
+      "mean_ms": 12.123,
+      "p95_ms": 17.479,
+      "max_ms": 18.929
+    },
+    "task_engine_lifecycle": {
+      "median_ms": 0.614,
+      "mean_ms": 0.689,
+      "p95_ms": 1.322,
+      "max_ms": 1.555
+    },
+    "contextual_suggestions": {
+      "median_ms": 0.196,
+      "mean_ms": 0.788,
+      "p95_ms": 1.492,
+      "max_ms": 9.298
+    },
+    "mna_physics_solver": {
+      "median_ms": 0.137,
+      "mean_ms": 0.145,
+      "p95_ms": 0.215,
+      "max_ms": 0.24
+    },
+    "workstation_payload_aggregation": {
+      "median_ms": 6.012,
+      "mean_ms": 6.04,
+      "p95_ms": 7.351,
+      "max_ms": 8.586
+    },
+    "composite_end_to_end_turn": {
+      "median_ms": 21.415,
+      "mean_ms": 22.117,
+      "p95_ms": 30.039,
+      "max_ms": 30.226
+    },
+    "memory": {
+      "initial_rss_mb": 53.55,
+      "peak_rss_mb": 61.25,
+      "final_rss_mb": 61.25,
+      "delta_rss_mb": 7.7,
+      "pi4_idle_budget_mb": 250.0,
+      "status": "PASS"
+    }
+  },
+  "gates": [
+    {
+      "subsystem": "Intent Classification",
+      "median_ms": 0.061,
+      "p95_ms": 0.229,
+      "budget_ms": 1.0,
+      "verdict": "PASS",
+      "margin": "16.4x under"
+    },
+    {
+      "subsystem": "Edge Hybrid RAG",
+      "median_ms": 2.179,
+      "p95_ms": 2.179,
+      "budget_ms": 25.0,
+      "verdict": "PASS",
+      "margin": "11.5x under"
+    },
+    {
+      "subsystem": "Conversational Governor",
+      "median_ms": 11.268,
+      "p95_ms": 17.479,
+      "budget_ms": 20.0,
+      "verdict": "PASS",
+      "margin": "1.8x under"
+    },
+    {
+      "subsystem": "Task Engine Lifecycle",
+      "median_ms": 0.614,
+      "p95_ms": 1.322,
+      "budget_ms": 5.0,
+      "verdict": "PASS",
+      "margin": "8.1x under"
+    },
+    {
+      "subsystem": "Contextual Suggestions",
+      "median_ms": 0.196,
+      "p95_ms": 1.492,
+      "budget_ms": 5.0,
+      "verdict": "PASS",
+      "margin": "25.5x under"
+    },
+    {
+      "subsystem": "MNA Circuit Solver",
+      "median_ms": 0.137,
+      "p95_ms": 0.137,
+      "budget_ms": 2.0,
+      "verdict": "PASS",
+      "margin": "14.6x under"
+    },
+    {
+      "subsystem": "Workstation Aggregation",
+      "median_ms": 6.012,
+      "p95_ms": 6.012,
+      "budget_ms": 15.0,
+      "verdict": "PASS",
+      "margin": "2.5x under"
+    },
+    {
+      "subsystem": "Composite End-to-End Turn",
+      "median_ms": 21.415,
+      "p95_ms": 21.415,
+      "budget_ms": 50.0,
+      "verdict": "PASS",
+      "margin": "2.3x under"
+    }
+  ],
+  "overall_verdict": "PASS"
+}
