@@ -176,8 +176,10 @@ class StudentBrain:
         conn = conn or self._get_connection()
         cursor = conn.cursor()
         
-        # Ensure student exists
+        # Ensure student and concept exist in master tables
         cursor.execute("INSERT OR IGNORE INTO students (student_id, name) VALUES (?, ?)", (student_id, f"Student_{student_id}"))
+        domain_val = "Optics" if concept_id.startswith("OPT_") else ("Electric Circuits" if concept_id.startswith("EC_") else "General")
+        cursor.execute("INSERT OR IGNORE INTO concepts (concept_id, name, domain, description) VALUES (?, ?, ?, ?)", (concept_id, concept_id, domain_val, f"Concept {concept_id}"))
 
         cursor.execute("""
             SELECT * FROM student_concept_state WHERE student_id = ? AND concept_id = ?

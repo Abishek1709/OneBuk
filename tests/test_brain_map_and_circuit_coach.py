@@ -59,8 +59,9 @@ def test_brain_map_topic_filter_all(client):
 
 def test_circuit_state_aware_coach(client):
     """Verifies that the Socratic Coach is aware of live circuit parameters and answers intelligently."""
+    import uuid
     payload = {
-        "session_id": "sess_circuit_test",
+        "session_id": f"sess_circuit_test_{uuid.uuid4().hex[:8]}",
         "message": "why high voltage bust the bulb",
         "concept_id": "EC_05",
         "circuit_state": {

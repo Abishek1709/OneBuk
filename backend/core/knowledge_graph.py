@@ -45,7 +45,7 @@ class KnowledgeGraph:
             try:
                 conn = self._get_connection()
                 # 1. Nodes
-                rows = conn.execute("SELECT concept_id, name, difficulty, dependency_threshold, description FROM concepts").fetchall()
+                rows = conn.execute("SELECT concept_id, name, domain, difficulty, dependency_threshold, description FROM concepts").fetchall()
                 for r in rows:
                     cid = r["concept_id"]
                     self.concepts_data[cid] = dict(r)

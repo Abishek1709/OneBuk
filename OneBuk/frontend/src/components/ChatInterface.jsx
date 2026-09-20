@@ -528,6 +528,93 @@ const ChatInterface = ({ sessionId, conceptId = 'EC_01', signals = {}, mood = ''
                       </span>
                     </div>
                   )}
+
+                  {/* Conversational Reference Resolution & Representation Badges */}
+                  {msg.stage1.resolved_references && Object.keys(msg.stage1.resolved_references).length > 0 && (
+                    <div style={{
+                      marginTop: '0.45rem',
+                      display: 'flex',
+                      flexWrap: 'wrap',
+                      gap: '6px'
+                    }}>
+                      {Object.entries(msg.stage1.resolved_references).map(([pronoun, ent]) => (
+                        <span key={pronoun} style={{
+                          fontSize: '0.7rem',
+                          background: 'rgba(56, 189, 248, 0.15)',
+                          border: '1px solid rgba(56, 189, 248, 0.3)',
+                          borderRadius: '6px',
+                          padding: '2px 7px',
+                          color: '#38bdf8'
+                        }}>
+                          🎯 "{pronoun}" → <strong>{String(ent)}</strong>
+                        </span>
+                      ))}
+                      {msg.stage1.representation_mode && (
+                        <span style={{
+                          fontSize: '0.7rem',
+                          background: 'rgba(251, 191, 36, 0.15)',
+                          border: '1px solid rgba(251, 191, 36, 0.3)',
+                          borderRadius: '6px',
+                          padding: '2px 7px',
+                          color: '#fbbf24'
+                        }}>
+                          💡 {String(msg.stage1.representation_mode).replace(/_/g, ' ')}
+                        </span>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Interactive Cross-System Action Gateway Card */}
+                  {msg.stage1.cross_system_action && (
+                    <div style={{
+                      marginTop: '0.65rem',
+                      padding: '0.65rem 0.85rem',
+                      background: 'rgba(236, 72, 153, 0.12)',
+                      border: '1px solid rgba(236, 72, 153, 0.35)',
+                      borderRadius: '10px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '10px'
+                    }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <span style={{ fontSize: '1.1rem' }}>🚀</span>
+                        <div>
+                          <div style={{ fontSize: '0.78rem', fontWeight: 800, color: '#f472b6' }}>
+                            {msg.stage1.cross_system_action.label || 'OneBuk Action Gateway'}
+                          </div>
+                          <div style={{ fontSize: '0.7rem', color: '#cbd5e1' }}>
+                            Activated from your conversational inquiry
+                          </div>
+                        </div>
+                      </div>
+                      <button
+                        onClick={() => {
+                          const act = msg.stage1.cross_system_action;
+                          if (act.action === 'LAUNCH_SIMULATION') {
+                            window.location.href = '/lab';
+                          } else if (act.action === 'START_CHALLENGE') {
+                            window.location.href = '/arena';
+                          } else if (act.action === 'OPEN_BRAIN_MAP') {
+                            window.location.href = '/brainmap';
+                          }
+                        }}
+                        style={{
+                          background: '#ec4899',
+                          color: '#fff',
+                          border: 'none',
+                          borderRadius: '8px',
+                          padding: '5px 12px',
+                          fontSize: '0.76rem',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                          boxShadow: '0 2px 8px rgba(236, 72, 153, 0.4)'
+                        }}
+                      >
+                        Enter Facility →
+                      </button>
+                    </div>
+                  )}
                 </div>
               )}
 

@@ -1417,8 +1417,13 @@ def get_brain_map_data(student_id: int = 1, topic: Optional[str] = None):
                     for row in cur.fetchall():
                         c_id = row["concept_id"]
                         topic_val = (row["topic"] or "Extracted Curriculum").strip()
-                        dynamic_topics.add(topic_val)
-                        if any(n["id"] == c_id for n in all_nodes):
+                        existing_node = next((n for n in all_nodes if n["id"] == c_id), None)
+                        if existing_node:
+                            if topic_val and (existing_node.get("chapter") in ("General", "Electric Circuits", "Extracted Curriculum") or existing_node.get("name") == c_id):
+                                existing_node["chapter"] = topic_val
+                                existing_node["name"] = row["label"] or existing_node["name"]
+                                existing_node["description"] = row["definition"] or existing_node["description"]
+                                existing_node["definition"] = row["definition"] or existing_node["definition"]
                             continue
                         m_val = dyn_mastery.get(c_id, 0.25)
                         bkt = round(m_val, 3)

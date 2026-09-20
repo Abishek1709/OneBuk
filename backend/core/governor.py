@@ -35,6 +35,13 @@ from backend.core.intent_classifier import ConversationalIntentClassifier, Inten
 from backend.core.coach_service import CoachService
 from backend.core.memory_control_plane import MemoryControlPlane, MemoryType
 from backend.core.dialogue_manager import DialogueManager, DialogueRole, AffectiveState
+from backend.core.conversational_intelligence import (
+    conversational_engine,
+    ConversationalGoal,
+    RepresentationMode,
+    TurnInterpretation,
+    ConversationContext
+)
 
 DB_PATH = Path(__file__).resolve().parent.parent.parent / "DATABASE" / "onebuk.db"
 DEFAULT_PKG_PATH = Path(__file__).resolve().parent.parent.parent / "DATA" / "knowledge_packs" / "physics_electricity.pkg"
@@ -770,9 +777,15 @@ class Governor:
         except Exception as e:
             print(f"⚠️ MCP user memory store error: {e}")
 
-        # 1. Classify Intent (Deterministic Core)
-        intent_res = self.intent_classifier.classify(user_message, fallback_concept_id=concept_id)
-        target_concept = concept_id or intent_res.detected_concept_id or "EC_01"
+        # 1. Continuous Conversational Interpretation & Multi-Turn Context (Conversational Intelligence Engine)
+        interp, conv_ctx, ret_plan = conversational_engine.process_turn_input(
+            student_id=student_id,
+            session_id=session_id,
+            user_message=user_message,
+            concept_id=concept_id
+        )
+        intent_res = self.intent_classifier.classify(user_message, fallback_concept_id=interp.concept_id)
+        target_concept = interp.concept_id or concept_id or intent_res.detected_concept_id or "EC_01"
 
         # 2. State Before
         state_before = self.brain.get_concept_state(student_id, target_concept)
@@ -786,15 +799,16 @@ class Governor:
             if p_state.get("mastery_score", 0.0) < 70.0:
                 prereq_gaps.append(p)
 
-        # 4. RAG Knowledge Retrieval
+        # 4. RAG Knowledge Retrieval (Retrieval Planner Governed)
         retrieved_chunks = []
         active_retriever = retriever or self.retriever
 
-        if active_retriever:
+        if active_retriever and ret_plan.get("should_retrieve", True):
+            search_query = ret_plan.get("query") or user_message
             try:
                 retrieved_chunks = active_retriever.retrieve(
-                    query=user_message,
-                    top_k=2,
+                    query=search_query,
+                    top_k=ret_plan.get("top_k", 2),
                     active_concept_id=target_concept,
                     prerequisite_gaps=prereq_gaps
                 )
@@ -820,8 +834,19 @@ class Governor:
         diagnosis = self.diagnostic.diagnose(evidence, state_after, student_id)
         directive = self.pedagogy.arbitrate(diagnosis, state_after)
 
-        # Specialize directive based on intent
-        if intent_res.intent == IntentType.HINT_REQUEST:
+        # Specialize directive based on Conversational Goal & Intent
+        if interp.goal in [ConversationalGoal.DEFINITION, ConversationalGoal.DIRECT_ANSWER_DEMAND]:
+            directive.strategy = "FOUNDATIONAL_EXPLANATION"
+            directive.scaffolding_level = "LOW"
+        elif interp.goal == ConversationalGoal.ANALOGY_REQUEST:
+            directive.strategy = "FOUNDATIONAL_EXPLANATION"
+        elif interp.goal == ConversationalGoal.CONCRETE_EXAMPLE:
+            directive.strategy = "FOUNDATIONAL_EXPLANATION"
+        elif interp.goal == ConversationalGoal.SIMULATION_REQUEST:
+            directive.strategy = "SIMULATION_EXPERIMENT"
+        elif interp.goal == ConversationalGoal.QUIZ_REQUEST:
+            directive.strategy = "DIAGNOSTIC_CHALLENGE"
+        elif intent_res.intent == IntentType.HINT_REQUEST:
             directive.strategy = "COGNITIVE_LOAD_REDUCTION"
             directive.scaffolding_level = "HIGH"
         elif intent_res.intent == IntentType.CONFUSION_SIGNAL:
@@ -875,7 +900,7 @@ class Governor:
         mental_model_anchor = coach_svc.deterministic_provider.ANALOGIES.get(
             target_concept,
             coach_svc.deterministic_provider.ANALOGIES.get(
-                concept_name, "Let's examine the foundational principles of electrical circuits."
+                concept_name, "Let's examine the foundational principles of physical science."
             )
         )
 
@@ -897,6 +922,10 @@ class Governor:
             "mental_model_anchor": mental_model_anchor,
             "citation": citation_str,
             "citations": citations_payload,
+            "cross_system_action": interp.cross_system_action,
+            "resolved_references": interp.resolved_references,
+            "representation_mode": interp.response_mode.value,
+            "conversational_goal": interp.goal.value,
             "deterministic_ms": round(t_deterministic_ms, 2)
         }
         yield {
@@ -933,7 +962,9 @@ class Governor:
             retrieved_chunks=retrieved_chunks,
             circuit_state=circuit_state,
             recalled_memories=recalled_memories,
-            dialogue_role=dialogue_role.value
+            dialogue_role=dialogue_role.value,
+            interp=interp,
+            conv_ctx=conv_ctx
         )
 
         for token in token_stream:
@@ -963,6 +994,14 @@ class Governor:
             coach_response_text = coach_svc.enforce_socratic_shield(
                 coach_response_text, directive, concept_name, forbidden_answers=[]
             )
+
+        # Finalize turn through Conversational Intelligence Engine (Validation & Context Persistence)
+        coach_response_text, is_valid, violations = conversational_engine.finalize_turn_output(
+            ctx=conv_ctx,
+            interp=interp,
+            assistant_response=coach_response_text,
+            retrieved_chunks=retrieved_chunks
+        )
 
         # Store Assistant Response into MCP Short-Term Episodic Buffer
         try:
@@ -1034,6 +1073,10 @@ class Governor:
             "governor_rationale": governor_rationale,
             "intervention": directive.to_dict(),
             "coach_response": coach_response_text,
+            "cross_system_action": interp.cross_system_action,
+            "resolved_references": interp.resolved_references,
+            "representation_mode": interp.response_mode.value,
+            "conversational_goal": interp.goal.value,
             "shield_passed": shield_passed,
             "learner_outcome": "SOCRATIC_TURN_COMPLETED"
         }

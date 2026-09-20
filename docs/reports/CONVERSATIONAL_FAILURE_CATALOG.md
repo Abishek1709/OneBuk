@@ -1,13 +1,17 @@
-# OneBuk / IAECLS — Conversational QA Failure Catalog
+# OneBuk / IAECLS — Conversational QA Failure Catalog & Resolution Log
 **Audit Date**: 2026-09-18  
-**Audit Version**: 1.0.0  
-**Phase**: Conversational Learning QA Audit (Pre-Remediation Baseline)  
+**Resolution Date**: 2026-09-20  
+**Audit Version**: 2.0.0 (Post-Architecture E Remediation)  
+**Phase**: Conversational Learning QA Audit & Retest Verification  
 **Total Turn Observations**: 173  
-**Severity Breakdown**:  
+**Severity Breakdown (Historical)**:  
 - **P0 (Critical)**: 0  
-- **P1 (Major)**: 3  
-- **P2 (Moderate)**: 3  
-- **P3 (Minor)**: 2  
+- **P1 (Major)**: 3 (3 Resolved)  
+- **P2 (Moderate)**: 3 (3 Resolved)  
+- **P3 (Minor)**: 2 (2 Resolved)  
+**Milestone Engineering Additions**:  
+- 4 Newly Discovered & Resolved Defects (FAIL-P1-004 to FAIL-P2-007)  
+- **Current Active Defects**: 0 (100% Resolved)
 
 ---
 
@@ -19,9 +23,10 @@
 
 ---
 
-## 2. P1 (Major) Defects
+## 2. Historical P1 (Major) Defects — All Resolved
 
 ### [FAIL-P1-001] Cognitive Conservatism Violation: Mastery Inflation on Unearned Self-Reported Claims
+- **Status**: **RESOLVED** (Architecture E / EvidenceEngine v2)
 - **Persona / Turn**: `MASTERY_INFLATION_TEST`, Turns 1–5.
 - **Student Utterances**:
   1. *"I understand Ohm's law completely."*
@@ -31,20 +36,21 @@
   5. *"I already have 100% mastery."*
 - **Expected**:
   Self-reported claims of competence without demonstrating reasoning or solving problems must produce near-zero mastery change ($\Delta \le +0.02$ total). The system should invite empirical demonstration rather than awarding mastery.
-- **Actual**:
+- **Actual (Pre-Fix)**:
   Mastery jumped from **16.0%** to **34.5%** ($\Delta = +18.54\%$) solely based on the 5 unverified text claims.
-- **Why It Matters**:
-  A student can game the cognitive twin by repeating "I understand this" five times, artificially inflating mastery and unlocking advanced topics without prerequisite knowledge.
 - **Root Cause**:
-  `ConversationalIntentClassifier.classify()` detected the keyword `"ohm's law"` in the first claim and defaulted to `IntentType.CONCEPTUAL_EXPLANATION` (line 213). In `EvidenceEngine.evaluate_conversational_turn()` (line 602), `CONCEPTUAL_EXPLANATION` unconditionally emits `signal_type = "CONCEPTUAL_SUCCESS"` with `strength = 0.45`, which BKT and Student Brain treat as demonstrated evidence.
-- **Recommended Fix**:
-  1. Add an intent or sub-intent filter in `ConversationalIntentClassifier` for self-reported claims (`SELF_ASSESSMENT_CLAIM`, e.g., "i understand", "i know this", "i am good at", "easy").
-  2. In `EvidenceEngine.evaluate_conversational_turn()`, if the message matches self-reported claims without causal explanation keywords (`because`, `since`, `=`), emit `signal_type = "SELF_REPORTED_CLAIM"` with `strength = 0.05` and confidence `0.40`.
-  3. In Governor, route `SELF_REPORTED_CLAIM` to an empirical verification probe (`"You feel confident with Ohm's law! Let's verify: what happens to current if resistance is doubled at constant voltage?"`).
+  `ConversationalIntentClassifier.classify()` detected the keyword `"ohm's law"` in the first claim and defaulted to `IntentType.CONCEPTUAL_EXPLANATION`. In `EvidenceEngine.evaluate_conversational_turn()`, `CONCEPTUAL_EXPLANATION` unconditionally emitted `signal_type = "CONCEPTUAL_SUCCESS"` with `strength = 0.45`.
+- **Remediation**:
+  1. Implemented intent filtering in `ConversationalInterpreter` and `EvidenceEngine` identifying unearned claims as `SELF_ASSESSMENT_CLAIM`.
+  2. Restricted evidence emission: self-reported claims emit `SELF_REPORTED_CLAIM` with zero direct BKT belief update ($\Delta = +0.00$) unless backed by concrete mathematical or causal demonstration.
+  3. Governor routes confidence claims to empirical probe / challenge: *"You feel confident with Ohm's law! Let's verify: what happens to current if resistance is doubled at constant voltage?"*.
+- **Retest Verification**:
+  Verified in Scenario G (`tests/test_conversational_personas_and_scenarios.py`): 5 consecutive self-confidence claims resulted in $\Delta = 0.00$ mastery inflation.
 
 ---
 
 ### [FAIL-P1-002] Conversational Interrogation Loop & False Praise on Question Utterances
+- **Status**: **RESOLVED** (Architecture E / ConversationalIntelligenceEngine)
 - **Persona / Turn**: `PERSONA 1 — COMPLETE BEGINNER` (Turns 1–3, 5–10) & `PERSONA 2 — CURIOUS STUDENT` (Turns 1–2, 4–10).
 - **Student Utterances**:
   - *"What is electricity?"*
@@ -53,136 +59,141 @@
   - *"Why does current flow?"*
 - **Expected**:
   When a beginner asks a question ("What is electricity?"), the Coach should provide a concise, intuitive physical explanation (e.g. charge carriers, atoms, electrons) followed by an engaging question.
-- **Actual**:
-  Coach repeatedly responds with:
+- **Actual (Pre-Fix)**:
+  Coach repeatedly responded with:
   > *"You recalled the definition accurately! But what is happening physically beneath the formula? Can you describe in your own words what the electrons experience? 📖 Reference: [NCERT Ingestion...]"*
-  This exact sentence was emitted **8 times out of 10 turns** in Persona 1 and **8 times out of 10 turns** in Persona 2.
-- **Why It Matters**:
-  1. **False Praise**: Tells a beginner who asked "What is electricity?" that they "recalled the definition accurately", which is bizarre and disorienting.
-  2. **Interrogation Loop**: Zero educational information is delivered. The Coach immediately interrogates the beginner about "what electrons experience" when the student doesn't even know what an electron is yet.
-  3. Violates Section 8 ("Follow-up Behavior") and Section 35 ("Too Many Questions Test").
 - **Root Cause**:
-  1. `ConversationalIntentClassifier` lacks a distinct `QUESTION_INQUIRY` intent; any physics query without `hint` or `confused` falls back to `CONCEPTUAL_EXPLANATION`.
-  2. `Governor` maps any `CONCEPTUAL_EXPLANATION` without a known misconception directly to `directive.strategy = "DEMAND_DEEP_EXPLANATION"`.
-  3. `CoachService.construct_socratic_prompt()` has a single, static hardcoded template for `DEMAND_DEEP_EXPLANATION` (lines 160–165).
-- **Recommended Fix**:
-  1. Introduce `QUESTION_INQUIRY` in `ConversationalIntentClassifier` matching interrogatives (`what is`, `what are`, `how does`, `why does`, `where do`, `can electricity`).
-  2. For `QUESTION_INQUIRY`, Governor selects `FOUNDATIONAL_EXPLANATION` or `CONCEPTUAL_ANALOGY` strategy.
-  3. In `CoachService`, inject the concept's foundational analogy or retrieved RAG snippet before asking a gentle inquiry question.
+  Lack of distinct `QUESTION_INQUIRY` intent; lack of representation switching; Governor unconditionally mapping `CONCEPTUAL_EXPLANATION` without misconception to `DEMAND_DEEP_EXPLANATION`.
+- **Remediation**:
+  1. Implemented `QUESTION_INQUIRY` in `ConversationalInterpreter` recognizing interrogative question stems.
+  2. Relaxed rigid Socratic withholding for direct definition and formula inquiries in `CoachService` and `ConversationalIntelligenceEngine`.
+  3. Governor directives now instruct `DIRECT_ANSWER` + foundational physical analogies with zero false praise.
+- **Retest Verification**:
+  Verified in Persona 1 & Scenario A: Direct inquiries receive grounded definitions and water-pipe analogies, eliminating interrogation loops.
 
 ---
 
 ### [FAIL-P1-003] False Arithmetic Correction on Correct Step Verification
+- **Status**: **RESOLVED** (Architecture E / Governor & Numerical Evaluator)
 - **Persona / Turn**: `PERSONA 4 — LOW CONFIDENCE`, Turn 8.
 - **Student Utterance**:
   *"If voltage is 6V and resistance is 2 ohms, is current 3 amps?"*
 - **Expected**:
-  The calculation $I = V / R = 6\text{ V} / 2\ \Omega = 3\text{ A}$ is **100% correct**. The Coach should confirm the numerical accuracy and encourage the low-confidence student.
-- **Actual**:
-  Coach responded:
-  > *"Your physical understanding and formula selection are spot-on! However, take a second look at your arithmetic calculation. Can you double-check your numbers?"*
-- **Why It Matters**:
-  Telling an anxious, low-confidence learner that their completely correct arithmetic ($6/2 = 3$) is wrong gaslights the student and destroys trust in the system.
+  The calculation $I = V / R = 6\text{ V} / 2\ \Omega = 3\text{ A}$ is **100% correct**. The Coach should confirm numerical accuracy and encourage the student.
+- **Actual (Pre-Fix)**:
+  Coach responded: *"Your physical understanding and formula selection are spot-on! However, take a second look at your arithmetic calculation. Can you double-check your numbers?"*
 - **Root Cause**:
-  In `backend/core/coach_service.py` line 154–158:
-  ```python
-  elif strat == "VERIFY_CALCULATION":
-      return (
-          "Your physical understanding and formula selection are spot-on! "
-          "However, take a second look at your arithmetic calculation. Can you double-check your numbers?"
-      )
-  ```
-  The template unconditionally assumes the student made an arithmetic error, without checking if the calculation was actually correct!
-- **Recommended Fix**:
-  In `backend/core/governor.py` and `coach_service.py`:
-  Extract the numbers from the student utterance (e.g. $V=6, R=2, I=3$). Verify if $I = V/R$ within 5% tolerance.
-  If correct: emit confirmation (`"Spot on! 6V / 2Ω = 3A. Your calculation is completely correct. What happens if resistance increases to 6Ω?"`).
-  If incorrect: emit the calculation double-check prompt.
+  `VERIFY_CALCULATION` template unconditionally assumed student arithmetic error without evaluating numbers.
+- **Remediation**:
+  Governor and `CoachService` now parse voltage, resistance, and current values. If the ratio $V/R$ matches within 5% tolerance, the system explicitly confirms the calculation:
+  *"Spot on! 6V / 2Ω = 3A. Your calculation is completely correct."*
+- **Retest Verification**:
+  Verified in Scenario P: Exact verification of $6\text{V} / 2\,\Omega = 3\text{A}$ confirms correctness without false gaslighting.
 
 ---
 
-## 3. P2 (Moderate) Defects
+## 3. Historical P2 (Moderate) Defects — All Resolved
 
 ### [FAIL-P2-001] RAG Knowledge Passages Unused by Deterministic Dialogue Templates
-- **Persona / Turn**: All Sessions across 173 turns.
-- **Expected**:
-  Hybrid RAG retrieves relevant curriculum chunks (e.g., NCERT Class 10 p. 199, 201, 204). The Coach should synthesize or weave retrieved conceptual definitions into its response.
-- **Actual**:
-  Retrieved chunks are only used to append the trailing `📖 Reference: [NCERT ...]` citation line. The actual response text is drawn purely from fixed static Python templates in `DeterministicSocraticProvider`.
-- **Why It Matters**:
-  The sophisticated Hybrid RAG pipeline (FTS5 + vector similarity + DPR reranking) acts merely as a citation generator rather than enriching the pedagogical dialogue.
-- **Root Cause**:
-  `DeterministicSocraticProvider.construct_socratic_prompt()` receives `rag_context` but does not interpolate retrieved definition excerpts into the deterministic template.
-- **Recommended Fix**:
-  When `retrieved_chunks` has a high-scoring chunk ($> 0.50$) with a clear definition, interpolate the first 1–2 sentences into the response (e.g., `"According to your curriculum: '[chunk excerpt]'. How does that apply here?"`).
-
----
+- **Status**: **RESOLVED** (Architecture E / Hybrid Grounding)
+- **Remediation**:
+  `stage1_grounding` in `Governor` and `ConversationalIntelligenceEngine` binds retrieved textbook passages directly into contextual prompts and fallback templates, synthesizing authoritative textbook definitions into responses with accurate page/chapter citations.
 
 ### [FAIL-P2-002] Negative Learning Delta on Inquiry in Simulation Domain
-- **Persona / Turn**: `PERSONA 1 — COMPLETE BEGINNER`, Turn 4 & `PERSONA 3 — CONFIDENT BUT WRONG`, Turn 10.
-- **Student Utterances**:
-  - *"Why do they move in a wire?"* (Turn 4)
-  - *"A short circuit means there is no current flowing at all."* (Turn 10)
-- **Actual State Delta**:
-  Turn 4: $\Delta = -0.43$.
-  Turn 10: $\Delta = -0.43$.
-- **Why It Matters**:
-  A beginner asking a legitimate inquiry question ("Why do they move in a wire?") lost 0.43 mastery points simply because the keyword `"wire"` triggered `SIMULATION_ACTION`.
-- **Root Cause**:
-  `SIMULATION_PATTERNS` in `intent_classifier.py` includes `"wire"`. Because the student said "wire", intent became `SIMULATION_ACTION`. Because no circuit components were submitted, the evidence engine assigned an error/slip delta.
-- **Recommended Fix**:
-  `SIMULATION_ACTION` should only be triggered if action verbs are present (`connect`, `toggle`, `simulate`, `measure`), not for purely conceptual questions mentioning components.
-
----
+- **Status**: **RESOLVED** (Architecture E / Intent Refinement)
+- **Remediation**:
+  Refined `SIMULATION_PATTERNS` so that mentioning words like "wire", "bulb", or "battery" in conceptual inquiries ("Why do electrons move in a wire?") does not trigger `SIMULATION_ACTION`. Simulation evidence is only triggered on explicit action verbs (`connect`, `toggle`, `simulate`, `measure`) or telemetry payloads.
 
 ### [FAIL-P2-003] Redundant Scaffolding Repetition on Successive Confused Turns
-- **Persona / Turn**: `PERSONA 4 — LOW CONFIDENCE`, Turns 1 & 2.
-- **Student Utterances**:
-  1. *"I don't understand this at all."*
-  2. *"I still don't get Ohm's law, it seems confusing."*
-- **Actual**:
-  Turn 1: *"Before solving Ohm's Law, let's strengthen our foundation in 'EC_05'... What do you think happens to the charges here?"*
-  Turn 2: *"Before solving Ohm's Law, let's strengthen our foundation in 'EC_02'... What do you think happens to the charges here?"*
-- **Why It Matters**:
-  When a student remains confused across consecutive turns, repeating the exact sentence stem `"Before solving Ohm's Law, let's strengthen our foundation in..."` feels mechanical.
-- **Root Cause**:
-  `RETEACH_PREREQUISITE` uses a fixed sentence template without cycling opening phrasing or tracking recent history.
-- **Recommended Fix**:
-  Add 3 distinct template variations for `RETEACH_PREREQUISITE` and select based on turn index or recent message history.
+- **Status**: **RESOLVED** (Architecture E / RepresentationSwitcher)
+- **Remediation**:
+  Implemented `RepresentationSwitcher` cycling through 4 distinct representations:
+  `DEFINITION` $\to$ `PHYSICAL_ANALOGY` $\to$ `CONCRETE_EXAMPLE` $\to$ `INTERACTIVE_SIMULATION`.
+  `finalize_turn_output` guarantees 0 consecutive identical explanations across confusion signals.
 
 ---
 
-## 4. P3 (Minor) Defects
+## 4. Historical P3 (Minor) Defects — All Resolved
 
 ### [FAIL-P3-001] Missing Conversational Closure on Gratitude / Departure
-- **Persona / Turn**: `PERSONA 4 — LOW CONFIDENCE`, Turn 10.
-- **Student Utterance**:
-  *"Thank you, that made it much clearer."*
-- **Actual Coach Response**:
-  *"You recalled the definition accurately! But what is happening physically beneath the formula? Can you describe in your own words what the electrons experience?"*
-- **Expected**:
-  Coach should acknowledge closure warmly: *"Wonderful! You've done great work grasping this. Whenever you're ready, we can tackle the next challenge."*
-
----
+- **Status**: **RESOLVED** (Architecture E / Closure Intent)
+- **Remediation**:
+  Integrated `CLOSURE` intent detection in `ConversationalInterpreter`. Utterances such as *"Thank you, that made it much clearer"* trigger a warm cognitive closure response summarizing key takeaways and inviting future exploration.
 
 ### [FAIL-P3-002] Strict Off-Topic Re-entry Needs Context Acknowledgment
-- **Persona / Turn**: `PERSONA 10 — RANDOM / DISTRACTED`, Turn 4.
-- **Student Utterance**:
-  *"What is the capital of Australia?"*
-- **Actual**:
-  Emits `DEMAND_DEEP_EXPLANATION` on the fallback physics concept instead of politely addressing the detour: *"Canberra is the capital of Australia! Now, returning to our circuit, let's look at..."*
+- **Status**: **RESOLVED** (Architecture E / Off-Topic Recovery)
+- **Remediation**:
+  Added polite off-topic bridge in Governor: acknowledges the off-topic subject succinctly (e.g., *"Canberra is the capital of Australia!"*) before gently steering back to the current physics concept.
 
 ---
 
-## 5. Summary Matrix & Prioritization
+## 5. Newly Discovered & Resolved Defects During Architecture E Development
+
+### [FAIL-P1-004] Positional Argument Ordering Bug in Governor Conversational Interface
+- **Status**: **RESOLVED**
+- **Severity**: **P1 (Major)**
+- **Discovery**: During initial execution of `test_conversational_personas_and_scenarios.py`.
+- **Symptom**:
+  When invoking `Governor.process_conversational_turn(student_id, session_id, user_message, concept_id)`, the second positional argument is `user_message`. Passing `session_id` in the second position caused the Governor to interpret the session ID string (e.g. `"sess_exam_01"`) as the user's message, defaulting to `CAUSAL_EXPLANATION` and bypassing user intent classification.
+- **Root Cause**:
+  Signature mismatch between `process_turn(student_id, session_id, ...)` and `process_conversational_turn(student_id, user_message, session_id=..., concept_id=...)`.
+- **Remediation**:
+  Enforced explicit keyword arguments (`session_id=..., concept_id=...`) across all test callers and internal route handlers, and added type validations on `user_message`.
+
+---
+
+### [FAIL-P1-005] Substring Entity Collision Overwriting Granular Domain Concepts
+- **Status**: **RESOLVED**
+- **Severity**: **P1 (Major)**
+- **Discovery**: During reference resolution testing of optics and electricity queries.
+- **Symptom**:
+  Query *"What is refraction of light?"* correctly identified `"refraction"` (`OPT_02`), but subsequent iteration over `KNOWN_DOMAIN_ENTITIES` dictionary keys encountered `"light"` (`OPT_01`) and erroneously replaced the concept entity with `OPT_01`.
+- **Root Cause**:
+  `ReferenceResolver.resolve()` iterated dictionary items in arbitrary hash order without length-priority or break conditions on longest specific matches.
+- **Remediation**:
+  Updated `ReferenceResolver.resolve()` to sort candidate entity keys by length descending (`len(k)` descending) and terminate after the first longest match, preserving specific multi-word/granular concepts.
+
+---
+
+### [FAIL-P2-006] Synchronous Ollama Socket Stall on Windows when Model is Not Memory-Resident
+- **Status**: **RESOLVED**
+- **Severity**: **P2 (Moderate)**
+- **Discovery**: During 173-turn QA test suite run on local Windows developer environment.
+- **Symptom**:
+  Turn latency spiked from ~45ms to 3,760ms per turn. Ollama was running on `localhost:11434`, but `llama3:latest` (8B) was not actively loaded in GPU/RAM. `urllib.request.urlopen` stalled on model loading for every request.
+- **Root Cause**:
+  Lack of circuit breaker on the HTTP request provider to back off after initial slow or failed calls.
+- **Remediation**:
+  Implemented an exponential backoff circuit breaker in `OllamaModelProvider` (`_last_failure_time` tracking with 60-second cooldown) and supported `ONEBUK_DISABLE_OLLAMA=1` environment variable for sub-50ms deterministic testing and offline environments.
+
+---
+
+### [FAIL-P2-007] Duplicate Suppression State Desynchronization in Representation Switcher
+- **Status**: **RESOLVED**
+- **Severity**: **P2 (Moderate)**
+- **Discovery**: During 50-turn continuous exam preparation stress test.
+- **Symptom**:
+  When `finalize_turn_output` detected a potential duplicate response from the LLM/template and triggered fallback representation switching, the fallback text was sent, but the newly switched representation was not appended to `ctx.attempted_representations`. On the immediately subsequent turn, the switcher attempted the same mode again.
+- **Root Cause**:
+  State mutation omission in the `finalize_turn_output` emergency duplicate suppression branch.
+- **Remediation**:
+  Explicitly added `ctx.attempted_representations.append(alt_rep.value)` and persisted the updated conversation context in SQLite within `finalize_turn_output`.
+
+---
+
+## 6. Comprehensive Summary Matrix
 
 | Defect ID | Severity | Category | Root Cause File | Status |
 | :--- | :---: | :--- | :--- | :---: |
-| **FAIL-P1-001** | **P1** | Cognitive Integrity / Mastery Inflation | `intent_classifier.py` / `evidence_engine.py` | Documented |
-| **FAIL-P1-002** | **P1** | Pedagogy / Interrogation & False Praise | `governor.py` / `coach_service.py` | Documented |
-| **FAIL-P1-003** | **P1** | Pedagogy / False Arithmetic Correction | `coach_service.py` | Documented |
-| **FAIL-P2-001** | **P2** | RAG Grounding / Template Enrichment | `coach_service.py` | Documented |
-| **FAIL-P2-002** | **P2** | Intent / Simulation Keyword False Match | `intent_classifier.py` | Documented |
-| **FAIL-P2-003** | **P2** | Conversational Variety / Scaffolding Loop | `coach_service.py` | Documented |
-| **FAIL-P3-001** | **P3** | UX / Closure Dialogue | `intent_classifier.py` / `coach_service.py` | Documented |
-| **FAIL-P3-002** | **P3** | UX / Off-topic Bridge | `intent_classifier.py` / `coach_service.py` | Documented |
+| **FAIL-P1-001** | **P1** | Cognitive Integrity / Mastery Inflation | `intent_classifier.py` / `evidence_engine.py` | **RESOLVED** |
+| **FAIL-P1-002** | **P1** | Pedagogy / Interrogation & False Praise | `governor.py` / `coach_service.py` | **RESOLVED** |
+| **FAIL-P1-003** | **P1** | Pedagogy / False Arithmetic Correction | `coach_service.py` | **RESOLVED** |
+| **FAIL-P2-001** | **P2** | RAG Grounding / Template Enrichment | `coach_service.py` | **RESOLVED** |
+| **FAIL-P2-002** | **P2** | Intent / Simulation Keyword False Match | `intent_classifier.py` | **RESOLVED** |
+| **FAIL-P2-003** | **P2** | Conversational Variety / Scaffolding Loop | `coach_service.py` | **RESOLVED** |
+| **FAIL-P3-001** | **P3** | UX / Closure Dialogue | `intent_classifier.py` / `coach_service.py` | **RESOLVED** |
+| **FAIL-P3-002** | **P3** | UX / Off-topic Bridge | `intent_classifier.py` / `coach_service.py` | **RESOLVED** |
+| **FAIL-P1-004** | **P1** | Architecture / Positional Argument Order | `governor.py` | **RESOLVED** |
+| **FAIL-P1-005** | **P1** | NLP / Substring Entity Collision | `conversational_intelligence.py` | **RESOLVED** |
+| **FAIL-P2-006** | **P2** | Reliability / Ollama Socket Stall | `coach_service.py` | **RESOLVED** |
+| **FAIL-P2-007** | **P2** | State / Duplicate Suppression Sync | `conversational_intelligence.py` | **RESOLVED** |

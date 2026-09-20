@@ -10,6 +10,8 @@ Dual-mode Socratic dialogue generator:
 4. Clamps token budgets (<= 80 tokens) and streams tokens to UI via SSE/WebSockets.
 """
 
+import os
+import time
 import re
 import json
 import urllib.request
@@ -84,12 +86,20 @@ class SemanticPhysicsSocraticProvider(ModelProvider):
 class OllamaModelProvider(ModelProvider):
     """
     Connects to local Ollama instance (e.g. llama3, gemma3) for dynamic LLM Socratic generation.
+    Includes circuit breaker and fast-fail backoff if Ollama is unresponsive.
     """
+    _last_failure_time: float = 0.0
+    _backoff_seconds: float = 60.0
+
     def __init__(self, model_name: str = "llama3:latest", host: str = "http://127.0.0.1:11434"):
         self.model_name = model_name
         self.host = host
 
     def generate_stream(self, system_prompt: str, user_prompt: str, max_tokens: int = 80) -> Iterator[str]:
+        if os.environ.get("ONEBUK_DISABLE_OLLAMA") == "1":
+            return
+        if time.time() - OllamaModelProvider._last_failure_time < OllamaModelProvider._backoff_seconds:
+            return
         try:
             req = urllib.request.Request(
                 f"{self.host}/api/chat",
@@ -107,7 +117,7 @@ class OllamaModelProvider(ModelProvider):
                 }).encode("utf-8"),
                 headers={"Content-Type": "application/json"}
             )
-            with urllib.request.urlopen(req, timeout=3.5) as resp:
+            with urllib.request.urlopen(req, timeout=1.0) as resp:
                 for line in resp:
                     if line:
                         chunk = json.loads(line.decode("utf-8"))
@@ -118,6 +128,7 @@ class OllamaModelProvider(ModelProvider):
                         if chunk.get("done", False):
                             break
         except Exception:
+            OllamaModelProvider._last_failure_time = time.time()
             return
 
 
@@ -215,15 +226,138 @@ class CoachService:
         retrieved_chunks: Optional[List[Any]] = None,
         circuit_state: Optional[Dict[str, Any]] = None,
         recalled_memories: Optional[List[Dict[str, Any]]] = None,
-        dialogue_role: Optional[str] = None
+        dialogue_role: Optional[str] = None,
+        interp: Optional[Any] = None,
+        conv_ctx: Optional[Any] = None
     ) -> str:
         """
         Builds the tailored pedagogical inquiry based on the Governor directive,
-        the student's exact inquiry, live circuit simulation parameters, recalled memory, and retrieved curriculum context.
+        the student's exact inquiry, live circuit simulation parameters, recalled memory, retrieved curriculum context,
+        and deep Conversational Intelligence interpretation.
         """
         strat = directive.strategy
         target = directive.target_concept
         clean_ans = (student_answer or "").strip().lower()
+
+        # 0. Conversational Intelligence Goal Dispatches
+        if interp:
+            from backend.core.conversational_intelligence import ConversationalGoal, RepresentationMode
+
+            # A. Conversation Repair: Not what I asked
+            if interp.goal == ConversationalGoal.REPAIR_NOT_WHAT_I_ASKED:
+                return (
+                    "My sincere apologies for misunderstanding! Let's get right back on track: "
+                    "what specific question or concept would you like us to explore?"
+                )
+
+            # B. Conversation Repair: Still confused / Repeating yourself -> Representation Switch
+            if interp.goal in [ConversationalGoal.REPAIR_STILL_CONFUSED, ConversationalGoal.REPAIR_REPEATING_YOURSELF]:
+                if interp.response_mode == RepresentationMode.PHYSICAL_ANALOGY:
+                    analogy = self.deterministic_provider.ANALOGIES.get(
+                        target,
+                        "Think of this physical process like a bicycle transitioning from smooth pavement onto wet grass: the front wheel decelerates, altering the path."
+                    )
+                    return f"I hear you—let's completely switch our approach and look at an intuitive analogy instead. {analogy} Does this physical picture help it click?"
+                elif interp.response_mode == RepresentationMode.CONCRETE_EXAMPLE:
+                    return (
+                        "Let's step away from theoretical rules and examine a concrete real-world case: "
+                        "notice how physical components behave under standard conditions in everyday life. "
+                        "What happens when you observe the actual outcome?"
+                    )
+                else:
+                    return f"Let's switch our approach and strip away the complexity to look at the simplest foundational building block of {concept_name}. What is the fundamental property at work here?"
+
+            # C. Simulation Request
+            if interp.goal == ConversationalGoal.SIMULATION_REQUEST:
+                facility = (interp.cross_system_action or {}).get("facility", "simulation_lab")
+                return (
+                    f"I have prepared the interactive {facility.replace('_', ' ').title()} for you! "
+                    "You can adjust the parameters live on the bench (such as angles of incidence, refractive indices, or circuit resistances) "
+                    "to observe how the physical laws behave dynamically."
+                )
+
+            # D. Quiz / Challenge Request
+            if interp.goal == ConversationalGoal.QUIZ_REQUEST:
+                if str(target).startswith("OPT") or "refract" in clean_ans or "light" in clean_ans:
+                    return (
+                        "Let's test your understanding! A ray of light travels from air (n1 = 1.0) into glass (n2 = 1.5) at an angle of 30°. "
+                        "Will the refracted ray bend toward the normal or away from the normal, and why?"
+                    )
+                else:
+                    return (
+                        f"Challenge time on {concept_name}! If a 12V battery is connected across two 6Ω resistors in parallel, "
+                        "what is the total equivalent resistance, and what total current leaves the battery?"
+                    )
+
+            # E. Definition Request
+            if interp.goal == ConversationalGoal.DEFINITION or interp.question_type == "definition":
+                if "refract" in clean_ans or target == "OPT_02":
+                    return "Refraction is the phenomenon where a wave of light changes its direction of propagation at an interface between two different transparent media, caused by a change in its speed between the media."
+                elif "reflect" in clean_ans or target == "OPT_01":
+                    return "Reflection of light is the bouncing back of a light ray into the original medium when it strikes a reflective surface, obeying the law that the angle of incidence equals the angle of reflection."
+                elif "current" in clean_ans or target == "EC_02":
+                    return "Electric current is physically defined as the rate of flow of electric charge through any cross-section of a conductor: I = Q / t, measured in Amperes (Coulombs per second)."
+                elif "voltage" in clean_ans or target == "EC_03":
+                    return "Electric potential difference (voltage) is the work done per unit electric charge in moving it between two points in an electric circuit: V = W / Q, measured in Volts."
+                elif "resist" in clean_ans or target == "EC_04":
+                    return "Electrical resistance is the property of a conductor by virtue of which it opposes the flow of electric charge through it: R = V / I, measured in Ohms (Ω)."
+                elif "ohm" in clean_ans or target == "EC_05":
+                    return "Ohm's Law states that the current flowing through a conductor is directly proportional to the potential difference across its ends, provided temperature and physical conditions remain constant: V = I * R."
+                elif "coulomb" in clean_ans or "charge" in clean_ans or target == "EC_01":
+                    return "Electric charge is a fundamental physical property carried by subatomic particles; 1 Coulomb corresponds to approximately 6.24 x 10^18 elementary electron charges."
+                elif "snell" in clean_ans or "formula" in clean_ans:
+                    return "Snell's Law of refraction states that the ratio of the sine of the angle of incidence to the sine of the angle of refraction is equal to the ratio of the refractive indices of the two media: n1 * sin(θ1) = n2 * sin(θ2)."
+
+            # F. Causal "Why" Question with Reference Resolution
+            if interp.goal == ConversationalGoal.CAUSAL_EXPLANATION and interp.question_type == "why":
+                if "bend" in clean_ans or "refract" in clean_ans or target == "OPT_02" or "light" in str(interp.resolved_references):
+                    return (
+                        "Light bends during refraction because its wave speed changes as it crosses the boundary between media of differing optical densities. "
+                        "When light enters an optically denser medium like glass (n ≈ 1.5) from air (n ≈ 1.0), it slows down. The side of the wavefront entering first decelerates before the rest, pivoting the ray toward the normal line!"
+                    )
+                elif "parallel" in clean_ans or target == "EC_07":
+                    return (
+                        "In a parallel circuit, adding branches decreases total resistance because each new branch provides an additional path for electric charge to flow. "
+                        "Just like opening a second lane at a toll booth reduces traffic congestion, adding parallel branches increases the total conducting cross-section: 1/Req = 1/R1 + 1/R2."
+                    )
+
+            # G. Concrete Example Request
+            if interp.goal == ConversationalGoal.CONCRETE_EXAMPLE:
+                from backend.core.conversational_intelligence import conversational_engine
+                example = conversational_engine.representation_switcher.CONCRETE_EXAMPLES.get(target)
+                if example:
+                    return f"Here is a concrete real-world example: {example}"
+                if str(target).startswith("OPT") or "refract" in clean_ans or "light" in clean_ans:
+                    return (
+                        "Here is a classic real-world example: dip a straight pencil halfway into a transparent glass of water. "
+                        "The submerged portion of the pencil appears broken, magnified, and displaced upward at the water surface! "
+                        "This occurs because light rays originating from the pencil in water bend away from the normal upon exiting into air before reaching your eye."
+                    )
+                elif str(target).startswith("EC") or "circuit" in clean_ans or "current" in clean_ans:
+                    return (
+                        "Here is a concrete circuit example: suppose a 9V battery is connected to a 10Ω resistor. "
+                        "By Ohm's Law (I = V / R), a current of 9V / 10Ω = 0.9A flows. If you add an identical 10Ω resistor in series, total resistance doubles to 20Ω, cutting current in half to 0.45A!"
+                    )
+
+            # H. Analogy Request
+            if interp.goal == ConversationalGoal.ANALOGY_REQUEST:
+                if str(target).startswith("OPT") or "refract" in clean_ans or "light" in clean_ans:
+                    return (
+                        "Imagine a two-wheeled lawnmower rolling diagonally from smooth concrete patio onto thick, muddy grass. "
+                        "The first wheel to hit the mud slows down immediately, while the other wheel still on concrete keeps moving fast for a moment. "
+                        "This causes the entire mower to pivot sharply toward the mud! That is exactly why light bends toward the normal line in a slower optical medium."
+                    )
+                else:
+                    analogy = self.deterministic_provider.ANALOGIES.get(target, "Think of voltage like water pressure in a pipe pushing electric charge against resistance.")
+                    return f"Here is an intuitive physical analogy: {analogy}"
+
+            # I. Direct Answer Demand
+            if interp.goal == ConversationalGoal.DIRECT_ANSWER_DEMAND:
+                if rag_context:
+                    return f"Here is the direct explanation from the textbook: {rag_context.strip()[:200]}"
+                else:
+                    analogy = self.deterministic_provider.ANALOGIES.get(target, "")
+                    return f"Direct answer: for {concept_name}, {analogy}"
 
         # 1. Gratitude / Conversational Closure
         if re.search(r"\b(thank you|thanks|that helped|makes sense now|got it now|goodbye|bye)\b", clean_ans):
@@ -403,7 +537,9 @@ class CoachService:
         retrieved_chunks: Optional[List[Any]] = None,
         circuit_state: Optional[Dict[str, Any]] = None,
         recalled_memories: Optional[List[Dict[str, Any]]] = None,
-        dialogue_role: Optional[str] = None
+        dialogue_role: Optional[str] = None,
+        interp: Optional[Any] = None,
+        conv_ctx: Optional[Any] = None
     ) -> Iterator[str]:
         """Streams Socratic response tokens."""
         prompt_text = self.construct_socratic_prompt(
@@ -411,7 +547,9 @@ class CoachService:
             rag_context=rag_context, retrieved_chunks=retrieved_chunks,
             circuit_state=circuit_state,
             recalled_memories=recalled_memories,
-            dialogue_role=dialogue_role
+            dialogue_role=dialogue_role,
+            interp=interp,
+            conv_ctx=conv_ctx
         )
         yield from self.provider.generate_stream(self.SYSTEM_PROMPT, prompt_text, max_tokens=80)
 
@@ -424,7 +562,9 @@ class CoachService:
         retrieved_chunks: Optional[List[Any]] = None,
         circuit_state: Optional[Dict[str, Any]] = None,
         recalled_memories: Optional[List[Dict[str, Any]]] = None,
-        dialogue_role: Optional[str] = None
+        dialogue_role: Optional[str] = None,
+        interp: Optional[Any] = None,
+        conv_ctx: Optional[Any] = None
     ) -> str:
         """Returns the complete Socratic response string."""
         return "".join(list(self.generate_stream(
@@ -432,7 +572,9 @@ class CoachService:
             rag_context=rag_context, retrieved_chunks=retrieved_chunks,
             circuit_state=circuit_state,
             recalled_memories=recalled_memories,
-            dialogue_role=dialogue_role
+            dialogue_role=dialogue_role,
+            interp=interp,
+            conv_ctx=conv_ctx
         )))
 
     def validate_socratic_shield(self, response_text: str, forbidden_answers: Optional[List[str]] = None) -> bool:

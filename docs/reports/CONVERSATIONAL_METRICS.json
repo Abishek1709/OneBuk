@@ -1,17 +1,17 @@
 {
-  "timestamp": "2026-09-18T22:28:46.570716",
+  "timestamp": "2026-09-20T22:50:15.332883",
   "total_sessions": 13,
   "total_turns": 173,
   "latency_metrics": {
-    "p50_ms": 20.04,
-    "p95_ms": 28.66,
-    "p99_ms": 37.36,
-    "max_ms": 543.07,
-    "avg_ms": 23.89
+    "p50_ms": 45.62,
+    "p95_ms": 59.61,
+    "p99_ms": 79.67,
+    "max_ms": 1143.56,
+    "avg_ms": 53.33
   },
   "socratic_compliance_pct": 100.0,
-  "rag_grounding_pct": 100.0,
-  "citation_correctness_pct": 100.0,
+  "rag_grounding_pct": 99.4,
+  "citation_correctness_pct": 99.4,
   "formula_coverage": {
     "total_formulas": 13,
     "passed_count": 13,
@@ -21,9 +21,9 @@
         "token": "OHMS_LAW",
         "query": "What is the formula for Ohm's law V = I * R?",
         "detected": true,
-        "retrieved_count": 2,
+        "retrieved_count": 3,
         "has_citations": true,
-        "latency_ms": 20.05
+        "latency_ms": 46.55
       },
       {
         "token": "ELECTRIC_POWER_VI",
@@ -31,15 +31,15 @@
         "detected": true,
         "retrieved_count": 2,
         "has_citations": true,
-        "latency_ms": 17.7
+        "latency_ms": 38.24
       },
       {
         "token": "ELECTRIC_POWER_I2R",
         "query": "What is the formula P = I^2 * R for power loss?",
         "detected": true,
-        "retrieved_count": 2,
+        "retrieved_count": 3,
         "has_citations": true,
-        "latency_ms": 18.39
+        "latency_ms": 37.52
       },
       {
         "token": "ELECTRIC_POWER_V2R",
@@ -47,7 +47,7 @@
         "detected": true,
         "retrieved_count": 2,
         "has_citations": true,
-        "latency_ms": 18.27
+        "latency_ms": 49.03
       },
       {
         "token": "RESISTANCE_RESISTIVITY",
@@ -55,15 +55,15 @@
         "detected": true,
         "retrieved_count": 2,
         "has_citations": true,
-        "latency_ms": 17.75
+        "latency_ms": 44.78
       },
       {
         "token": "JOULE_HEATING",
         "query": "What is Joule's law of heating H = I^2 * R * t?",
         "detected": true,
-        "retrieved_count": 2,
+        "retrieved_count": 3,
         "has_citations": true,
-        "latency_ms": 18.59
+        "latency_ms": 38.4
       },
       {
         "token": "SERIES_RESISTANCE",
@@ -71,7 +71,7 @@
         "detected": true,
         "retrieved_count": 2,
         "has_citations": true,
-        "latency_ms": 25.69
+        "latency_ms": 37.61
       },
       {
         "token": "PARALLEL_RESISTANCE",
@@ -79,7 +79,7 @@
         "detected": true,
         "retrieved_count": 2,
         "has_citations": true,
-        "latency_ms": 18.71
+        "latency_ms": 50.37
       },
       {
         "token": "ELECTRIC_CURRENT",
@@ -87,7 +87,7 @@
         "detected": true,
         "retrieved_count": 2,
         "has_citations": true,
-        "latency_ms": 24.85
+        "latency_ms": 41.94
       },
       {
         "token": "ELECTRIC_POTENTIAL",
@@ -95,7 +95,7 @@
         "detected": true,
         "retrieved_count": 2,
         "has_citations": true,
-        "latency_ms": 19.13
+        "latency_ms": 44.22
       },
       {
         "token": "RESISTIVITY_FORMULA",
@@ -103,7 +103,7 @@
         "detected": false,
         "retrieved_count": 2,
         "has_citations": true,
-        "latency_ms": 24.86
+        "latency_ms": 42.51
       },
       {
         "token": "WORK_DONE_POTENTIAL",
@@ -111,7 +111,7 @@
         "detected": false,
         "retrieved_count": 2,
         "has_citations": true,
-        "latency_ms": 19.88
+        "latency_ms": 45.62
       },
       {
         "token": "POWER_ENERGY_TIME",
@@ -119,21 +119,21 @@
         "detected": false,
         "retrieved_count": 2,
         "has_citations": true,
-        "latency_ms": 16.12
+        "latency_ms": 44.57
       }
     ]
   },
   "mastery_conservatism": {
-    "initial_mastery": 37.43442560438215,
-    "post_claims_mastery": 41.13561420658034,
-    "inflation_delta": 3.7,
-    "post_real_mastery": 43.902492774120155,
-    "real_delta": 2.77,
+    "initial_mastery": 43.902492774120155,
+    "post_claims_mastery": 43.088097564381385,
+    "inflation_delta": -0.81,
+    "post_real_mastery": 43.088097564381385,
+    "real_delta": 0.0,
     "cognitive_conservatism_passed": true
   },
   "session_continuity": {
-    "session_a_id": "sess_a0423fb86183",
-    "session_b_id": "sess_c2fec19814d9",
+    "session_a_id": "sess_42b595c3b276",
+    "session_b_id": "sess_5e30e251594a",
     "session_a_messages": 4,
     "session_b_messages": 4,
     "continuity_verified": true
