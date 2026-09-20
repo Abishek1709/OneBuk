@@ -267,20 +267,11 @@ class CoachService:
 
             # B. Conversation Repair: Still confused / Repeating yourself -> Representation Switch
             if interp.goal in [ConversationalGoal.REPAIR_STILL_CONFUSED, ConversationalGoal.REPAIR_REPEATING_YOURSELF]:
-                if interp.response_mode == RepresentationMode.PHYSICAL_ANALOGY:
-                    analogy = self.deterministic_provider.ANALOGIES.get(
-                        target,
-                        "Think of this physical process like a bicycle transitioning from smooth pavement onto wet grass: the front wheel decelerates, altering the path."
-                    )
-                    return f"I hear you—let's completely switch our approach and look at an intuitive analogy instead. {analogy} Does this physical picture help it click?"
-                elif interp.response_mode == RepresentationMode.CONCRETE_EXAMPLE:
-                    return (
-                        "Let's step away from theoretical rules and examine a concrete real-world case: "
-                        "notice how physical components behave under standard conditions in everyday life. "
-                        "What happens when you observe the actual outcome?"
-                    )
-                else:
-                    return f"Let's switch our approach and strip away the complexity to look at the simplest foundational building block of {concept_name}. What is the fundamental property at work here?"
+                analogy = self.deterministic_provider.ANALOGIES.get(
+                    target,
+                    "Think of an electric circuit like pushing a heavy cart: the harder you push (voltage), the faster charges flow (current), but the rougher the ground (resistance), the more it slows down."
+                )
+                return f"I hear you—let's completely switch our approach and look at an intuitive analogy instead. {analogy} Does this physical picture help it click?"
 
             # C. Simulation Request
             if interp.goal == ConversationalGoal.SIMULATION_REQUEST:
@@ -629,7 +620,36 @@ class CoachService:
             interp=interp,
             conv_ctx=conv_ctx
         )
-        yield from self.provider.generate_stream(self.SYSTEM_PROMPT, prompt_text, max_tokens=80)
+        # Structured Conversational Goals have high-precision deterministic templates:
+        structured_goals = {
+            "CURRICULUM_OVERVIEW", "STUDENT_UNCERTAIN", "DIRECT_TEACHING",
+            "REPAIR_STILL_CONFUSED", "REPAIR_NOT_WHAT_I_ASKED", "REPAIR_REPEATING_YOURSELF",
+            "SIMULATION_REQUEST", "QUIZ_REQUEST", "DEFINITION"
+        }
+        goal_name = getattr(getattr(interp, "goal", None), "name", None) or str(getattr(interp, "goal", ""))
+
+        if goal_name in structured_goals or (interp and getattr(interp, "is_repair", False)):
+            yield from self.deterministic_provider.generate_stream("", prompt_text, max_tokens=300)
+            return
+
+        # Open-ended inquiry: invoke adaptive provider with student's actual message and coach guidance
+        system_p = (
+            f"{self.SYSTEM_PROMPT}\n"
+            f"Topic: {concept_name}.\n"
+            f"Pedagogical Objective: {directive.strategy}.\n"
+            f"Pedagogical Guidance: {prompt_text}"
+        )
+        user_p = student_answer if student_answer else prompt_text
+
+        tokens = 0
+        try:
+            for tok in self.provider.generate_stream(system_p, user_p, max_tokens=80):
+                tokens += 1
+                yield tok
+        except Exception:
+            pass
+        if tokens == 0:
+            yield from self.deterministic_provider.generate_stream("", prompt_text, max_tokens=80)
 
     def generate_complete(
         self,
