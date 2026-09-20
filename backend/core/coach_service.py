@@ -289,6 +289,30 @@ class CoachService:
                         "what is the total equivalent resistance, and what total current leaves the battery?"
                     )
 
+            # Curriculum Overview / Learning Roadmap Request
+            if interp.goal == ConversationalGoal.CURRICULUM_OVERVIEW or interp.question_type == "overview":
+                is_optics = str(target).startswith("OPT") or "optics" in clean_ans or (conv_ctx and str(conv_ctx.active_topic_id).lower() == "optics")
+                if is_optics:
+                    return (
+                        "Welcome to the Optics & Light curriculum! Here is your core learning journey for this chapter:\n\n"
+                        "1. 🪞 **Laws of Reflection & Plane Mirrors** (OPT_01): How light bounces off smooth surfaces (∠i = ∠r) and produces virtual images.\n"
+                        "2. 🔍 **Spherical Mirrors** (OPT_02): Concave and convex mirrors, real vs. virtual image formation, and focal lengths.\n"
+                        "3. 🌊 **Refraction & Snell's Law** (OPT_03): Why light rays bend when moving between media of different densities (n1·sinθ1 = n2·sinθ2).\n"
+                        "4. 🔬 **Thin Lenses & Optical Power** (OPT_04): Lens formulas (1/f = 1/v - 1/u) and dioptric power (P = 1/f).\n"
+                        "5. 🌈 **Prisms & Dispersion** (OPT_05): How prisms separate white light into the visible spectrum.\n\n"
+                        "Where would you like to begin? You can ask me what reflection is, or click the Ray Optics lab to experiment live!"
+                    )
+                else:
+                    return (
+                        "Welcome to Electric Circuits! Here is your complete learning roadmap for this chapter:\n\n"
+                        "1. ⚡ **Electric Charge & Current** (EC_01, EC_02): Understand electron flow and current: I = Q / t (measured in Amperes).\n"
+                        "2. 🔋 **Electric Potential Difference / Voltage** (EC_03): The electrical 'pressure' that pushes charges: V = W / Q (Volts).\n"
+                        "3. ⚖️ **Ohm's Law & Resistance** (EC_04, EC_05): How voltage, current, and resistance interact: V = I · R.\n"
+                        "4. 🔄 **Series & Parallel Circuits** (EC_06, EC_07): How resistors and bulbs behave when wired in series loops vs. parallel branches.\n"
+                        "5. 🔥 **Joule's Heating & Electric Power** (EC_08, EC_09, EC_10): How electric energy produces heat (H = I²Rt) and power (P = VI).\n\n"
+                        "Where would you like to start? You can ask 'What is electric current?', or open the Circuit Lab to build your first circuit!"
+                    )
+
             # E. Definition Request
             if interp.goal == ConversationalGoal.DEFINITION or interp.question_type == "definition":
                 if "refract" in clean_ans or target == "OPT_02":
@@ -363,13 +387,17 @@ class CoachService:
         if re.search(r"\b(thank you|thanks|that helped|makes sense now|got it now|goodbye|bye)\b", clean_ans):
             return "You're very welcome! You've done excellent thinking today. Whenever you're ready, what would you like to explore next?"
 
-        # 2. Live Circuit Simulation State Context
-        if circuit_state:
+        # 2. Live Circuit Simulation State Context (Only if student is discussing the circuit/simulation)
+        circuit_mention = bool(re.search(
+            r"\b(circuit|lab|bench|bulb|battery|voltage|resistor|switch|wire|component|led|fuse|burn|bust|blow|melt|reading|current|ammeter|voltmeter|power|short|not working)\b",
+            clean_ans
+        ))
+        if circuit_state and circuit_mention:
             v_val = circuit_state.get("battery_voltage", 9.0)
             r_val = circuit_state.get("resistor_value", 100.0)
             i_val = circuit_state.get("total_current", 0.09)
             is_closed = circuit_state.get("is_switch_closed", True)
-            is_overcurrent = circuit_state.get("is_led_overcurrent", False) or i_val >= 0.06
+            is_overcurrent = bool(circuit_state.get("is_led_overcurrent", False) or (v_val > 12.0 and r_val < 20.0 and i_val > 1.0))
 
             if not is_closed and re.search(r"(why|not working|zero|no current|switch|off)", clean_ans):
                 return (

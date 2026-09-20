@@ -54,6 +54,7 @@ class ConversationalGoal(str, Enum):
     TOPIC_RETURN = "TOPIC_RETURN"
     CROSS_TOPIC_QUERY = "CROSS_TOPIC_QUERY"
     DIRECT_ANSWER_DEMAND = "DIRECT_ANSWER_DEMAND"
+    CURRICULUM_OVERVIEW = "CURRICULUM_OVERVIEW"
     CLOSURE_OR_THANKS = "CLOSURE_OR_THANKS"
     OFF_TOPIC = "OFF_TOPIC"
 
@@ -376,7 +377,16 @@ class ConversationalInterpreter:
         elif re.search(r"\b(practice problem|give me practice|harder problem|challenge problem|problem to solve|give me a problem|give me a question)\b", lower):
             goal = ConversationalGoal.PRACTICE_REQUEST
             intent = IntentType.QUESTION_INQUIRY
-            response_mode = RepresentationMode.SOCRATIC_GUIDED_QUESTION
+        elif re.search(r"\b(what (do )?i need to learn|what should i (learn|study|know)|where (do|should) i start|what is this (chapter|topic|page|subject) about|what topics are (here|in this)|overview of (this|the)|learning (path|goals?|roadmap)|what can i learn here|tell me what to learn|what to learn here|how do i start|what am i learning|what is here)\b", lower):
+            goal = ConversationalGoal.CURRICULUM_OVERVIEW
+            intent = IntentType.QUESTION_INQUIRY
+            question_type = "overview"
+            response_mode = RepresentationMode.TECHNICAL_DEFINITION
+            cross_action = {
+                "action": "OPEN_BRAIN_MAP",
+                "concept_id": ref_concept or ctx.active_concept_id or "EC_01",
+                "label": "Open Cognitive Brain Map"
+            }
 
         elif is_repair:
             intent = IntentType.CONFUSION_SIGNAL

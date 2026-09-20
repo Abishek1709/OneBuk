@@ -171,8 +171,11 @@ const ChatInterface = ({ sessionId, conceptId = 'EC_01', signals = {}, mood = ''
     try {
       let circuitState = null;
       try {
-        const storedCircuit = localStorage.getItem('last_circuit_state');
-        if (storedCircuit) circuitState = JSON.parse(storedCircuit);
+        const circuitKeywords = /\b(circuit|lab|bench|bulb|battery|voltage|resistor|switch|wire|component|led|fuse|burn|bust|blow|melt|reading|current|ammeter|voltmeter|power|short|not working)\b/i;
+        if (circuitKeywords.test(input)) {
+          const storedCircuit = localStorage.getItem('last_circuit_state');
+          if (storedCircuit) circuitState = JSON.parse(storedCircuit);
+        }
       } catch (e) {}
 
       const response = await fetch(
