@@ -101,7 +101,7 @@ class OllamaModelProvider(ModelProvider):
             with urllib.request.urlopen(req, timeout=1.5) as resp:
                 data = json.loads(resp.read().decode("utf-8"))
                 models = [m.get("name", "") for m in data.get("models", [])]
-                for candidate in ["gemma:2b", "gemma2", "gemma", "llama3:latest", "llama3"]:
+                for candidate in ["gemma3:1b", "gemma3", "gemma:2b", "gemma2", "gemma", "llama3:latest", "llama3"]:
                     for m in models:
                         if candidate in m:
                             return m
@@ -620,15 +620,20 @@ class CoachService:
             interp=interp,
             conv_ctx=conv_ctx
         )
-        # Structured Conversational Goals have high-precision deterministic templates:
+        # Structured Conversational Goals and Pedagogical Shield Directives have high-precision deterministic templates:
         structured_goals = {
             "CURRICULUM_OVERVIEW", "STUDENT_UNCERTAIN", "DIRECT_TEACHING",
             "REPAIR_STILL_CONFUSED", "REPAIR_NOT_WHAT_I_ASKED", "REPAIR_REPEATING_YOURSELF",
-            "SIMULATION_REQUEST", "QUIZ_REQUEST", "DEFINITION"
+            "SIMULATION_REQUEST", "QUIZ_REQUEST", "DEFINITION",
+            "ANALOGY_REQUEST", "CONCRETE_EXAMPLE", "FORMULA_INQUIRY", "CLOSURE_OR_THANKS"
+        }
+        pedagogical_shield_strategies = {
+            "SOCRATIC_COUNTEREXAMPLE", "DEMAND_DEEP_EXPLANATION",
+            "RETEACH_PREREQUISITE", "VERIFY_CALCULATION", "RETRIEVAL_PRACTICE", "COGNITIVE_LOAD_REDUCTION"
         }
         goal_name = getattr(getattr(interp, "goal", None), "name", None) or str(getattr(interp, "goal", ""))
 
-        if goal_name in structured_goals or (interp and getattr(interp, "is_repair", False)):
+        if goal_name in structured_goals or directive.strategy in pedagogical_shield_strategies or (interp and getattr(interp, "is_repair", False)):
             yield from self.deterministic_provider.generate_stream("", prompt_text, max_tokens=300)
             return
 

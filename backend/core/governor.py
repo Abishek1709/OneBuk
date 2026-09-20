@@ -954,18 +954,21 @@ class Governor:
         if re.search(r"\b(thank you|thanks|that helped|makes sense now|got it now|goodbye|bye)\b", clean_ans):
             is_zero_llm = True
 
-        token_stream = coach_svc.generate_stream(
-            directive=directive,
-            concept_name=concept_name,
-            student_answer=user_message,
-            rag_context=rag_context_str,
-            retrieved_chunks=retrieved_chunks,
-            circuit_state=circuit_state,
-            recalled_memories=recalled_memories,
-            dialogue_role=dialogue_role.value,
-            interp=interp,
-            conv_ctx=conv_ctx
-        )
+        if is_zero_llm:
+            token_stream = iter(["You're very welcome! Keep exploring and asking great questions. Whenever you're ready, let's continue!"])
+        else:
+            token_stream = coach_svc.generate_stream(
+                directive=directive,
+                concept_name=concept_name,
+                student_answer=user_message,
+                rag_context=rag_context_str,
+                retrieved_chunks=retrieved_chunks,
+                circuit_state=circuit_state,
+                recalled_memories=recalled_memories,
+                dialogue_role=dialogue_role.value,
+                interp=interp,
+                conv_ctx=conv_ctx
+            )
 
         for token in token_stream:
             if token_count == 0:
