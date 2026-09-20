@@ -30,6 +30,14 @@ from features.f08_story_mode.routes import router as story_router
 from features.f16_game_library.routes import router as game_router
 from features.f18_debate_club.routes import router as debate_router
 from features.f20_curiosity_corner.routes import router as curiosity_router
+from features.f06_talent_stage.routes import router as stage_router
+from features.f10_voice_mode.routes import router as voice_router
+from features.f12_parent_window.routes import router as parent_router
+from features.f13_peer_tutor.routes import router as peer_router
+from features.f14_multilingual.routes import router as translate_router
+from features.f21_update_engine.routes import router as system_router
+from features.f22_mindful_pause.routes import router as pause_router
+from features.f23_class_radio.routes import router as radio_router
 
 logging.basicConfig(
     level=logging.INFO,
@@ -108,6 +116,14 @@ app.include_router(story_router)
 app.include_router(game_router)
 app.include_router(debate_router)
 app.include_router(curiosity_router)
+app.include_router(stage_router)
+app.include_router(voice_router)
+app.include_router(parent_router)
+app.include_router(peer_router)
+app.include_router(translate_router)
+app.include_router(system_router)
+app.include_router(pause_router)
+app.include_router(radio_router)
 
 
 @app.get("/api/health")

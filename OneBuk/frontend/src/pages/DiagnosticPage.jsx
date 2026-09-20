@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 
 const DiagnosticPage = () => {
+  const navigate = useNavigate();
   const [questions, setQuestions] = useState([]);
   const [answers, setAnswers] = useState({});
   const [loading, setLoading] = useState(true);
@@ -34,7 +36,7 @@ const DiagnosticPage = () => {
     setSubmitting(true);
     try {
       await axios.post('/api/diagnostic/submit', { answers });
-      window.location.href = '/graph';
+      navigate('/brainmap');
     } catch (err) {
       alert("Submission failed. Please try again.");
     } finally {
@@ -62,7 +64,10 @@ const DiagnosticPage = () => {
               {i + 1}. {q.question}
             </p>
             <div style={{ display: 'grid', gap: '0.75rem' }}>
-              {Object.entries(q.options || {}).map(([letter, text]) => (
+              {(Array.isArray(q.options)
+                ? q.options.map((text, idx) => [String.fromCharCode(65 + idx), text])
+                : Object.entries(q.options || {})
+              ).map(([letter, text]) => (
                 <button
                   key={letter}
                   onClick={() => handleSelect(q.id, letter)}

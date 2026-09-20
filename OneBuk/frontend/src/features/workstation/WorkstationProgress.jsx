@@ -84,7 +84,10 @@ export default function WorkstationProgress() {
     return true;
   });
 
-  const overallMasteryPct = Math.round((brain?.overall_mastery || 0.74) * 100);
+  const rawMastery = brain?.overall_mastery;
+  const overallMasteryPct = rawMastery !== undefined
+    ? Math.round(rawMastery > 1.0 ? rawMastery : rawMastery * 100)
+    : 74;
 
   return (
     <div style={{
@@ -142,17 +145,18 @@ export default function WorkstationProgress() {
           </p>
         </div>
 
-        {/* Status Counters */}
-        <div style={{ display: 'flex', gap: '1.2rem' }}>
+        {/* Status Counters (Partition of 10 NCERT concepts + Spaced Review count) */}
+        <div style={{ display: 'flex', gap: '0.9rem', flexWrap: 'wrap' }}>
           {[
-            { label: 'Mastered', count: brain?.status_counts?.mastered || 4, color: '#10b981' },
-            { label: 'Growing', count: brain?.status_counts?.learning || 3, color: '#f59e0b' },
-            { label: 'Review Due', count: brain?.status_counts?.review_due || 1, color: '#fb923c' },
-            { label: 'Ready', count: brain?.status_counts?.unseen || 2, color: '#38bdf8' }
+            { label: 'Mastered', count: brain?.status_counts?.mastered ?? 2, color: '#10b981', sub: 'of 10 concepts' },
+            { label: 'In Progress', count: brain?.status_counts?.learning ?? 1, color: '#f59e0b', sub: 'active frontier' },
+            { label: 'Ready', count: brain?.status_counts?.unseen ?? 7, color: '#38bdf8', sub: 'unlocked next' },
+            { label: 'Spaced Review', count: brain?.status_counts?.review_due ?? 2, color: '#fb923c', sub: 'retention alert' }
           ].map(s => (
-            <div key={s.label} style={{ textAlign: 'center', padding: '10px 14px', background: 'rgba(255,255,255,0.02)', borderRadius: 'var(--ob-radius-md)', border: '1px solid var(--ob-border-subtle)' }}>
+            <div key={s.label} style={{ minWidth: '95px', textAlign: 'center', padding: '10px 12px', background: 'rgba(255,255,255,0.02)', borderRadius: 'var(--ob-radius-md)', border: '1px solid var(--ob-border-subtle)' }}>
               <div style={{ fontSize: '1.4rem', fontWeight: 800, color: s.color }}>{s.count}</div>
-              <div style={{ fontSize: '0.72rem', color: 'var(--ob-text-muted)', fontWeight: 600 }}>{s.label}</div>
+              <div style={{ fontSize: '0.72rem', color: 'var(--ob-text-primary)', fontWeight: 700 }}>{s.label}</div>
+              <div style={{ fontSize: '0.62rem', color: 'var(--ob-text-muted)' }}>{s.sub}</div>
             </div>
           ))}
         </div>

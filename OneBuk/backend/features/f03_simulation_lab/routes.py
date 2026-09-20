@@ -17,12 +17,19 @@ async def get_simulation_schema(
     db: aiosqlite.Connection = Depends(get_db)
 ):
     """
-    Returns the simulation schema for a concept. 
-    In a full implementation, we'd cache this in the DB.
-    For now, we generate it on-the-fly or return a saved one if we had a table.
+    Returns the simulation schema for a concept.
+    Checks dynamic_nodes for pre-synthesized schemas first.
     """
-    # Check if we already generated it (assuming we add a column or table later)
-    # For now, just generate it on demand.
+    cursor = await db.execute("SELECT simulation, label, topic FROM dynamic_nodes WHERE concept_id = ?", (concept_id,))
+    row = await cursor.fetchone()
+    if row and row["simulation"]:
+        try:
+            schema = json.loads(row["simulation"])
+            if schema and isinstance(schema, dict) and "variables" in schema:
+                return schema
+        except Exception:
+            pass
+
     logger.info(f"Generating simulation for concept: {concept_id}")
     schema = await generator.generate_schema(db, concept_id)
     return schema

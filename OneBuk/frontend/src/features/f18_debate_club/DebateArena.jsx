@@ -5,20 +5,21 @@ import './debate.css';
 
 const DebateArena = () => {
   const { conceptId } = useParams();
+  const activeConceptId = conceptId || 'EC_05';
   const [debate, setDebate] = useState(null);
   const [loading, setLoading] = useState(true);
   const [studentArgument, setStudentArgument] = useState('');
   const [evaluation, setEvaluation] = useState(null);
   const [evalLoading, setEvalLoading] = useState(false);
 
-  const conceptLabel = conceptId.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+  const conceptLabel = activeConceptId.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
 
   const fetchDebate = async () => {
     setLoading(true);
     setStudentArgument('');
     setEvaluation(null);
     try {
-      const res = await api.post('/api/debate/start', { concept_id: conceptId });
+      const res = await api.post('/api/debate/start', { concept_id: activeConceptId });
       if (res.data.status === 'success') {
         setDebate(res.data.debate);
       }
@@ -31,7 +32,7 @@ const DebateArena = () => {
 
   useEffect(() => {
     fetchDebate();
-  }, [conceptId]);
+  }, [activeConceptId]);
 
   const handleSubmitRebuttal = async () => {
     if (!studentArgument.trim()) return;

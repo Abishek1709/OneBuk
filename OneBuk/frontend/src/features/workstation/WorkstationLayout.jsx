@@ -1,6 +1,6 @@
 import React from 'react';
 import { Outlet, Link, useLocation } from 'react-router-dom';
-import { Compass, BookOpen, Cpu, Activity } from 'lucide-react';
+import { Compass, BookOpen, Cpu, Activity, Network } from 'lucide-react';
 import WorkstationNavbar from './WorkstationNavbar';
 
 export default function WorkstationLayout() {
@@ -10,7 +10,8 @@ export default function WorkstationLayout() {
     { label: 'Home', path: '/', icon: Compass, match: (p) => p === '/' },
     { label: 'Learn', path: '/learn/EC_05', icon: BookOpen, match: (p) => p.startsWith('/learn') },
     { label: 'Lab', path: '/simulate/EC_05', icon: Cpu, match: (p) => p.startsWith('/simulate') || p.startsWith('/lab') },
-    { label: 'Progress', path: '/graph', icon: Activity, match: (p) => p.startsWith('/graph') || p.startsWith('/progress') }
+    { label: 'Brain Map', path: '/brainmap', icon: Network, match: (p) => p.startsWith('/brain') },
+    { label: 'Progress', path: '/progress', icon: Activity, match: (p) => p.startsWith('/graph') || p.startsWith('/progress') }
   ];
 
   return (

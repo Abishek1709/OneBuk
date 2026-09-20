@@ -113,23 +113,26 @@ export default function WorkstationLearn() {
           </div>
         </div>
 
-        {/* Tactile Telemetry Row (From Reference Image 1) */}
+        {/* Tactile Telemetry Row with Plain-Language Tooltips */}
         <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
           <TactilePillWidget
             variant="magenta"
             label="Strain"
             value="28%"
             showGrip={true}
+            tooltip="Mental effort load on this lesson (28%). A lower score means the concept is becoming intuitive."
           />
           <TactilePillWidget
             variant="amber"
             label="Streak"
             value="14D"
+            tooltip="14 consecutive active study days. Keeps long-term retention high!"
           />
           <TactilePillWidget
             variant="cyan"
             label="Align"
             value="100%"
+            tooltip="Cognitive balance (100%): Seamlessly connecting qualitative principles, formulas, and circuits."
           />
         </div>
 
@@ -154,6 +157,56 @@ export default function WorkstationLearn() {
           <div style={{ fontSize: '0.78rem', color: 'var(--ob-text-secondary)', lineHeight: 1.4 }}>
             {companionName} adapts in real time to your inquiries and circuit experiments.
           </div>
+        </div>
+
+        {/* Protégé Effect: Explain It Back Mode */}
+        <div
+          className="ob-card"
+          style={{
+            padding: '1.2rem',
+            background: 'linear-gradient(135deg, rgba(76, 125, 255, 0.12) 0%, var(--ob-bg-surface) 100%)',
+            border: '1px solid rgba(76, 125, 255, 0.35)',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '0.8rem'
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <span style={{ fontSize: '1.2rem' }}>🎓</span>
+            <div>
+              <div style={{ fontSize: '0.72rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.8px', color: 'var(--ob-accent-primary)' }}>
+                Protégé Learning Mode
+              </div>
+              <div style={{ fontSize: '0.9rem', fontWeight: 700, color: 'var(--ob-text-primary)' }}>
+                Explain It Back to Me
+              </div>
+            </div>
+          </div>
+          <p style={{ fontSize: '0.78rem', color: 'var(--ob-text-secondary)', margin: 0, lineHeight: 1.45 }}>
+            Teaching is the fastest path to mastery. Explain how this concept works in your own words — your companion will listen, verify your reasoning, and highlight any missing intuition!
+          </p>
+          <button
+            onClick={() => {
+              const inputEl = document.querySelector('input[placeholder*="Ask"], textarea');
+              const text = `I'd like to explain ${conceptDetails?.name || 'this concept'} back to you in my own words: `;
+              if (inputEl) {
+                inputEl.value = text;
+                inputEl.focus();
+                inputEl.setSelectionRange(text.length, text.length);
+                const ev = new Event('input', { bubbles: true });
+                inputEl.dispatchEvent(ev);
+              }
+            }}
+            className="ob-btn-primary"
+            style={{
+              padding: '8px 14px',
+              fontSize: '0.82rem',
+              minHeight: 'auto',
+              width: '100%'
+            }}
+          >
+            Teach {companionName} →
+          </button>
         </div>
 
         {/* Scientific Principle Card */}

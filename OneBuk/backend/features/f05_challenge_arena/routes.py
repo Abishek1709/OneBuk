@@ -33,8 +33,6 @@ async def get_challenges(
     """, (concept_id,))
     dynamic = [dict(r) for r in await cursor.fetchall()]
     
-    dynamic = [dict(r) for r in await cursor.fetchall()]
-    
     all_challenges = challenges + dynamic
     
     # 3. If still empty, use AI Question Generator

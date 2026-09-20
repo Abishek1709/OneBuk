@@ -177,34 +177,83 @@ a:hover {
 }
 
 /* ─────────────────────────────────────────────────────────────────────────────
-   ONEBUK PRODUCTION DESIGN TOKENS (PHASE 6.5)
+/* ─────────────────────────────────────────────────────────────────────────────
+   ONEBUK PRODUCTION DESIGN TOKENS (DARK & LIGHT THEMES)
    ───────────────────────────────────────────────────────────────────────────── */
-:root {
-  --ob-bg-canvas: #090d16;
-  --ob-bg-surface: #111827;
-  --ob-bg-surface-elevated: #1a2234;
-  --ob-bg-translucent: rgba(17, 24, 39, 0.85);
+:root, [data-theme='dark'] {
+  /* Dark Mode Palette (User Specified) */
+  --ob-bg-canvas: #0A0E17;             /* Primary background */
+  --ob-bg-surface-elevated: #131A28;    /* Elevated surfaces: top nav & side panels */
+  --ob-bg-surface: #1B2333;             /* Cards & interactive containers */
+  --ob-bg-card: #1B2333;
+  --ob-bg-translucent: rgba(19, 26, 40, 0.88);
 
   --ob-border-subtle: rgba(255, 255, 255, 0.08);
-  --ob-border-hover: rgba(255, 255, 255, 0.16);
-  --ob-border-focus: #38bdf8;
+  --ob-border-hover: rgba(76, 125, 255, 0.4);
+  --ob-border-focus: #4C7DFF;
 
-  --ob-accent-primary: #38bdf8;     /* Intelligence Cyan */
-  --ob-accent-warm: #f59e0b;        /* Growth & Attention Amber */
-  --ob-accent-success: #10b981;     /* Verification & Mastery Emerald */
-  --ob-accent-danger: #f87171;      /* Friction & Caution Coral */
+  /* Accent Colors */
+  --ob-accent-primary: #4C7DFF;         /* Electric Indigo (Brand accent) */
+  --ob-accent-warm: #FFB020;            /* Warmth Accent (Motivation, streaks) */
+  --ob-accent-glow: rgba(76, 125, 255, 0.25);
 
-  --ob-text-primary: #f8fafc;
-  --ob-text-secondary: #94a3b8;
-  --ob-text-muted: #64748b;
+  /* Strict Semantic Status Colors (Reserved strictly for these meanings) */
+  --ob-status-mastered: #2ECC71;        /* Mastered / Success */
+  --ob-status-progress: #F5A623;        /* In-Progress / Growing */
+  --ob-status-attention: #FF5C5C;       /* Needs Attention / Review */
+  --ob-accent-success: #2ECC71;
+  --ob-accent-danger: #FF5C5C;
+
+  /* Typography */
+  --ob-text-primary: #F2F5FA;           /* Headings & primary content */
+  --ob-text-secondary: #8B96AB;         /* Secondary text & descriptions */
+  --ob-text-muted: #647087;
 
   --ob-radius-sm: 8px;
   --ob-radius-md: 14px;
   --ob-radius-lg: 22px;
   --ob-radius-full: 9999px;
 
-  --ob-shadow-card: 0 10px 30px rgba(0, 0, 0, 0.35);
-  --ob-shadow-glow: 0 0 25px rgba(56, 189, 248, 0.15);
+  --ob-shadow-card: 0 10px 30px rgba(0, 0, 0, 0.45);
+  --ob-shadow-glow: 0 0 25px rgba(76, 125, 255, 0.2);
+}
+
+[data-theme='light'] {
+  /* Light Mode Palette (User Specified for Classrooms & Projectors) */
+  --ob-bg-canvas: #F7F9FC;             /* Main background */
+  --ob-bg-surface-elevated: #FFFFFF;    /* Elevated surfaces: top nav & side panels */
+  --ob-bg-surface: #FFFFFF;             /* Cards & elevated surfaces */
+  --ob-bg-card: #FFFFFF;
+  --ob-bg-translucent: rgba(255, 255, 255, 0.92);
+
+  --ob-border-subtle: #E3E8F0;          /* Soft border color to separate sections */
+  --ob-border-hover: rgba(61, 102, 219, 0.4);
+  --ob-border-focus: #3D66DB;
+
+  /* Accent Colors */
+  --ob-accent-primary: #3D66DB;         /* Deepened Electric Indigo for contrast */
+  --ob-accent-warm: #E69500;            /* Warm Amber */
+  --ob-accent-glow: rgba(61, 102, 219, 0.15);
+
+  /* Strict Semantic Status Colors */
+  --ob-status-mastered: #22A85D;        /* Deepened Green */
+  --ob-status-progress: #DB8A1A;        /* Deepened Amber */
+  --ob-status-attention: #E14F4F;       /* Deepened Coral */
+  --ob-accent-success: #22A85D;
+  --ob-accent-danger: #E14F4F;
+
+  /* Typography */
+  --ob-text-primary: #1A2233;           /* Primary text */
+  --ob-text-secondary: #6B7688;         /* Secondary text */
+  --ob-text-muted: #8E99A8;
+
+  --ob-radius-sm: 8px;
+  --ob-radius-md: 14px;
+  --ob-radius-lg: 22px;
+  --ob-radius-full: 9999px;
+
+  --ob-shadow-card: 0 4px 20px rgba(0, 0, 0, 0.06);
+  --ob-shadow-glow: 0 0 20px rgba(61, 102, 219, 0.1);
 }
 
 .ob-card {
@@ -222,7 +271,7 @@ a:hover {
 .ob-card-interactive:hover {
   border-color: var(--ob-border-hover);
   transform: translateY(-2px);
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.3);
 }
 
 .ob-btn-primary {
@@ -230,7 +279,7 @@ a:hover {
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  background: linear-gradient(135deg, #38bdf8 0%, #2563eb 100%);
+  background: var(--ob-accent-primary);
   color: #ffffff;
   font-weight: 700;
   font-size: 0.95rem;
@@ -238,15 +287,16 @@ a:hover {
   border-radius: var(--ob-radius-full);
   border: none;
   cursor: pointer;
-  box-shadow: 0 4px 20px rgba(56, 189, 248, 0.25);
-  transition: all 0.2s ease;
+  box-shadow: 0 4px 14px var(--ob-accent-glow);
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   min-height: 48px;
   touch-action: manipulation;
 }
 
 .ob-btn-primary:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 8px 25px rgba(56, 189, 248, 0.35);
+  transform: translateY(-2px);
+  filter: brightness(1.1);
+  box-shadow: 0 8px 25px var(--ob-accent-glow);
 }
 
 .ob-btn-primary:active {

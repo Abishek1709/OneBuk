@@ -120,6 +120,7 @@ const ChatInterface = ({ sessionId, conceptId = 'EC_01', signals = {}, mood = ''
   const [input, setInput] = useState('');
   const [isStreaming, setIsStreaming] = useState(false);
   const [showTraceInspector, setShowTraceInspector] = useState(false);
+  const [activeRole, setActiveRole] = useState('COACH');
   const scrollRef = useRef();
 
   const persona = getPersona(mood);
@@ -168,12 +169,24 @@ const ChatInterface = ({ sessionId, conceptId = 'EC_01', signals = {}, mood = ''
     setIsStreaming(true);
 
     try {
+      let circuitState = null;
+      try {
+        const storedCircuit = localStorage.getItem('last_circuit_state');
+        if (storedCircuit) circuitState = JSON.parse(storedCircuit);
+      } catch (e) {}
+
       const response = await fetch(
         '/api/chat/message/stream',
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ session_id: sessionId, message: input, concept_id: conceptId, format: 'sse' }),
+          body: JSON.stringify({
+            session_id: sessionId,
+            message: input,
+            concept_id: conceptId,
+            format: 'sse',
+            circuit_state: circuitState
+          }),
         }
       );
 
@@ -205,6 +218,7 @@ const ChatInterface = ({ sessionId, conceptId = 'EC_01', signals = {}, mood = ''
               const data = JSON.parse(dataStr);
               if (currentEvent === 'stage1_grounding') {
                 stage1Grounding = data;
+                if (data.dialogue_role) setActiveRole(data.dialogue_role);
                 setMessages((prev) => {
                   const next = [...prev];
                   next[next.length - 1] = {
@@ -317,6 +331,16 @@ const ChatInterface = ({ sessionId, conceptId = 'EC_01', signals = {}, mood = ''
               <span>{companionInfo.name} & Nova</span>
               <span className="ob-badge" style={{ background: 'rgba(56, 189, 248, 0.12)', color: '#38bdf8', padding: '1px 7px', fontSize: '0.68rem' }}>
                 {companionInfo.role}
+              </span>
+              <span className="ob-badge" style={{
+                background: activeRole === 'MENTOR' ? 'rgba(34, 197, 94, 0.15)' : activeRole === 'EXAMINER' ? 'rgba(249, 115, 22, 0.15)' : 'rgba(56, 189, 248, 0.15)',
+                color: activeRole === 'MENTOR' ? '#4ade80' : activeRole === 'EXAMINER' ? '#fb923c' : '#38bdf8',
+                border: '1px solid currentColor',
+                padding: '1px 8px',
+                fontSize: '0.68rem',
+                fontWeight: 700
+              }}>
+                {activeRole === 'MENTOR' ? '🌱 Mentor Mode' : activeRole === 'EXAMINER' ? '📝 Examiner Mode' : '🎯 Socratic Coach'}
               </span>
             </div>
             <div
@@ -484,10 +508,37 @@ const ChatInterface = ({ sessionId, conceptId = 'EC_01', signals = {}, mood = ''
                       "{msg.stage1.mental_model_anchor}"
                     </div>
                   )}
+                  {msg.stage1.recalled_memories && msg.stage1.recalled_memories.length > 0 && (
+                    <div style={{
+                      marginTop: '0.45rem',
+                      padding: '4px 8px',
+                      background: 'rgba(168, 85, 247, 0.10)',
+                      border: '1px solid rgba(168, 85, 247, 0.25)',
+                      borderRadius: '6px',
+                      fontSize: '0.72rem',
+                      color: '#c084fc',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '5px'
+                    }}>
+                      <span>🧠</span>
+                      <span style={{ fontWeight: 700 }}>Memory Recall:</span>
+                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {msg.stage1.recalled_memories[0]}
+                      </span>
+                    </div>
+                  )}
                 </div>
               )}
 
-              <div style={{ whiteSpace: 'pre-wrap' }}>{text}</div>
+              {(() => {
+                let displayText = text;
+                const anchor = msg.stage1?.mental_model_anchor;
+                if (anchor && displayText.startsWith(anchor)) {
+                  displayText = displayText.slice(anchor.length).trim();
+                }
+                return <div style={{ whiteSpace: 'pre-wrap' }}>{displayText}</div>;
+              })()}
 
               {citations.length > 0 && (
                 <div style={{ marginTop: '0.85rem', borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: '0.65rem' }}>

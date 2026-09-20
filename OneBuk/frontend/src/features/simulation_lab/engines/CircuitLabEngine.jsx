@@ -82,6 +82,45 @@ export default function CircuitLabEngine({ schema, conceptId = 'EC_05' }) {
     return () => clearInterval(timer);
   }, []);
 
+  // Synchronize live circuit state to localStorage for seamless Socratic Coach awareness
+  useEffect(() => {
+    let req = resistorValue;
+    if (hasSecondResistor) {
+      if (resistor2Mode === 'series') {
+        req = resistorValue + resistor2Value;
+      } else {
+        req = (resistorValue * resistor2Value) / (resistorValue + resistor2Value || 1);
+      }
+    }
+    if (hasLed) req += 50.0;
+
+    const calcCurrent = !isSwitchClosed ? 0 : isDirectShort ? 999.0 : (batteryVoltage / (req || 0.001));
+    const isOvercurrent = isDirectShort || calcCurrent > 0.35 || (batteryVoltage >= 24 && resistorValue <= 20);
+
+    const circuitStateObj = {
+      battery_voltage: batteryVoltage,
+      resistor_1_ohms: resistorValue,
+      resistor_2_ohms: hasSecondResistor ? resistor2Value : null,
+      resistor_2_mode: hasSecondResistor ? resistor2Mode : null,
+      switch_closed: isSwitchClosed,
+      has_led: hasLed,
+      is_direct_short: isDirectShort,
+      calculated_current_a: Number(calcCurrent.toFixed(4)),
+      is_overcurrent: isOvercurrent,
+      summary: !isSwitchClosed
+        ? `Open circuit (switch open, 0A)`
+        : isDirectShort
+        ? `Direct short circuit across battery ${batteryVoltage}V`
+        : `Battery ${batteryVoltage}V, Resistor ${resistorValue}Ω${hasSecondResistor ? `, R2 ${resistor2Value}Ω (${resistor2Mode})` : ''}, Current ${(calcCurrent * 1000).toFixed(1)}mA${isOvercurrent ? ' [OVERCURRENT / BULB BURNOUT]' : ''}`
+    };
+
+    try {
+      localStorage.setItem('last_circuit_state', JSON.stringify(circuitStateObj));
+    } catch (e) {
+      console.warn('Circuit state storage failed:', e);
+    }
+  }, [batteryVoltage, resistorValue, resistor2Value, hasSecondResistor, resistor2Mode, isSwitchClosed, hasLed, isDirectShort]);
+
   const handleAction = (actionDesc) => {
     setActionsLog(prev => [...prev.slice(-9), actionDesc]);
   };

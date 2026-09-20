@@ -33,6 +33,8 @@ from backend.core.pedagogy_engine import PedagogyEngine, PedagogicalDirective
 from backend.core.circuit_solver import MNACircuitSolver
 from backend.core.intent_classifier import ConversationalIntentClassifier, IntentType
 from backend.core.coach_service import CoachService
+from backend.core.memory_control_plane import MemoryControlPlane, MemoryType
+from backend.core.dialogue_manager import DialogueManager, DialogueRole, AffectiveState
 
 DB_PATH = Path(__file__).resolve().parent.parent.parent / "DATABASE" / "onebuk.db"
 DEFAULT_PKG_PATH = Path(__file__).resolve().parent.parent.parent / "DATA" / "knowledge_packs" / "physics_electricity.pkg"
@@ -64,6 +66,8 @@ class Governor:
         self.pedagogy = pedagogy_engine or PedagogyEngine(self.kg)
         self.solver = circuit_solver or MNACircuitSolver()
         self.intent_classifier = ConversationalIntentClassifier()
+        self.mcp = MemoryControlPlane(self.db_path)
+        self.dialogue_manager = DialogueManager()
         self._retriever = retriever
         self._ensure_chat_history_table()
 
@@ -724,7 +728,8 @@ class Governor:
         concept_id: Optional[str] = None,
         retriever: Optional[Any] = None,
         coach: Optional[Any] = None,
-        timestamp: Optional[datetime] = None
+        timestamp: Optional[datetime] = None,
+        circuit_state: Optional[Dict[str, Any]] = None
     ) -> Iterator[Dict[str, Any]]:
         """
         Executes Staged Progressive Cognitive Streaming:
@@ -745,6 +750,25 @@ class Governor:
 
         # Ensure session
         session_id = session_id or self.start_session(student_id, session_type="LEARNING", started_at=now_dt)
+
+        # Record procedural circuit state if present
+        if circuit_state:
+            try:
+                self.mcp.record_procedural_circuit_event(student_id, session_id, circuit_state)
+            except Exception as e:
+                print(f"⚠️ MCP circuit state recording error: {e}")
+
+        # Record student user utterance into Short-Term Episodic Buffer
+        try:
+            self.mcp.remember(
+                student_id=student_id,
+                memory_type=MemoryType.EPISODIC_SHORT.value,
+                content=user_message,
+                key_tag="user",
+                session_id=session_id
+            )
+        except Exception as e:
+            print(f"⚠️ MCP user memory store error: {e}")
 
         # 1. Classify Intent (Deterministic Core)
         intent_res = self.intent_classifier.classify(user_message, fallback_concept_id=concept_id)
@@ -817,6 +841,26 @@ class Governor:
             else:
                 directive.strategy = "DEMAND_DEEP_EXPLANATION"
 
+        # Detect student affective state & determine active dialogue role
+        affective_state = self.dialogue_manager.detect_affective_state(user_message)
+        dialogue_role = self.dialogue_manager.determine_dialogue_role(
+            affective_state=affective_state,
+            pedagogical_strategy=directive.strategy,
+            student_mastery=float(state_after.get("mastery_score", 0.0))
+        )
+
+        # Recall relevant memories from MCP (e.g. recent circuit lab experiments)
+        recalled_memories = []
+        try:
+            recalled_memories = self.mcp.recall(
+                student_id=student_id,
+                query=user_message,
+                memory_types=[MemoryType.PROCEDURAL_LAB.value, MemoryType.EPISODIC_CONSOLIDATED.value],
+                limit=3
+            )
+        except Exception as e:
+            print(f"⚠️ MCP recall error: {e}")
+
         coach_svc = coach or CoachService()
         concept_info = self.kg.concepts_data.get(target_concept, {})
         concept_name = concept_info.get("name", target_concept)
@@ -844,6 +888,9 @@ class Governor:
             "concept_id": target_concept,
             "concept_name": concept_name,
             "intent": intent_res.intent.value,
+            "dialogue_role": dialogue_role.value,
+            "affective_state": affective_state.value,
+            "recalled_memories": [m["content"] for m in recalled_memories],
             "pedagogical_strategy": directive.strategy,
             "scaffolding_level": directive.scaffolding_level,
             "mastery_score": state_after.get("mastery_score", 0.0),
@@ -883,7 +930,10 @@ class Governor:
             concept_name=concept_name,
             student_answer=user_message,
             rag_context=rag_context_str,
-            retrieved_chunks=retrieved_chunks
+            retrieved_chunks=retrieved_chunks,
+            circuit_state=circuit_state,
+            recalled_memories=recalled_memories,
+            dialogue_role=dialogue_role.value
         )
 
         for token in token_stream:
@@ -913,6 +963,19 @@ class Governor:
             coach_response_text = coach_svc.enforce_socratic_shield(
                 coach_response_text, directive, concept_name, forbidden_answers=[]
             )
+
+        # Store Assistant Response into MCP Short-Term Episodic Buffer
+        try:
+            self.mcp.remember(
+                student_id=student_id,
+                memory_type=MemoryType.EPISODIC_SHORT.value,
+                content=coach_response_text,
+                key_tag="assistant",
+                session_id=session_id,
+                metadata={"role": dialogue_role.value, "strategy": directive.strategy}
+            )
+        except Exception as e:
+            print(f"⚠️ MCP assistant memory store error: {e}")
 
         # Assemble Decision Record & Machine-Readable Trace
         user_msg_id = f"msg_{uuid.uuid4().hex[:12]}"
@@ -1021,7 +1084,8 @@ class Governor:
         concept_id: Optional[str] = None,
         retriever: Optional[Any] = None,
         coach: Optional[Any] = None,
-        timestamp: Optional[datetime] = None
+        timestamp: Optional[datetime] = None,
+        circuit_state: Optional[Dict[str, Any]] = None
     ) -> Dict[str, Any]:
         """
         Processes a conversational turn through the authoritative closed-loop Governor pipeline:
@@ -1041,7 +1105,8 @@ class Governor:
             concept_id=concept_id,
             retriever=retriever,
             coach=coach,
-            timestamp=timestamp
+            timestamp=timestamp,
+            circuit_state=circuit_state
         ):
             if event["type"] == "done":
                 trace = event["payload"]["decision_trace"]

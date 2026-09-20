@@ -23,25 +23,56 @@ export default function TactilePillWidget({
   active = false,
   onClick,
   style = {},
-  className = ''
+  className = '',
+  title,
+  tooltip
 }) {
+  const [showTooltip, setShowTooltip] = React.useState(false);
   const pillClass = `ob-pill-${variant}`;
+  const hintText = tooltip || title;
 
   return (
     <div
       onClick={onClick}
+      onMouseEnter={() => setShowTooltip(true)}
+      onMouseLeave={() => setShowTooltip(false)}
+      title={hintText}
       className={`ob-pill-widget ${pillClass} ${className}`}
       style={{
-        cursor: onClick ? 'pointer' : 'default',
+        cursor: (onClick || hintText) ? 'pointer' : 'default',
         padding: '6px 14px',
         display: 'inline-flex',
         alignItems: 'center',
         gap: '10px',
         position: 'relative',
-        overflow: 'hidden',
         ...style
       }}
     >
+      {/* Interactive hover/tap tooltip popup */}
+      {showTooltip && hintText && (
+        <div style={{
+          position: 'absolute',
+          bottom: 'calc(100% + 8px)',
+          left: '50%',
+          transform: 'translateX(-50%)',
+          background: 'var(--ob-bg-surface-elevated)',
+          color: 'var(--ob-text-primary)',
+          border: '1px solid var(--ob-border-focus)',
+          borderRadius: '8px',
+          padding: '6px 12px',
+          fontSize: '0.75rem',
+          lineHeight: 1.4,
+          whiteSpace: 'normal',
+          minWidth: '200px',
+          maxWidth: '280px',
+          textAlign: 'center',
+          boxShadow: 'var(--ob-shadow-card)',
+          zIndex: 1000,
+          pointerEvents: 'none'
+        }}>
+          {hintText}
+        </div>
+      )}
       {/* Optional acoustic grip texture background overlay */}
       {showGrip && (
         <div

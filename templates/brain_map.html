@@ -9,17 +9,17 @@
     <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
         :root {
-            --bg-base:      #07090f;
-            --bg-surface:   #0e1220;
-            --bg-card:      #151c2e;
-            --bg-hover:     #1c2540;
-            --text-primary: #eef2ff;
-            --text-secondary:#7c8fba;
-            --text-muted:   #3a4d6b;
-            --color-green:  #1fdb96;
-            --color-amber:  #f5a822;
-            --color-blue:   #4d9eff;
-            --color-red:    #f04f6a;
+            --bg-base:      #0A0E17;
+            --bg-surface:   #131A28;
+            --bg-card:      #1B2333;
+            --bg-hover:     #222d42;
+            --text-primary: #F2F5FA;
+            --text-secondary:#8B96AB;
+            --text-muted:   #647087;
+            --color-green:  #2ECC71;
+            --color-amber:  #F5A623;
+            --color-blue:   #4C7DFF;
+            --color-red:    #FF5C5C;
             --color-purple: #b57bff;
             --border:       rgba(255,255,255,0.06);
             --border-md:    rgba(255,255,255,0.11);
@@ -113,6 +113,44 @@
             transition: width 0.8s var(--ease);
         }
         .pill-pct { color: var(--text-primary); }
+
+        /* Chapter selector dropdown in header */
+        .chapter-selector-wrap {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(255,255,255,0.04);
+            border: 1px solid var(--border-md);
+            border-radius: 999px;
+            padding: 5px 14px;
+            transition: all 0.2s var(--ease);
+        }
+        .chapter-selector-wrap:hover {
+            border-color: rgba(76, 125, 255, 0.4);
+            background: rgba(76, 125, 255, 0.08);
+        }
+        .chapter-select-label {
+            font-size: 0.72rem;
+            color: var(--text-muted);
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .chapter-dropdown {
+            background: transparent;
+            border: none;
+            color: #4C7DFF;
+            font-family: var(--font);
+            font-size: 0.84rem;
+            font-weight: 700;
+            cursor: pointer;
+            outline: none;
+            max-width: 240px;
+        }
+        .chapter-dropdown option {
+            background: var(--bg-surface);
+            color: var(--text-primary);
+        }
 
         .nav-back {
             padding: 6px 14px;
@@ -807,6 +845,15 @@
         </div>
     </div>
 
+    <!-- Interactive Topic / Chapter Selector -->
+    <div class="chapter-selector-wrap" id="chapter-selector-wrap">
+        <span class="chapter-select-label">Topic:</span>
+        <select id="chapter-select" class="chapter-dropdown" onchange="onChapterSelectChange(this.value)">
+            <option value="Electric Circuits">⚡ Electric Circuits</option>
+            <option value="all">🌐 All Concepts</option>
+        </select>
+    </div>
+
     <div id="progress-pill">
         <div class="pill-streak">🔥 <span id="streak-val">0</span> day streak</div>
         <div class="pill-divider"></div>
@@ -816,7 +863,7 @@
         </div>
     </div>
 
-    <a href="/" class="nav-back">← Dashboard</a>
+    <button class="nav-back" onclick="handleBackNav(event)">← Dashboard</button>
 </header>
 
 <!-- ═══════════════════════════════════════════
@@ -910,6 +957,10 @@
                     <div class="stat-box-label">Prerequisites</div>
                     <div class="stat-box-val" id="sheet-prereqs" style="font-size:0.78rem; font-weight:600;">None</div>
                 </div>
+                <div class="stat-box" style="grid-column:1/-1; background: rgba(76, 125, 255, 0.08); border: 1px solid rgba(76, 125, 255, 0.25);">
+                    <div class="stat-box-label" style="color: var(--color-blue); font-weight: 700;">⚡ Skill Tree: Unlocks Next</div>
+                    <div class="stat-box-val" id="sheet-unlocks" style="font-size:0.8rem; font-weight:600; color: #f2f5fa; display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px;">—</div>
+                </div>
             </div>
         </div>
 
@@ -935,9 +986,9 @@ let link, node;
 let hasAutoFitted = false;
 
 const simulation = d3.forceSimulation()
-    .force('link', d3.forceLink().id(d => d.id).distance(195))
-    .force('charge', d3.forceManyBody().strength(-750))
-    .force('collision', d3.forceCollide().radius(d => nodeRadius(d) + 26));
+    .force('link', d3.forceLink().id(d => d.id).distance(185))
+    .force('charge', d3.forceManyBody().strength(-850))
+    .force('collision', d3.forceCollide().radius(d => nodeRadius(d) + 32));
 
 const zoomBehavior = d3.zoom().scaleExtent([0.15, 5]).on('zoom', e => gContainer.attr('transform', e.transform));
 svg.call(zoomBehavior);
@@ -955,8 +1006,8 @@ function autoFitZoom() {
     
     if (minX === undefined || maxX === undefined || minY === undefined || maxY === undefined) return;
     
-    const dx = maxX - minX;
-    const dy = maxY - minY;
+    const dx = Math.max(20, maxX - minX);
+    const dy = Math.max(20, maxY - minY);
     const x = (minX + maxX) / 2;
     const y = (minY + maxY) / 2;
     
@@ -1223,6 +1274,34 @@ function openSheet(d) {
     }
     document.getElementById('sheet-prereqs').textContent = prereqs;
 
+    // Downstream concepts unlocked next (Skill Tree Dependency Preview)
+    let unlocksNext = [];
+    if (globalData && d.id) {
+        unlocksNext = (globalData.edges || [])
+            .filter(e => {
+                const sId = (e.source && e.source.id) ? e.source.id : (e.source || '');
+                return sId === d.id;
+            })
+            .map(e => {
+                const tId = (e.target && e.target.id) ? e.target.id : (e.target || '');
+                const n = (globalData.nodes || []).find(n => n.id === tId || n.name === tId);
+                return n || { id: tId, name: tId };
+            });
+    }
+
+    const unlocksContainer = document.getElementById('sheet-unlocks');
+    if (unlocksContainer) {
+        if (unlocksNext.length === 0) {
+            unlocksContainer.innerHTML = '<span style="color:var(--text-muted); font-size:0.75rem;">Cap-stone concept • Unlocks advanced simulation sandboxes</span>';
+        } else {
+            unlocksContainer.innerHTML = unlocksNext.map(item => `
+                <span style="background: rgba(76, 125, 255, 0.18); border: 1px solid rgba(76, 125, 255, 0.4); border-radius: 6px; padding: 2px 8px; font-size: 0.74rem; color: #b4c9ff; display: inline-flex; align-items: center; gap: 4px;">
+                    🔓 ${item.name}
+                </span>
+            `).join('');
+        }
+    }
+
     // Instructor Mode Flag Check
     const urlParams = new URLSearchParams(window.location.search);
     const isInstructor = urlParams.get('mode') === 'instructor';
@@ -1293,8 +1372,22 @@ function closeSheet() {
     document.getElementById('sheet-overlay').classList.remove('visible');
 }
 
+function handleBackNav(e) {
+    if (e) e.preventDefault();
+    if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ type: 'NAVIGATE_HOME' }, '*');
+    } else {
+        window.location.href = '/';
+    }
+}
+
 function goLearn() {
-    window.location.href = '/';
+    const targetId = (selectedNode && selectedNode.id) ? selectedNode.id : 'EC_05';
+    if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ type: 'NAVIGATE_TO_LEARN', conceptId: targetId }, '*');
+    } else {
+        window.location.href = '/learn/' + targetId;
+    }
 }
 
 // ═══════════════════════════════════════════════════════════
@@ -1304,12 +1397,35 @@ link = gContainer.append('g').attr('class', 'links').selectAll('.link');
 node = gContainer.append('g').attr('class', 'nodes').selectAll('.node');
 
 function buildGraph(data) {
-    const nodes    = data.nodes;
-    const edges    = data.edges;
+    const nodes    = data.nodes || [];
+    const rawEdges = data.edges || [];
     const riskSet  = new Set((data.acse_alerts || []).map(a => a.concept));
 
+    // Sanitization: Ensure every edge has both source and target present in nodes
+    const nodeMap = new Map(nodes.map(n => [n.id, n]));
+    const cleanEdges = rawEdges.filter(e => {
+        const s = (e.source && e.source.id) ? e.source.id : e.source;
+        const t = (e.target && e.target.id) ? e.target.id : e.target;
+        return nodeMap.has(s) && nodeMap.has(t) && s !== t;
+    });
+
+    const svgEl  = document.getElementById('brain-map-svg');
+    const w = svgEl.clientWidth  || 900;
+    const h = svgEl.clientHeight || 600;
+
+    // Radial initial dispersal for nodes lacking coordinates to prevent clumping
+    const count = nodes.length;
+    nodes.forEach((d, i) => {
+        if (d.x === undefined || d.y === undefined || isNaN(d.x) || isNaN(d.y) || (!hasAutoFitted && Math.abs(d.x - w/2) < 2)) {
+            const angle = (i / Math.max(1, count)) * 2 * Math.PI;
+            const radius = Math.min(w, h) * 0.28 + (i % 2 === 0 ? 0 : 35);
+            d.x = (w / 2) + Math.cos(angle) * radius;
+            d.y = (h / 2) + Math.sin(angle) * radius;
+        }
+    });
+
     // Links
-    link = link.data(edges, d => (d.source.id || d.source) + '→' + (d.target.id || d.target));
+    link = link.data(cleanEdges, d => (d.source.id || d.source) + '→' + (d.target.id || d.target));
     link.exit().remove();
     const linkE = link.enter().append('line').attr('marker-end', 'url(#arrow)');
     link = linkE.merge(link);
@@ -1329,7 +1445,8 @@ function buildGraph(data) {
             .on('start', (e, d) => { if (!e.active) simulation.alphaTarget(0.3).restart(); d.fx = d.x; d.fy = d.y; })
             .on('drag',  (e, d) => { d.fx = e.x; d.fy = e.y; })
             .on('end',   (e, d) => { if (!e.active) simulation.alphaTarget(0); d.fx = null; d.fy = null; }))
-        .on('click', (e, d) => { e.stopPropagation(); openSheet(d); });
+        .on('click', (e, d) => { e.stopPropagation(); openSheet(d); })
+        .on('dblclick', (e, d) => { e.stopPropagation(); selectedNode = d; goLearn(); });
 
     // Outer glow ring
     nodeE.append('circle')
@@ -1366,11 +1483,13 @@ function buildGraph(data) {
         .attr('r', d => nodeRadius(d) + 6)
         .style('stroke', d => masteryColor(d.bkt_score));
 
-    // Force layout
-    const svgEl  = document.getElementById('brain-map-svg');
-    const w = svgEl.clientWidth  || 900;
-    const h = svgEl.clientHeight || 600;
-    simulation.force('center', d3.forceCenter(w / 2, h / 2));
+    // Balanced Anti-Clumping Force Layout
+    simulation
+        .force('center', d3.forceCenter(w / 2, h / 2).strength(0.06))
+        .force('x', d3.forceX(w / 2).strength(0.04))
+        .force('y', d3.forceY(h / 2).strength(0.04))
+        .force('charge', d3.forceManyBody().strength(-850))
+        .force('collision', d3.forceCollide().radius(d => nodeRadius(d) + 32));
     
     let ticks = 0;
     simulation.nodes(nodes).on('tick', () => {
@@ -1386,13 +1505,18 @@ function buildGraph(data) {
         node.attr('transform', d => `translate(${d.x},${d.y})`);
         
         ticks++;
-        if (ticks > 45 && !hasAutoFitted) {
+        if (ticks > 40 && !hasAutoFitted) {
             hasAutoFitted = true;
             autoFitZoom();
         }
     });
-    simulation.force('link').links(edges);
-    simulation.alpha(0.5).restart();
+
+    try {
+        simulation.force('link').links(cleanEdges);
+    } catch (err) {
+        console.warn('Simulation link force safely handled:', err);
+    }
+    simulation.alpha(0.6).restart();
 }
 
 // ═══════════════════════════════════════════════════════════
@@ -1402,11 +1526,38 @@ function updateHeader(data) {
     const stats  = data.session_stats || {};
     const pct    = stats.progress_pct || 0;
     const streak = stats.streak || 0;
+    const activeChapter = data.active_chapter || 'Electric Circuits';
     const left   = (data.nodes || []).filter(n => n.bkt_score < 0.8).length;
 
     document.getElementById('streak-val').textContent = streak;
     document.getElementById('mini-fill').style.width  = pct + '%';
     document.getElementById('pill-pct').textContent   = pct + '%';
+
+    // Populate and sync topic dropdown
+    const select = document.getElementById('chapter-select');
+    if (select && data.available_chapters && data.available_chapters.length > 0) {
+        const curVal = select.value;
+        select.innerHTML = '';
+
+        data.available_chapters.forEach(ch => {
+            const opt = document.createElement('option');
+            opt.value = ch;
+            const emoji = CHAPTER_EMOJIS[ch] || '📚';
+            opt.textContent = `${emoji} ${ch}`;
+            select.appendChild(opt);
+        });
+
+        const allOpt = document.createElement('option');
+        allOpt.value = 'all';
+        allOpt.textContent = '🌐 All Concepts';
+        select.appendChild(allOpt);
+
+        if (activeChapter === 'All Concepts') {
+            select.value = 'all';
+        } else if (data.available_chapters.includes(activeChapter)) {
+            select.value = activeChapter;
+        }
+    }
 
     const urlParams = new URLSearchParams(window.location.search);
     const isInstructor = urlParams.get('mode') === 'instructor';
@@ -1414,7 +1565,6 @@ function updateHeader(data) {
     if (isInstructor) {
         document.getElementById('header-title').textContent = 'Instructor Concept Sandbox';
         document.getElementById('header-subtitle').textContent = 'Live neural stimulation active · Simulation diagnostics ready';
-        // Add a visual indicator badge to the header if not present
         if (!document.getElementById('instructor-indicator')) {
             const span = document.createElement('span');
             span.id = 'instructor-indicator';
@@ -1432,23 +1582,46 @@ function updateHeader(data) {
             document.querySelector('.hdr-brand').appendChild(span);
         }
     } else {
-        // Motivational subtitle
         document.getElementById('header-subtitle').textContent =
-            left > 0 ? `You're ${left} concept${left > 1 ? 's' : ''} away from completing this chapter!`
-                     : '🎉 Chapter complete! Review to keep it locked in.';
+            left > 0 ? `${activeChapter} · ${left} concept${left > 1 ? 's' : ''} to mastery`
+                     : `🎉 ${activeChapter} complete! Review anytime to keep it locked in.`;
     }
 }
 
 // ═══════════════════════════════════════════════════════════
-//  DATA FETCH
+//  DATA FETCH & TOPIC MANAGEMENT
 // ═══════════════════════════════════════════════════════════
-async function fetchData() {
+const urlParams = new URLSearchParams(window.location.search);
+let currentTopic = urlParams.get('topic') || urlParams.get('chapter') || '';
+
+function onChapterSelectChange(newTopic) {
+    currentTopic = newTopic;
+    const url = new URL(window.location);
+    if (newTopic && newTopic !== 'all') {
+        url.searchParams.set('topic', newTopic);
+    } else {
+        url.searchParams.set('topic', 'all');
+    }
+    window.history.replaceState({}, '', url);
+    hasAutoFitted = false;
+    fetchData(newTopic);
+}
+
+// Listen for topic switch messages from parent workstation frame
+window.addEventListener('message', (e) => {
+    if (e.data && e.data.type === 'SET_TOPIC' && e.data.topic) {
+        onChapterSelectChange(e.data.topic);
+    }
+});
+
+async function fetchData(topic = currentTopic) {
     try {
-        const r    = await fetch('/api/brain_map_data');
+        const query = topic ? `?topic=${encodeURIComponent(topic)}` : '';
+        const r    = await fetch('/api/brain_map_data' + query);
         const data = await r.json();
         
-        // Reset autoFit zoom flag if the nodes array changed size
-        if (!globalData || !globalData.nodes || globalData.nodes.length !== data.nodes.length) {
+        // Reset autoFit zoom flag if the nodes array changed size or active chapter changed
+        if (!globalData || !globalData.nodes || globalData.nodes.length !== data.nodes.length || (globalData.active_chapter !== data.active_chapter)) {
             hasAutoFitted = false;
         }
         
@@ -1465,7 +1638,10 @@ async function fetchData() {
 }
 
 fetchData();
-setInterval(fetchData, 8000);
+setInterval(() => {
+    // Only background refresh without changing zoom if already fitted
+    fetchData(currentTopic);
+}, 12000);
 
 // Auto-dismiss start modal if instructor mode is enabled
 window.addEventListener('DOMContentLoaded', () => {

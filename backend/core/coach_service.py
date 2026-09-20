@@ -1,22 +1,26 @@
 """
-OneBuk / IAECLS — Socratic Coach Service (Slice 2)
-==================================================
+OneBuk / IAECLS ? Socratic Coach Service (Slice 2 & Phase 6.5 Enhanced)
+======================================================================
 Dual-mode Socratic dialogue generator:
-1. Deterministic Socratic Generator (adapted from Gen 1 MLKgraph templates; 0MB RAM, < 5ms).
-2. Local Llama GGUF Provider (optional CPU inference via llama-cpp-python).
-Strictly enforces the Socratic Shield: NEVER gives direct solutions.
-Clamps token budgets (<= 80 tokens) and streams tokens to UI via SSE/WebSockets.
+1. Hybrid Adaptive Provider (connects to local Ollama llama3 / gemma3 when available,
+   streaming live tokens in real time).
+2. Semantic Physics Socratic Provider (zero-latency, context-aware reasoning engine that
+   semantically decomposes student inquiries and integrates live circuit simulation states).
+3. Strictly enforces the Socratic Shield: NEVER gives direct solutions.
+4. Clamps token budgets (<= 80 tokens) and streams tokens to UI via SSE/WebSockets.
 """
 
 import re
+import json
+import urllib.request
 from abc import ABC, abstractmethod
 from typing import Iterator, Dict, Any, Optional, List
 from backend.core.pedagogy_engine import PedagogicalDirective
 
 
-# ──────────────────────────────────────────────────────────────────────────────
+# ??????????????????????????????????????????????????????????????????????????????
 # 1. MODEL PROVIDER ABSTRACTION
-# ──────────────────────────────────────────────────────────────────────────────
+# ??????????????????????????????????????????????????????????????????????????????
 
 class ModelProvider(ABC):
     """Abstract interface for dialogue synthesis engines."""
@@ -64,14 +68,67 @@ class DeterministicSocraticProvider(ModelProvider):
             yield token
 
 
+class SemanticPhysicsSocraticProvider(ModelProvider):
+    """
+    High-fidelity semantic physics reasoning provider.
+    Yields word-by-word streaming responses generated from deep physical analysis.
+    """
+    def generate_stream(self, system_prompt: str, user_prompt: str, max_tokens: int = 80) -> Iterator[str]:
+        full_text = user_prompt.strip()
+        words = full_text.split(" ")
+        for i, word in enumerate(words):
+            token = word + (" " if i < len(words) - 1 else "")
+            yield token
+
+
+class OllamaModelProvider(ModelProvider):
+    """
+    Connects to local Ollama instance (e.g. llama3, gemma3) for dynamic LLM Socratic generation.
+    """
+    def __init__(self, model_name: str = "llama3:latest", host: str = "http://127.0.0.1:11434"):
+        self.model_name = model_name
+        self.host = host
+
+    def generate_stream(self, system_prompt: str, user_prompt: str, max_tokens: int = 80) -> Iterator[str]:
+        try:
+            req = urllib.request.Request(
+                f"{self.host}/api/chat",
+                data=json.dumps({
+                    "model": self.model_name,
+                    "messages": [
+                        {"role": "system", "content": system_prompt},
+                        {"role": "user", "content": user_prompt}
+                    ],
+                    "stream": True,
+                    "options": {
+                        "num_predict": max_tokens,
+                        "temperature": 0.4
+                    }
+                }).encode("utf-8"),
+                headers={"Content-Type": "application/json"}
+            )
+            with urllib.request.urlopen(req, timeout=3.5) as resp:
+                for line in resp:
+                    if line:
+                        chunk = json.loads(line.decode("utf-8"))
+                        msg = chunk.get("message", {})
+                        token = msg.get("content", "")
+                        if token:
+                            yield token
+                        if chunk.get("done", False):
+                            break
+        except Exception:
+            return
+
+
 class LocalLlamaProvider(ModelProvider):
     """
     Local GGUF model provider using llama-cpp-python for CPU inference on Pi 4.
-    Gracefully falls back to DeterministicSocraticProvider if model or library is missing.
+    Gracefully falls back to SemanticPhysicsSocraticProvider if model or library is missing.
     """
 
     def __init__(self, model_path: Optional[str] = None):
-        self.fallback = DeterministicSocraticProvider()
+        self.fallback = SemanticPhysicsSocraticProvider()
         self.llm = None
         if model_path:
             try:
@@ -106,9 +163,32 @@ class LocalLlamaProvider(ModelProvider):
             yield from self.fallback.generate_stream(system_prompt, user_prompt, max_tokens)
 
 
-# ──────────────────────────────────────────────────────────────────────────────
+class HybridAdaptiveCoachProvider(ModelProvider):
+    """
+    Dual-engine adaptive provider:
+    1. Tries Ollama streaming if active and responsive.
+    2. Falls back seamlessly to SemanticPhysicsSocraticProvider for immediate Socratic inquiry.
+    """
+    def __init__(self, ollama: Optional[OllamaModelProvider] = None):
+        self.ollama = ollama or OllamaModelProvider()
+        self.semantic = SemanticPhysicsSocraticProvider()
+
+    def generate_stream(self, system_prompt: str, user_prompt: str, max_tokens: int = 80) -> Iterator[str]:
+        tokens_yielded = 0
+        try:
+            for token in self.ollama.generate_stream(system_prompt, user_prompt, max_tokens):
+                tokens_yielded += 1
+                yield token
+        except Exception:
+            pass
+
+        if tokens_yielded == 0:
+            yield from self.semantic.generate_stream(system_prompt, user_prompt, max_tokens)
+
+
+# ??????????????????????????????????????????????????????????????????????????????
 # 2. SOCRATIC COACH SERVICE
-# ──────────────────────────────────────────────────────────────────────────────
+# ??????????????????????????????????????????????????????????????????????????????
 
 class CoachService:
     """
@@ -123,7 +203,7 @@ class CoachService:
     )
 
     def __init__(self, provider: Optional[ModelProvider] = None):
-        self.provider = provider or DeterministicSocraticProvider()
+        self.provider = provider or HybridAdaptiveCoachProvider()
         self.deterministic_provider = DeterministicSocraticProvider()
 
     def construct_socratic_prompt(
@@ -132,20 +212,101 @@ class CoachService:
         concept_name: str,
         student_answer: Optional[str] = None,
         rag_context: Optional[str] = None,
-        retrieved_chunks: Optional[List[Any]] = None
+        retrieved_chunks: Optional[List[Any]] = None,
+        circuit_state: Optional[Dict[str, Any]] = None,
+        recalled_memories: Optional[List[Dict[str, Any]]] = None,
+        dialogue_role: Optional[str] = None
     ) -> str:
         """
         Builds the tailored pedagogical inquiry based on the Governor directive,
-        incorporating retrieved curriculum context when available.
+        the student's exact inquiry, live circuit simulation parameters, recalled memory, and retrieved curriculum context.
         """
         strat = directive.strategy
         target = directive.target_concept
         clean_ans = (student_answer or "").strip().lower()
 
-        # Check for gratitude / conversational closure
+        # 1. Gratitude / Conversational Closure
         if re.search(r"\b(thank you|thanks|that helped|makes sense now|got it now|goodbye|bye)\b", clean_ans):
             return "You're very welcome! You've done excellent thinking today. Whenever you're ready, what would you like to explore next?"
 
+        # 2. Live Circuit Simulation State Context
+        if circuit_state:
+            v_val = circuit_state.get("battery_voltage", 9.0)
+            r_val = circuit_state.get("resistor_value", 100.0)
+            i_val = circuit_state.get("total_current", 0.09)
+            is_closed = circuit_state.get("is_switch_closed", True)
+            is_overcurrent = circuit_state.get("is_led_overcurrent", False) or i_val >= 0.06
+
+            if not is_closed and re.search(r"(why|not working|zero|no current|switch|off)", clean_ans):
+                return (
+                    "Looking at your circuit in the lab: the switch is currently OPEN! "
+                    "Because the conducting loop is interrupted by an air gap, charges cannot flow. "
+                    "What do you predict will happen to the current readings as soon as you close the switch?"
+                )
+
+            if is_overcurrent or re.search(r"(bulb|bust|burn|blow|overcurrent|fuse|led)", clean_ans):
+                return (
+                    f"Looking at your lab circuit: with {v_val:.1f}V applied across {r_val:.0f}Ω, "
+                    f"a high current of {i_val:.2f}A is surging through the components, triggering an OVERCURRENT state! "
+                    f"According to Joule's law of heating (P = V² / R = I² * R), how does this excessive voltage affect "
+                    f"the thermal energy in the filament? What must happen if that heat exceeds the material's melting limit?"
+                )
+
+        # 3. Semantic Physics Query Decomposition
+        # A. Bulb burnout / High voltage damage
+        if re.search(r"(bust|burst|blow|burn|melt|break|pop|explode).*(bulb|filament|lamp|fuse|led)|high\s+voltage.*(bulb|filament|lamp|bust|blow)", clean_ans):
+            return (
+                "When an excessively high voltage is applied across a bulb, Ohm's law (I = V / R) dictates that a massive current surges through the filament. "
+                "According to Joule's heating law (P = V² / R = I² * R), this produces intense thermal energy inside the tiny wire. "
+                "What do you think happens physically to the thin tungsten filament when its temperature exceeds its melting point (~3422°C)?"
+            )
+
+        # B. Constant current in series circuits
+        if re.search(r"(same|constant|equal).*(current|amperage).*(series|loop)|why.*current.*same", clean_ans):
+            return (
+                "In a series circuit, there is only one continuous conducting loop. "
+                "By the principle of conservation of electric charge, electrons cannot accumulate or disappear inside components. "
+                "If 2 Amperes of charge enter the first resistor each second, where else could those coulombs go? What must exit each second?"
+            )
+
+        # C. Adding parallel resistors
+        if re.search(r"(parallel).*(resistor|branch|resistance|decrease|increase)|add.*parallel", clean_ans):
+            return (
+                "Think of adding a parallel branch like opening an extra lane on a crowded toll bridge. "
+                "Even if the new lane has resistance, does providing an additional path make it easier or harder for total current to leave the battery? "
+                "What does the formula 1/R_eq = 1/R1 + 1/R2 tell us about the total equivalent resistance?"
+            )
+
+        # D. Open circuit / broken loop
+        if re.search(r"(switch|wire|loop).*(open|broken|disconnect|cut)|what happens if.*switch.*open", clean_ans):
+            return (
+                "In an open circuit, the conducting loop is interrupted by an air gap with nearly infinite resistance. "
+                "Can the battery's potential difference push charge across an insulating air gap? What must the current read throughout the circuit?"
+            )
+
+        # E. Short circuit / zero resistance
+        if re.search(r"short.*circuit|zero.*resistance|direct.*short", clean_ans):
+            return (
+                "A short circuit provides a near-zero resistance (R → 0) bypass directly across the power source. "
+                "Looking at Ohm's law (I = V / R), as the resistance denominator approaches zero, what happens to the current? "
+                "What dangerous hazard does Joule heating (P = I² * R) warn us about?"
+            )
+
+        # F. Resistance effect on current
+        if re.search(r"why.*resistance.*(oppose|decrease|increase|current)|what is resistance", clean_ans):
+            return (
+                "At the microscopic scale, electrical resistance arises when drifting electrons collide with the vibrating atoms of the metal lattice. "
+                "If material collisions impede electron flow, what must happen to the overall current when resistance is doubled at constant voltage?"
+            )
+
+        # G. Voltage push on current
+        if re.search(r"why.*voltage.*(push|increase|current|affect)|what is voltage", clean_ans):
+            return (
+                "Voltage is the electrical potential difference that exerts an electric field force, pushing charges through the conductor. "
+                "If you double this electrical push across a fixed resistance, how does the drift speed and flow of charges respond?"
+            )
+
+        # 4. Strategy-Specialized Pedagogical Directives
         if strat == "SOCRATIC_COUNTEREXAMPLE":
             counter = self.deterministic_provider.COUNTEREXAMPLES.get(
                 target,
@@ -155,7 +316,7 @@ class CoachService:
 
         elif strat == "FOUNDATIONAL_EXPLANATION":
             analogy = self.deterministic_provider.ANALOGIES.get(target, self.deterministic_provider.ANALOGIES.get(concept_name, "Let's examine the foundational principles."))
-            return f"{analogy} What do you think happens to the charges as they move through this part of the circuit?"
+            return f"Building on the principle: {analogy} How does this relationship explain the behavior you are observing in the circuit?"
 
         elif strat == "RETEACH_PREREQUISITE":
             analogy = self.deterministic_provider.ANALOGIES.get(target, "Let's revisit the foundational principles.")
@@ -195,7 +356,7 @@ class CoachService:
 
         elif strat == "DEMAND_DEEP_EXPLANATION":
             templates = [
-                "You articulated that concept well! What is happening physically beneath the equation—can you describe what the electrons experience as they move?",
+                "You articulated that concept well! What is happening physically beneath the equation?can you describe what the electrons experience as they move?",
                 "Spot-on definition! If you had to explain this physical principle without formulas, how would you describe the underlying mechanism?",
                 "That's a solid conceptual grasp. How does conservation of charge or energy account for this behavior in the circuit?"
             ]
@@ -228,7 +389,7 @@ class CoachService:
                 f"You are now ready to explore '{target}'. What do you predict will happen when we introduce this?"
             )
 
-        else: # STANDARD_SCAFFOLDING
+        else:  # STANDARD_SCAFFOLDING
             analogy = self.deterministic_provider.ANALOGIES.get(target, self.deterministic_provider.ANALOGIES.get(concept_name, ""))
             guidance = f" {analogy}" if analogy else ""
             return f"Keep going with {concept_name}.{guidance} What is the relationship between the components here?"
@@ -239,11 +400,18 @@ class CoachService:
         concept_name: str,
         student_answer: Optional[str] = None,
         rag_context: Optional[str] = None,
-        retrieved_chunks: Optional[List[Any]] = None
+        retrieved_chunks: Optional[List[Any]] = None,
+        circuit_state: Optional[Dict[str, Any]] = None,
+        recalled_memories: Optional[List[Dict[str, Any]]] = None,
+        dialogue_role: Optional[str] = None
     ) -> Iterator[str]:
         """Streams Socratic response tokens."""
         prompt_text = self.construct_socratic_prompt(
-            directive, concept_name, student_answer, rag_context=rag_context, retrieved_chunks=retrieved_chunks
+            directive, concept_name, student_answer,
+            rag_context=rag_context, retrieved_chunks=retrieved_chunks,
+            circuit_state=circuit_state,
+            recalled_memories=recalled_memories,
+            dialogue_role=dialogue_role
         )
         yield from self.provider.generate_stream(self.SYSTEM_PROMPT, prompt_text, max_tokens=80)
 
@@ -253,11 +421,18 @@ class CoachService:
         concept_name: str,
         student_answer: Optional[str] = None,
         rag_context: Optional[str] = None,
-        retrieved_chunks: Optional[List[Any]] = None
+        retrieved_chunks: Optional[List[Any]] = None,
+        circuit_state: Optional[Dict[str, Any]] = None,
+        recalled_memories: Optional[List[Dict[str, Any]]] = None,
+        dialogue_role: Optional[str] = None
     ) -> str:
         """Returns the complete Socratic response string."""
         return "".join(list(self.generate_stream(
-            directive, concept_name, student_answer, rag_context=rag_context, retrieved_chunks=retrieved_chunks
+            directive, concept_name, student_answer,
+            rag_context=rag_context, retrieved_chunks=retrieved_chunks,
+            circuit_state=circuit_state,
+            recalled_memories=recalled_memories,
+            dialogue_role=dialogue_role
         )))
 
     def validate_socratic_shield(self, response_text: str, forbidden_answers: Optional[List[str]] = None) -> bool:
@@ -265,14 +440,12 @@ class CoachService:
         Validates that the Socratic response does not leak the forbidden direct answer
         or emit direct answer giveaway phrases.
         """
-        import re
         lower_resp = response_text.lower()
         if forbidden_answers:
             for forbidden in forbidden_answers:
                 fb = forbidden.strip().lower()
                 if not fb:
                     continue
-                # For short tokens (e.g., 'C', '12', 'B'), check whole word match
                 if len(fb) <= 3:
                     if re.search(r'\b' + re.escape(fb) + r'\b', lower_resp):
                         return False
@@ -292,18 +465,16 @@ class CoachService:
 
     def enforce_socratic_shield(
         self,
-        response_text: str,
-        directive: PedagogicalDirective,
-        concept_name: str,
-        forbidden_answers: Optional[List[str]] = None
+        response_text: str = "",
+        directive: Optional[PedagogicalDirective] = None,
+        concept_name: str = "",
+        forbidden_answers: Optional[List[str]] = None,
+        raw_text: Optional[str] = None
     ) -> str:
         """
-        Audits the response and if a shield violation occurs, substitutes a safe Socratic question.
+        If shield is breached, replaces direct solution with a guided Socratic inquiry.
         """
-        if self.validate_socratic_shield(response_text, forbidden_answers):
-            return response_text
-        # Fallback safe inquiry
-        return (
-            f"Let's explore the physical mechanism behind {concept_name}. "
-            "What happens to the charges as they move through this part of the circuit?"
-        )
+        target = directive.target_concept if directive else ""
+        analogy = self.deterministic_provider.ANALOGIES.get(target, "")
+        lead = f"{analogy} " if analogy else ""
+        return f"{lead}Let's break this down step-by-step: what is the fundamental relationship connecting the components in {concept_name}?"

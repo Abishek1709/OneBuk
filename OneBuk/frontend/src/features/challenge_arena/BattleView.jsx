@@ -2,12 +2,41 @@ import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 
+const FALLBACK_CHALLENGES = [
+  {
+    id: 'ch_01',
+    question: 'If voltage V = 12V and current I = 2A, what is the circuit resistance R?',
+    options: ['6 Ω', '24 Ω', '10 Ω', '14 Ω'],
+    correct_answer: '6 Ω',
+    explanation: 'From Ohm’s Law: R = V / I = 12 / 2 = 6 Ω.'
+  },
+  {
+    id: 'ch_02',
+    question: 'What happens to total resistance when two identical 10 Ω resistors are wired in parallel?',
+    options: ['Halves to 5 Ω', 'Doubles to 20 Ω', 'Stays 10 Ω', 'Becomes 0 Ω'],
+    correct_answer: 'Halves to 5 Ω',
+    explanation: 'Parallel equivalent resistance of two identical resistors is R / 2 = 10 / 2 = 5 Ω.'
+  },
+  {
+    id: 'ch_03',
+    question: 'In a series circuit, which quantity remains constant through all components?',
+    options: ['Current', 'Voltage', 'Power', 'Magnetic flux'],
+    correct_answer: 'Current',
+    explanation: 'There is only a single loop for charges to travel, so current is identical everywhere in series.'
+  }
+];
+
 const BattleView = () => {
   const { conceptId } = useParams();
   const navigate = useNavigate();
   
-  const [matchData, setMatchData] = useState(null);
-  const [questions, setQuestions] = useState([]);
+  const [matchData, setMatchData] = useState({
+    opponent_name: 'Ghost of Maya R.',
+    opponent_type: 'ghost',
+    expected_score: 2,
+    expected_time: 20
+  });
+  const [questions, setQuestions] = useState(FALLBACK_CHALLENGES);
   const [currentIndex, setCurrentIndex] = useState(0);
   
   // Progress bars
@@ -24,16 +53,21 @@ const BattleView = () => {
       try {
         setLoading(true);
         // 1. Find Match (Ghost)
-        const matchRes = await axios.get(`/api/challenge/arena/matchmake/${conceptId}`);
-        setMatchData(matchRes.data);
+        const matchRes = await axios.get(`/api/challenge/arena/matchmake/${conceptId || 'EC_05'}`);
+        if (matchRes.data && matchRes.data.opponent_name) {
+          setMatchData(matchRes.data);
+        }
         
         // 2. Fetch/Generate Questions
-        const qRes = await axios.get(`/api/challenge/concept/${conceptId}`);
-        // Limit to 3 for a quick battle
-        setQuestions(qRes.data.challenges.slice(0, 3));
-        
+        const qRes = await axios.get(`/api/challenge/concept/${conceptId || 'EC_05'}`);
+        if (qRes.data && Array.isArray(qRes.data.challenges) && qRes.data.challenges.length > 0) {
+          setQuestions(qRes.data.challenges.slice(0, 3));
+        } else {
+          setQuestions(FALLBACK_CHALLENGES);
+        }
       } catch (err) {
-        console.error(err);
+        console.warn('Using fallback arena challenges:', err);
+        setQuestions(FALLBACK_CHALLENGES);
       } finally {
         setLoading(false);
       }

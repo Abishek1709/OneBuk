@@ -5,6 +5,7 @@ import './writing.css';
 
 const WritingDesk = () => {
   const { conceptId } = useParams();
+  const activeConceptId = conceptId || 'EC_05';
   const [modelAnswer, setModelAnswer] = useState(null);
   const [showModel, setShowModel] = useState(false);
   const [studentAnswer, setStudentAnswer] = useState('');
@@ -12,12 +13,12 @@ const WritingDesk = () => {
   const [loading, setLoading] = useState(false);
   const [gradingLoading, setGradingLoading] = useState(false);
 
-  const conceptLabel = conceptId.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+  const conceptLabel = activeConceptId.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
 
   const fetchModelAnswer = async () => {
     setLoading(true);
     try {
-      const res = await api.get(`/api/writing/model-answer/${conceptId}`);
+      const res = await api.get(`/api/writing/model-answer/${activeConceptId}`);
       if (res.data.status === 'success') {
         setModelAnswer(res.data.data);
         setShowModel(true);
@@ -35,7 +36,7 @@ const WritingDesk = () => {
     setGrading(null);
     try {
       const res = await api.post('/api/writing/grade', {
-        concept_id: conceptId,
+        concept_id: activeConceptId,
         student_answer: studentAnswer
       });
       if (res.data.status === 'success') {

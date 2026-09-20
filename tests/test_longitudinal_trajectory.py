@@ -33,7 +33,8 @@ from scripts.init_canonical_db import init_db
 @pytest.fixture
 def test_env():
     """Sets up a pristine canonical SQLite database for longitudinal testing."""
-    with tempfile.TemporaryDirectory() as tmpdir:
+    import gc
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmpdir:
         db_path = Path(tmpdir) / "longitudinal_test.db"
 
         # Copy canonical schema
@@ -74,6 +75,7 @@ def test_env():
             }
         finally:
             brain.close()
+            gc.collect()
 
 
 # ─────────────────────────────────────────────────────────────────────────────

@@ -5,12 +5,15 @@ import PhysicsEngine from './engines/PhysicsEngine';
 import ConceptEngine from './engines/ConceptEngine';
 import StimulationEngine from './engines/StimulationEngine';
 import CircuitLabEngine from './engines/CircuitLabEngine';
+import RayOpticsEngine from './engines/RayOpticsEngine';
+import ReactionKineticsEngine from './engines/ReactionKineticsEngine';
+import LorentzFieldEngine from './engines/LorentzFieldEngine';
 import VariablePanel from './VariablePanel';
 import SuggestionPills from '../../components/SuggestionPills';
 import TaskProgressBanner from '../../components/TaskProgressBanner';
 
 const SimulationPage = () => {
-  const { conceptId } = useParams();
+  const { conceptId = 'EC_05' } = useParams();
   const navigate = useNavigate();
   const studentId = localStorage.getItem('student_id') || '1';
   const [schema, setSchema] = useState(null);
@@ -18,10 +21,22 @@ const SimulationPage = () => {
   const [error, setError] = useState(null);
   const [variableState, setVariableState] = useState({});
 
-  const isCircuitConcept = Boolean(conceptId && (conceptId.startsWith('EC_') || conceptId === 'circuit' || conceptId === 'circuits'));
-  const [activeTab, setActiveTab] = useState(
-    conceptId === 'stimulation' || conceptId === 'f03' ? 'stimulation' : (isCircuitConcept ? 'circuit' : 'physics')
-  );
+  const cIdLower = (conceptId || '').toLowerCase();
+  const isCircuitConcept = Boolean(conceptId && (conceptId.startsWith('EC_') || cIdLower.includes('circuit')));
+  const isOpticsConcept = Boolean(conceptId && (conceptId.startsWith('OPT_') || cIdLower.includes('optic')));
+  const isChemConcept = Boolean(conceptId && (conceptId.startsWith('CHEM_') || cIdLower.includes('chem')));
+  const isMagnetConcept = Boolean(conceptId && (conceptId.startsWith('MAG_') || cIdLower.includes('magnet')));
+
+  const getDefaultTab = () => {
+    if (conceptId === 'stimulation' || conceptId === 'f03') return 'stimulation';
+    if (isOpticsConcept) return 'optics';
+    if (isChemConcept) return 'chemistry';
+    if (isMagnetConcept) return 'magnetism';
+    if (isCircuitConcept) return 'circuit';
+    return 'physics';
+  };
+
+  const [activeTab, setActiveTab] = useState(getDefaultTab());
 
   useEffect(() => {
     const generateSimulation = async () => {
@@ -125,66 +140,136 @@ const SimulationPage = () => {
         background: 'rgba(255,255,255,0.05)',
         padding: '5px',
         borderRadius: '16px',
-        width: '800px',
+        width: '100%',
+        maxWidth: '850px',
         marginBottom: '20px',
-        border: '1px solid rgba(255,255,255,0.08)'
+        border: '1px solid rgba(255,255,255,0.08)',
+        gap: '4px',
+        flexWrap: 'wrap'
       }}>
-        {isCircuitConcept && (
-          <button 
-            onClick={() => setActiveTab('circuit')}
-            style={{
-              flex: 1,
-              padding: '10px 0',
-              background: activeTab === 'circuit' ? 'linear-gradient(135deg, #0284c7 0%, #0369a1 100%)' : 'transparent',
-              color: '#fff',
-              border: 'none',
-              borderRadius: '12px',
-              cursor: 'pointer',
-              fontWeight: 'bold',
-              boxShadow: activeTab === 'circuit' ? '0 4px 12px rgba(2,132,199,0.3)' : 'none',
-              transition: 'all 0.2s'
-            }}
-          >
-            ⚡ Circuit Learning Lab
-          </button>
-        )}
+        <button 
+          onClick={() => setActiveTab('optics')}
+          style={{
+            flex: 1,
+            minWidth: '110px',
+            padding: '9px 12px',
+            background: activeTab === 'optics' ? 'linear-gradient(135deg, #0284c7 0%, #0369a1 100%)' : 'transparent',
+            color: '#fff',
+            border: 'none',
+            borderRadius: '10px',
+            cursor: 'pointer',
+            fontWeight: 'bold',
+            fontSize: '0.8rem',
+            boxShadow: activeTab === 'optics' ? '0 4px 12px rgba(2,132,199,0.3)' : 'none',
+            transition: 'all 0.2s'
+          }}
+        >
+          🔭 Ray Optics
+        </button>
+        <button 
+          onClick={() => setActiveTab('chemistry')}
+          style={{
+            flex: 1,
+            minWidth: '110px',
+            padding: '9px 12px',
+            background: activeTab === 'chemistry' ? 'linear-gradient(135deg, #059669 0%, #047857 100%)' : 'transparent',
+            color: '#fff',
+            border: 'none',
+            borderRadius: '10px',
+            cursor: 'pointer',
+            fontWeight: 'bold',
+            fontSize: '0.8rem',
+            boxShadow: activeTab === 'chemistry' ? '0 4px 12px rgba(5,150,105,0.3)' : 'none',
+            transition: 'all 0.2s'
+          }}
+        >
+          🧪 Kinetics
+        </button>
+        <button 
+          onClick={() => setActiveTab('magnetism')}
+          style={{
+            flex: 1,
+            minWidth: '110px',
+            padding: '9px 12px',
+            background: activeTab === 'magnetism' ? 'linear-gradient(135deg, #d97706 0%, #b45309 100%)' : 'transparent',
+            color: '#fff',
+            border: 'none',
+            borderRadius: '10px',
+            cursor: 'pointer',
+            fontWeight: 'bold',
+            fontSize: '0.8rem',
+            boxShadow: activeTab === 'magnetism' ? '0 4px 12px rgba(217,119,6,0.3)' : 'none',
+            transition: 'all 0.2s'
+          }}
+        >
+          🧲 Lorentz Field
+        </button>
+        <button 
+          onClick={() => setActiveTab('circuit')}
+          style={{
+            flex: 1,
+            minWidth: '110px',
+            padding: '9px 12px',
+            background: activeTab === 'circuit' ? 'linear-gradient(135deg, #4f46e5 0%, #4338ca 100%)' : 'transparent',
+            color: '#fff',
+            border: 'none',
+            borderRadius: '10px',
+            cursor: 'pointer',
+            fontWeight: 'bold',
+            fontSize: '0.8rem',
+            boxShadow: activeTab === 'circuit' ? '0 4px 12px rgba(79,70,229,0.3)' : 'none',
+            transition: 'all 0.2s'
+          }}
+        >
+          ⚡ Circuits
+        </button>
         <button 
           onClick={() => setActiveTab('physics')}
           style={{
             flex: 1,
-            padding: '10px 0',
+            minWidth: '110px',
+            padding: '9px 12px',
             background: activeTab === 'physics' ? '#fff' : 'transparent',
             color: activeTab === 'physics' ? '#000' : '#ccc',
             border: 'none',
-            borderRadius: '12px',
+            borderRadius: '10px',
             cursor: 'pointer',
             fontWeight: 'bold',
+            fontSize: '0.8rem',
             transition: 'all 0.2s'
           }}
         >
-          🔬 Physics Sandbox
+          ⚛️ Sandbox
         </button>
         <button 
           onClick={() => setActiveTab('stimulation')}
           style={{
             flex: 1,
-            padding: '10px 0',
-            background: activeTab === 'stimulation' ? 'linear-gradient(135deg, #0284c7 0%, #0369a1 100%)' : 'transparent',
+            minWidth: '110px',
+            padding: '9px 12px',
+            background: activeTab === 'stimulation' ? 'linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%)' : 'transparent',
             color: '#fff',
             border: 'none',
-            borderRadius: '12px',
+            borderRadius: '10px',
             cursor: 'pointer',
             fontWeight: 'bold',
-            boxShadow: activeTab === 'stimulation' ? '0 4px 12px rgba(2,132,199,0.3)' : 'none',
+            fontSize: '0.8rem',
+            boxShadow: activeTab === 'stimulation' ? '0 4px 12px rgba(124,58,237,0.3)' : 'none',
             transition: 'all 0.2s'
           }}
         >
-          🧠 Neural Stimulation Lab
+          🧠 Neural Lab
         </button>
       </div>
 
-      <div style={{ position: 'relative', width: '800px', paddingBottom: '4rem' }}>
-        {activeTab === 'circuit' ? (
+      <div style={{ position: 'relative', width: '100%', maxWidth: '850px', paddingBottom: '4rem' }}>
+        {activeTab === 'optics' ? (
+          <RayOpticsEngine conceptId={conceptId} />
+        ) : activeTab === 'chemistry' ? (
+          <ReactionKineticsEngine conceptId={conceptId} />
+        ) : activeTab === 'magnetism' ? (
+          <LorentzFieldEngine conceptId={conceptId} />
+        ) : activeTab === 'circuit' ? (
           <CircuitLabEngine schema={schema} conceptId={conceptId} />
         ) : activeTab === 'physics' ? (
           <>

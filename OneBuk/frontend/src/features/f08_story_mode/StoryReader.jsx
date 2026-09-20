@@ -5,6 +5,7 @@ import './story.css';
 
 const StoryReader = () => {
   const { conceptId } = useParams();
+  const activeConceptId = conceptId || 'EC_05';
   const [story, setStory] = useState(null);
   const [loading, setLoading] = useState(true);
   const [selectedChoice, setSelectedChoice] = useState(null);
@@ -14,7 +15,7 @@ const StoryReader = () => {
   useEffect(() => {
     const fetchStory = async () => {
       try {
-        const res = await api.get(`/api/story/generate/${conceptId}`);
+        const res = await api.get(`/api/story/generate/${activeConceptId}`);
         if (res.data.status === 'success') {
           setStory(res.data.story);
         }
@@ -25,7 +26,7 @@ const StoryReader = () => {
       }
     };
     fetchStory();
-  }, [conceptId]);
+  }, [activeConceptId]);
 
   const handleChoiceClick = (choiceId) => {
     if (submitted) return;

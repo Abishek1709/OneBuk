@@ -3,15 +3,24 @@ import shutil
 import uuid
 import logging
 import aiosqlite
+from typing import Optional
+from pydantic import BaseModel
 from fastapi import APIRouter, UploadFile, File, BackgroundTasks, Depends, HTTPException
 from database import get_db
 from routes.auth import get_current_student
 from features.f02_pdf_brain.ingest_orchestrator import IngestOrchestrator
+from features.f02_pdf_brain.topic_flow_builder import topic_flow_builder
 from config import settings
 
 router = APIRouter(prefix="/api/ingest", tags=["ingest"])
 orchestrator = IngestOrchestrator()
 logger = logging.getLogger("onebuk.routes.ingest")
+
+class TopicFlowRequest(BaseModel):
+    topic_name: str
+    subject: str = "Science"
+    custom_prompt: Optional[str] = None
+
 
 UPLOAD_DIR = os.path.join(settings.BASE_DIR, "uploads")
 os.makedirs(UPLOAD_DIR, exist_ok=True)
@@ -73,6 +82,25 @@ async def get_job_status(
         raise HTTPException(status_code=404, detail="Job not found.")
     
     return dict(row)
+ 
+@router.post("/build-topic-flow")
+async def build_topic_flow(
+    req: TopicFlowRequest,
+    student_id: int = Depends(get_current_student),
+    db: aiosqlite.Connection = Depends(get_db)
+):
+    """
+    Synthesizes the complete learning ecosystem for a topic:
+    dynamic nodes, prerequisite edges, simulation schemas, misconceptions, challenges,
+    and returns immediate launchpad URLs.
+    """
+    result = await topic_flow_builder.build_flow(
+        topic_name=req.topic_name,
+        subject=req.subject,
+        student_id=student_id,
+        custom_prompt=req.custom_prompt
+    )
+    return result
 
 @router.get("/books")
 async def list_books(

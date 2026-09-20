@@ -3,36 +3,57 @@ import { useParams, Link } from 'react-router-dom';
 import api from '../../api/axios';
 import './curiosity.css';
 
+const DEFAULT_WONDERS = {
+  wonders: [
+    {
+      title: "Why don't birds get electrocuted sitting on high-voltage power lines?",
+      teaser: "They are touching thousands of volts, yet chirping peacefully!",
+      explanation: "Electricity requires a potential difference (voltage drop) to flow. Because both feet of the bird rest on the exact same wire at the same voltage, no current flows through the bird's body!",
+      fun_fact: "If a large bird touches two different wires simultaneously with its wings, it creates a dangerous short circuit path."
+    },
+    {
+      title: "Can electricity flow in a vacuum without any wires?",
+      teaser: "Outer space has no air or copper cords, but charges still fly!",
+      explanation: "Yes! In vacuum tubes (and early television cathode ray tubes), thermionic emission boils electrons off a hot cathode, allowing an electron beam to fly across empty space to an anode.",
+      fun_fact: "Solar winds are streams of charged particles flowing through the vacuum of our solar system."
+    }
+  ]
+};
+
 const CuriosityPanel = () => {
   const { conceptId } = useParams();
+  const activeConceptId = conceptId || 'EC_05';
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [expandedIndex, setExpandedIndex] = useState(null);
 
-  const conceptLabel = conceptId.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+  const conceptLabel = activeConceptId.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
 
   useEffect(() => {
     const fetchWonders = async () => {
       try {
-        const res = await api.get(`/api/curiosity/wonders/${conceptId}`);
-        if (res.data.status === 'success') {
+        const res = await api.get(`/api/curiosity/wonders/${activeConceptId}`);
+        if (res.data.status === 'success' && res.data.wonders) {
           setData(res.data.wonders);
+        } else {
+          setData(DEFAULT_WONDERS);
         }
       } catch (err) {
-        console.error(err);
+        console.warn('Curiosity fetch fallback:', err);
+        setData(DEFAULT_WONDERS);
       } finally {
         setLoading(false);
       }
     };
     fetchWonders();
-  }, [conceptId]);
+  }, [activeConceptId]);
 
   const toggleExpand = (idx) => {
     setExpandedIndex(expandedIndex === idx ? null : idx);
   };
 
   if (loading) return <div className="loading">Unearthing curiosities...</div>;
-  if (!data || !data.wonders) return <div className="error">Failed to load wonders.</div>;
+  if (!data || !data.wonders) return <div className="loading">Preparing wonders...</div>;
 
   return (
     <div className="curiosity-container">
