@@ -48,7 +48,7 @@ class DeterministicSocraticProvider(ModelProvider):
         "EC_02": "Think of electric current like water flowing through a pipe; a wider pipe allows more current to flow simultaneously.",
         "EC_03": "Think of voltage like water pressure in a hose; the higher the push, the more energy the electrons carry.",
         "EC_04": "Think of resistance like a narrow straw or rocks in a stream that impede the flow of water.",
-        "EC_05": "Ohm's law shows that current depends directly on the voltage push and inversely on the resistance opposition.",
+        "EC_05": "Think of an electric circuit like pushing a heavy cart: the harder you push (voltage), the faster charges flow (current), but the rougher the ground (resistance), the more it slows down.",
         "EC_06": "In a series circuit, there is only one continuous path; every charge must pass through each component in turn.",
         "EC_07": "In a parallel circuit, the current branches into multiple paths; each branch receives the full source voltage.",
         "EC_08": "Kirchhoff's rules state that charge cannot vanish at a junction, and energy gained around any closed loop must equal energy lost.",
@@ -85,26 +85,41 @@ class SemanticPhysicsSocraticProvider(ModelProvider):
 
 class OllamaModelProvider(ModelProvider):
     """
-    Connects to local Ollama instance (e.g. llama3, gemma3) for dynamic LLM Socratic generation.
+    Connects to local Ollama instance (e.g. gemma:2b, llama3:latest) for dynamic LLM Socratic generation.
     Includes circuit breaker and fast-fail backoff if Ollama is unresponsive.
     """
     _last_failure_time: float = 0.0
     _backoff_seconds: float = 60.0
 
-    def __init__(self, model_name: str = "llama3:latest", host: str = "http://127.0.0.1:11434"):
-        self.model_name = model_name
+    def __init__(self, model_name: Optional[str] = None, host: str = "http://127.0.0.1:11434"):
         self.host = host
+        self.model_name = model_name or self._detect_model()
 
-    def generate_stream(self, system_prompt: str, user_prompt: str, max_tokens: int = 80) -> Iterator[str]:
+    def _detect_model(self) -> str:
+        try:
+            req = urllib.request.Request(f"{self.host}/api/tags")
+            with urllib.request.urlopen(req, timeout=1.5) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+                models = [m.get("name", "") for m in data.get("models", [])]
+                for candidate in ["gemma:2b", "gemma2", "gemma", "llama3:latest", "llama3"]:
+                    for m in models:
+                        if candidate in m:
+                            return m
+        except Exception:
+            pass
+        return "llama3:latest"
+
+    def generate_stream(self, system_prompt: str, user_prompt: str, max_tokens: int = 120) -> Iterator[str]:
         if os.environ.get("ONEBUK_DISABLE_OLLAMA") == "1":
             return
         if time.time() - OllamaModelProvider._last_failure_time < OllamaModelProvider._backoff_seconds:
             return
         try:
+            active_model = self._detect_model()
             req = urllib.request.Request(
                 f"{self.host}/api/chat",
                 data=json.dumps({
-                    "model": self.model_name,
+                    "model": active_model,
                     "messages": [
                         {"role": "system", "content": system_prompt},
                         {"role": "user", "content": user_prompt}
@@ -117,7 +132,7 @@ class OllamaModelProvider(ModelProvider):
                 }).encode("utf-8"),
                 headers={"Content-Type": "application/json"}
             )
-            with urllib.request.urlopen(req, timeout=1.0) as resp:
+            with urllib.request.urlopen(req, timeout=35.0) as resp:
                 for line in resp:
                     if line:
                         chunk = json.loads(line.decode("utf-8"))
@@ -290,8 +305,23 @@ class CoachService:
                     )
 
             # Curriculum Overview / Learning Roadmap Request
-            if interp.goal == ConversationalGoal.CURRICULUM_OVERVIEW or interp.question_type == "overview":
+            if interp.goal == ConversationalGoal.CURRICULUM_OVERVIEW or interp.question_type in ["overview", "start_first"]:
                 is_optics = str(target).startswith("OPT") or "optics" in clean_ans or (conv_ctx and str(conv_ctx.active_topic_id).lower() == "optics")
+                if interp.question_type == "start_first" or re.search(r"\b(which|start|first|begin|guide me)\b", clean_ans):
+                    if is_optics:
+                        return (
+                            "To begin mastering Optics, definitely start with **Concept 1: Laws of Reflection & Plane Mirrors (OPT_01)**!\n\n"
+                            "Understanding how a light ray bounces off a flat surface (where the angle of incidence equals the angle of reflection: ∠i = ∠r) "
+                            "is the vital building block before tackling curved mirrors and refraction.\n\n"
+                            "Shall we look at how a plane mirror forms a virtual image, or would you like to explore why light reflects?"
+                        )
+                    else:
+                        return (
+                            "To begin mastering Electric Circuits, definitely start with **Concept 1: Electric Charge & Current (EC_01 & EC_02)**!\n\n"
+                            "Everything in electricity begins with tiny charged particles called electrons. Once you see how charges move inside a conducting wire, "
+                            "concepts like voltage (the push) and resistance (the opposition) will become completely intuitive.\n\n"
+                            "Would you like to explore what an electric charge is, or ask: 'What makes electrons flow in a wire?'"
+                        )
                 if is_optics:
                     return (
                         "Welcome to the Optics & Light curriculum! Here is your core learning journey for this chapter:\n\n"
@@ -312,6 +342,26 @@ class CoachService:
                         "5. 🔥 **Joule's Heating & Electric Power** (EC_08, EC_09, EC_10): How electric energy produces heat (H = I²Rt) and power (P = VI).\n\n"
                         "Where would you like to start? You can ask 'What is electric current?', or open the Circuit Lab to build your first circuit!"
                     )
+
+            # Student Uncertainty / "Don't know" handling
+            if interp.goal == ConversationalGoal.STUDENT_UNCERTAIN or interp.question_type == "uncertain":
+                return (
+                    "No worries at all! That is completely normal when learning these concepts for the first time.\n\n"
+                    "Let's build it step by step from the absolute basics: inside every metal wire, there are billions of tiny negative particles called electrons. "
+                    "When a battery is connected, it acts like a pump that pushes these electrons forward. This flowing stream of charges is what we call **electric current**!\n\n"
+                    "Does the picture of electrons flowing through a wire like water through a hose make sense?"
+                )
+
+            # Direct Teaching Request ("teach me", "explain it to me")
+            if interp.goal == ConversationalGoal.DIRECT_TEACHING or interp.question_type == "teach":
+                return (
+                    "Let's dive right in! Here is the foundational picture of how an electric circuit works:\n\n"
+                    "Think of an electric circuit like a water fountain system:\n"
+                    "1. 🔋 **The Battery (Voltage)**: It's like the water pump. It creates the pressure (electrical potential) that pushes charges forward.\n"
+                    "2. ⚡ **The Current (Amperes)**: It's the water itself flowing through the pipes. More charges flowing past each second means higher current (I = Q / t).\n"
+                    "3. 💡 **The Resistor / Bulb (Ohms)**: It's a narrow constriction in the pipe. It resists the flow and converts electrical energy into heat and light (V = I · R).\n\n"
+                    "If the battery provides a stronger push (higher voltage), what do you predict happens to the electron flow—does current increase or decrease?"
+                )
 
             # E. Definition Request
             if interp.goal == ConversationalGoal.DEFINITION or interp.question_type == "definition":

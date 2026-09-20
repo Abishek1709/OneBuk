@@ -54,6 +54,8 @@ class ConversationalGoal(str, Enum):
     TOPIC_RETURN = "TOPIC_RETURN"
     CROSS_TOPIC_QUERY = "CROSS_TOPIC_QUERY"
     DIRECT_ANSWER_DEMAND = "DIRECT_ANSWER_DEMAND"
+    DIRECT_TEACHING = "DIRECT_TEACHING"
+    STUDENT_UNCERTAIN = "STUDENT_UNCERTAIN"
     CURRICULUM_OVERVIEW = "CURRICULUM_OVERVIEW"
     CLOSURE_OR_THANKS = "CLOSURE_OR_THANKS"
     OFF_TOPIC = "OFF_TOPIC"
@@ -313,7 +315,7 @@ class ConversationalInterpreter:
             is_repair = True
             repair_type = "REPEATING_YOURSELF"
             goal = ConversationalGoal.REPAIR_REPEATING_YOURSELF
-        elif re.search(r"\b(still don'?t (get|understand)|still confused|makes? no sense|doesn'?t make sense|lost me|confused)\b", lower):
+        elif re.search(r"\b(can'?t understand|don'?t understand|don'?t get it|what are you saying|what do you mean|still don'?t (get|understand)|still confused|makes? no sense|doesn'?t make sense|lost me|confused|not clear)\b", lower):
             is_repair = True
             repair_type = "STILL_CONFUSED"
             goal = ConversationalGoal.REPAIR_STILL_CONFUSED
@@ -377,16 +379,28 @@ class ConversationalInterpreter:
         elif re.search(r"\b(practice problem|give me practice|harder problem|challenge problem|problem to solve|give me a problem|give me a question)\b", lower):
             goal = ConversationalGoal.PRACTICE_REQUEST
             intent = IntentType.QUESTION_INQUIRY
-        elif re.search(r"\b(what (do )?i need to learn|what should i (learn|study|know)|where (do|should) i start|what is this (chapter|topic|page|subject) about|what topics are (here|in this)|overview of (this|the)|learning (path|goals?|roadmap)|what can i learn here|tell me what to learn|what to learn here|how do i start|what am i learning|what is here)\b", lower):
+        elif re.search(r"\b(what (do )?i need to learn|what should i (learn|study|know)|where (do|should) i start|what is this (chapter|topic|page|subject) about|what topics are (here|in this)|overview of (this|the)|learning (path|goals?|roadmap)|what can i learn here|tell me what to learn|what to learn here|how do i start|what am i learning|what is here|guide me|which to start|where to start|start first|start with|which one first|begin with)\b", lower):
             goal = ConversationalGoal.CURRICULUM_OVERVIEW
             intent = IntentType.QUESTION_INQUIRY
-            question_type = "overview"
+            question_type = "start_first" if re.search(r"\b(which|start|first|begin|guide me)\b", lower) else "overview"
             response_mode = RepresentationMode.TECHNICAL_DEFINITION
             cross_action = {
                 "action": "OPEN_BRAIN_MAP",
                 "concept_id": ref_concept or ctx.active_concept_id or "EC_01",
                 "label": "Open Cognitive Brain Map"
             }
+
+        elif re.search(r"^(dont know|don't know|i dont know|i don't know|idk|no idea|not sure|have no idea|don know)$", lower.strip()) or lower.strip() in ["dont know", "don't know", "i dont know", "i don't know", "idk", "no idea"]:
+            goal = ConversationalGoal.STUDENT_UNCERTAIN
+            intent = IntentType.CONFUSION_SIGNAL
+            question_type = "uncertain"
+            response_mode = RepresentationMode.PHYSICAL_ANALOGY
+
+        elif re.search(r"\b(teach me|explain (it|this) to me|tell me how it works|help me understand|walk me through|just teach me|can you teach me|show me how it works|teach)\b", lower):
+            goal = ConversationalGoal.DIRECT_TEACHING
+            intent = IntentType.QUESTION_INQUIRY
+            question_type = "teach"
+            response_mode = RepresentationMode.PHYSICAL_ANALOGY
 
         elif is_repair:
             intent = IntentType.CONFUSION_SIGNAL
