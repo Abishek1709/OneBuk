@@ -54,14 +54,14 @@ export default function VoltMascot({
   const getScale = () => {
     switch (size) {
       case 'sm':
-        return { px: 38, headTilt: 0, haloSize: 46 };
+        return { px: 44, headTilt: 0, haloSize: 52 };
       case 'lg':
-        return { px: 130, headTilt: effectiveState === 'listening' ? 5 : 0, haloSize: 150 };
+        return { px: 140, headTilt: effectiveState === 'listening' ? 5 : 0, haloSize: 160 };
       case 'hero':
         return { px: 220, headTilt: effectiveState === 'listening' ? 6 : 0, haloSize: 250 };
       case 'md':
       default:
-        return { px: 74, headTilt: effectiveState === 'listening' ? 4 : 0, haloSize: 88 };
+        return { px: 84, headTilt: effectiveState === 'listening' ? 4 : 0, haloSize: 96 };
     }
   };
 
@@ -174,7 +174,7 @@ export default function VoltMascot({
           style={{
             width: `${dims.px}px`,
             height: `${dims.px}px`,
-            borderRadius: '24px',
+            borderRadius: dims.px <= 48 ? '14px' : '24px',
             position: 'relative',
             overflow: 'hidden',
             boxShadow: `0 14px 44px rgba(0, 0, 0, 0.6), 0 0 35px ${asset3d.glow}`,

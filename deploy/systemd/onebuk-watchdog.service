@@ -1,0 +1,16 @@
+[Unit]
+Description=OneBuk Learning OS - Hardware Health & Thermal Watchdog
+Documentation=https://github.com/onebuk/onebuk
+After=onebuk-backend.service
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/opt/onebuk
+Environment=PYTHONPATH=/opt/onebuk
+ExecStart=/opt/onebuk/venv/bin/python /opt/onebuk/deploy/provision/watchdog.py
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

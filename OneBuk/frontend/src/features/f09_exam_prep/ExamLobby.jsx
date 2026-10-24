@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
+import { useTopic } from '../../context/TopicContext';
 import { useNavigate } from 'react-router-dom';
 import api from '../../api/axios';
 import './exam.css';
 
 const ExamLobby = () => {
+  const { activeContext } = useTopic();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);

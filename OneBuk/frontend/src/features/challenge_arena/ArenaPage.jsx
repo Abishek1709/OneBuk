@@ -32,7 +32,7 @@ const TOPIC_CONCEPT_MAP = {
 
 const ArenaPage = () => {
   const navigate = useNavigate();
-  const { primedTopic, activeConceptId, primeTopic } = useTopic();
+  const { primedTopic, activeConceptId, primeTopic, activeContext } = useTopic();
 
   // Find matching domain key in TOPIC_CONCEPT_MAP
   const getDomainKey = (topicName) => {
@@ -43,8 +43,9 @@ const ArenaPage = () => {
     return 'Electric Circuits';
   };
 
-  const [selectedDomain, setSelectedDomain] = useState(() => getDomainKey(primedTopic));
-  const [conceptId, setConceptId] = useState(() => activeConceptId || 'EC_05');
+  const currentTopicName = activeContext?.topicLabel || primedTopic;
+  const [selectedDomain, setSelectedDomain] = useState(() => getDomainKey(currentTopicName));
+  const [conceptId, setConceptId] = useState(() => activeContext?.currentConceptId || activeConceptId || 'EC_05');
 
   // Synchronize when primedTopic changes
   useEffect(() => {

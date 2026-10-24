@@ -82,8 +82,9 @@ export const DesktopPetOverlay = () => {
     return () => window.removeEventListener('onebuk:topic:primed', handleTopicPrimed);
   }, []);
 
-  // Contextual visibility: active on Learn, Lab, and Pet Lounge; quiet on Home, Progress, Apps
+  // Contextual visibility: active on Learn, Lessons, Lab, and Pet Lounge; quiet on Home, Progress, Apps
   const isContextualScreen = location.pathname.startsWith('/learn') ||
+                             location.pathname.startsWith('/lesson') ||
                              location.pathname.startsWith('/simulate') ||
                              location.pathname.startsWith('/lab') ||
                              location.pathname.startsWith('/pet') ||

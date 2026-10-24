@@ -1,154 +1,200 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
 import { brambleAudio } from '../features/desktop_pet/BrambleAudio';
+import { CURRICULUM_BOOKS } from '../data/curriculumData';
 
 export const TopicContext = createContext(null);
 
-export const TOPIC_PRESETS = [
-  { id: 'Electric Circuits', label: '⚡ Electric Circuits', subject: 'Physics', icon: '⚡', color: '#4C7DFF', defaultConcept: 'EC_05' },
-  { id: 'Optics', label: '🔭 Optics', subject: 'Physics', icon: '🔭', color: '#38BDF8', defaultConcept: 'OPT_01' },
-  { id: 'Chemical Reactions & Equations', label: '🧪 Chemical Reactions', subject: 'Chemistry', icon: '🧪', color: '#34D399', defaultConcept: 'CHEM_01' },
-  { id: 'Magnetic Effects of Electric Current', label: '🧲 Magnetism', subject: 'Physics', icon: '🧲', color: '#F59E0B', defaultConcept: 'MAG_01' },
-  { id: 'Fundamental Physics', label: '⚛️ Fundamental Physics', subject: 'Physics', icon: '⚛️', color: '#A855F7', defaultConcept: 'PHYS_01' }
-];
-
 export function TopicProvider({ children }) {
-  const [primedTopic, setPrimedTopic] = useState(() => {
-    return localStorage.getItem('onebuk_primed_topic') || 'Electric Circuits';
-  });
-
-  const [activeConceptId, setActiveConceptId] = useState(() => {
-    return localStorage.getItem('onebuk_primed_concept') || 'EC_05';
-  });
-
-  const [availableTopics, setAvailableTopics] = useState(TOPIC_PRESETS);
-  const [topicMetadata, setTopicMetadata] = useState(null);
-  const [isPriming, setIsPriming] = useState(false);
-
-  // Fetch all dynamically built chapters from backend
-  const refreshTopics = useCallback(async () => {
+  // 1. Initial State from localStorage
+  const [activeContext, setActiveContext] = useState(() => {
     try {
-      const res = await axios.get('/api/brain_map_data?topic=all');
-      if (res.data?.available_chapters) {
-        const mapped = res.data.available_chapters.map(ch => {
-          const matchedPreset = TOPIC_PRESETS.find(p => p.id.toLowerCase() === ch.toLowerCase());
-          if (matchedPreset) return matchedPreset;
-          return {
-            id: ch,
-            label: `📚 ${ch}`,
-            subject: 'Curriculum',
-            icon: '📚',
-            color: '#6366F1',
-            defaultConcept: 'EC_05'
-          };
-        });
-        setAvailableTopics(mapped);
-      }
-    } catch (e) {
-      console.warn('Could not refresh available chapters:', e);
-    }
-  }, []);
+      const saved = localStorage.getItem('onebuk_active_learning_context');
+      if (saved) return JSON.parse(saved);
+    } catch (_) {}
+    return {
+      studentId: 1,
+      bookId: 'science',
+      topicId: 'ncert_physics_class10_electricity',
+      topicLabel: 'Electric Circuits',
+      subject: 'Physics',
+      lessonId: 'EC_05',
+      activeConceptId: 'EC_05',
+      conversationId: `sess_electricity_${Date.now()}`,
+      currentTaskId: null,
+      currentActivityId: null
+    };
+  });
 
-  // Synchronize primed topic and learner progress from persistent backend database on mount
+  const [isPriming, setIsPriming] = useState(false);
+  const [topicNeeds, setTopicNeeds] = useState(null);
+
+  // Synchronize with backend on initial load
   useEffect(() => {
-    refreshTopics();
-
-    const syncBackendState = async () => {
+    const syncBackendContext = async () => {
       try {
         const studentId = parseInt(localStorage.getItem('student_id') || '1', 10);
-        const res = await axios.get(`/api/topic/current?student_id=${studentId}`);
-        if (res.data?.primed_topic) {
-          const backendTopic = res.data.primed_topic;
-          setPrimedTopic(backendTopic);
-          localStorage.setItem('onebuk_primed_topic', backendTopic);
-
-          const stateRes = await axios.get(`/api/learner/state/${studentId}/${encodeURIComponent(backendTopic)}`).catch(() => null);
-          if (stateRes?.data?.last_active_concept) {
-            setActiveConceptId(stateRes.data.last_active_concept);
-            localStorage.setItem('onebuk_primed_concept', stateRes.data.last_active_concept);
-          }
+        const res = await axios.get(`/api/topic/active?student_id=${studentId}`);
+        if (res.data?.topic_id) {
+          const b = res.data;
+          const updated = {
+            studentId: b.student_id,
+            bookId: b.book_id,
+            topicId: b.topic_id,
+            topicLabel: b.topic_label,
+            subject: b.subject,
+            lessonId: b.lesson_id,
+            activeConceptId: b.current_concept_id,
+            conversationId: b.conversation_id,
+            currentTaskId: b.current_task_id,
+            currentActivityId: b.current_activity_id
+          };
+          setActiveContext(updated);
+          localStorage.setItem('onebuk_active_learning_context', JSON.stringify(updated));
+          localStorage.setItem('onebuk_primed_topic', b.topic_label);
+          localStorage.setItem('onebuk_primed_concept', b.current_concept_id);
         }
       } catch (err) {
-        console.warn('Backend state restore warning:', err);
+        console.warn('Active context backend restore warning:', err);
       }
     };
 
-    syncBackendState();
-  }, [refreshTopics]);
+    syncBackendContext();
+  }, []);
 
-  // Persist learner mastery increments and study time to backend
+  // Atomic Context Switcher
+  const switchTopic = useCallback(async ({
+    bookId = 'science',
+    topicId,
+    topicLabel,
+    subject = 'Physics',
+    defaultConcept = 'EC_05',
+    knowledgePackId = null
+  }) => {
+    setIsPriming(true);
+    const studentId = parseInt(localStorage.getItem('student_id') || '1', 10);
+    const conversationId = `sess_${topicId}_${Date.now()}`;
+
+    const newContext = {
+      studentId,
+      bookId,
+      topicId,
+      topicLabel: topicLabel || topicId,
+      subject,
+      lessonId: defaultConcept,
+      activeConceptId: defaultConcept,
+      conversationId,
+      currentTaskId: null,
+      currentActivityId: null
+    };
+
+    // 1. Update State & localStorage
+    setActiveContext(newContext);
+    localStorage.setItem('onebuk_active_learning_context', JSON.stringify(newContext));
+    localStorage.setItem('onebuk_primed_topic', newContext.topicLabel);
+    localStorage.setItem('onebuk_primed_concept', defaultConcept);
+
+    // 2. Play Audio Fanfare
+    try {
+      if (brambleAudio && typeof brambleAudio.play === 'function') {
+        brambleAudio.play('celebrate');
+      }
+    } catch (_) {}
+
+    // 3. Dispatch Global Custom Events
+    window.dispatchEvent(new CustomEvent('onebuk:context:changed', { detail: newContext }));
+    window.dispatchEvent(new CustomEvent('onebuk:topic:primed', {
+      detail: { topic: newContext.topicLabel, conceptId: defaultConcept }
+    }));
+
+    // 4. Notify Backend
+    try {
+      await axios.post('/api/topic/active', {
+        student_id: studentId,
+        book_id: bookId,
+        topic_id: topicId,
+        topic_label: newContext.topicLabel,
+        subject,
+        default_concept: defaultConcept,
+        knowledge_pack_id: knowledgePackId
+      });
+
+      // Refresh topic needs
+      const needsRes = await axios.get(`/api/village/topic_needs?topic_id=${encodeURIComponent(topicId)}`);
+      setTopicNeeds(needsRes.data);
+    } catch (e) {
+      console.warn('Error syncing topic switch to backend:', e);
+    } finally {
+      setIsPriming(false);
+    }
+  }, []);
+
+  // Legacy backwards-compatible primeTopic
+  const primeTopic = useCallback((topicIdentifier, conceptOverride = null) => {
+    // Find matching topic in CURRICULUM_BOOKS
+    let foundBook = CURRICULUM_BOOKS[0];
+    let foundTopic = null;
+
+    for (const book of CURRICULUM_BOOKS) {
+      const match = book.topics?.find(t => 
+        t.id.toLowerCase() === topicIdentifier.toLowerCase() ||
+        t.title.toLowerCase().includes(topicIdentifier.toLowerCase())
+      );
+      if (match) {
+        foundBook = book;
+        foundTopic = match;
+        break;
+      }
+    }
+
+    if (foundTopic) {
+      switchTopic({
+        bookId: foundBook.id,
+        topicId: foundTopic.id,
+        topicLabel: foundTopic.title,
+        subject: foundBook.subject,
+        defaultConcept: conceptOverride || foundTopic.defaultConcept
+      });
+    } else {
+      switchTopic({
+        bookId: 'science',
+        topicId: topicIdentifier,
+        topicLabel: topicIdentifier,
+        subject: 'Science',
+        defaultConcept: conceptOverride || 'EC_05'
+      });
+    }
+  }, [switchTopic]);
+
+  // Record student progress
   const recordProgress = useCallback(async ({ conceptId, masteryDelta = 0.05, timeSpentDelta = 30 } = {}) => {
     try {
       const studentId = parseInt(localStorage.getItem('student_id') || '1', 10);
       await axios.post('/api/learner/progress', {
         student_id: studentId,
-        topic_id: primedTopic,
-        concept_id: conceptId || activeConceptId,
+        topic_id: activeContext.topicId,
+        concept_id: conceptId || activeContext.activeConceptId,
         mastery_delta: masteryDelta,
         time_spent_delta: timeSpentDelta
       });
     } catch (e) {
       console.warn('Could not persist learner progress:', e);
     }
-  }, [primedTopic, activeConceptId]);
-
-  // Prime a new topic and broadcast to the entire OS
-  const primeTopic = useCallback(async (topicId, conceptIdOverride = null) => {
-    setIsPriming(true);
-    const targetPreset = availableTopics.find(t => t.id.toLowerCase() === topicId.toLowerCase()) || {
-      id: topicId,
-      label: `⚡ ${topicId}`,
-      defaultConcept: conceptIdOverride || 'EC_05'
-    };
-
-    const conceptId = conceptIdOverride || targetPreset.defaultConcept || 'EC_05';
-
-    setPrimedTopic(targetPreset.id);
-    setActiveConceptId(conceptId);
-    localStorage.setItem('onebuk_primed_topic', targetPreset.id);
-    localStorage.setItem('onebuk_primed_concept', conceptId);
-
-    // Play fanfare audio celebration
-    try {
-      if (brambleAudio && typeof brambleAudio.celebrateFanfare === 'function') {
-        brambleAudio.celebrateFanfare();
-      }
-    } catch (_) {}
-
-    // Dispatch global CustomEvent for desktop pet and 3D overlays
-    window.dispatchEvent(new CustomEvent('onebuk:topic:primed', {
-      detail: {
-        topic: targetPreset.id,
-        conceptId: conceptId
-      }
-    }));
-
-    // Notify FastAPI backend
-    try {
-      const studentId = parseInt(localStorage.getItem('student_id') || '1', 10);
-      const res = await axios.post('/api/topic/prime', {
-        topic: targetPreset.id,
-        student_id: studentId
-      });
-      if (res.data) {
-        setTopicMetadata(res.data);
-      }
-    } catch (e) {
-      console.warn('Backend topic/prime sync warning:', e);
-    } finally {
-      setIsPriming(false);
-    }
-  }, [availableTopics]);
+  }, [activeContext]);
 
   return (
     <TopicContext.Provider value={{
-      primedTopic,
-      activeConceptId,
-      availableTopics,
-      topicMetadata,
+      activeContext,
+      primedTopic: activeContext.topicLabel,
+      activeTopicId: activeContext.topicId,
+      activeConceptId: activeContext.activeConceptId,
+      bookId: activeContext.bookId,
+      subject: activeContext.subject,
+      lessonId: activeContext.lessonId,
       isPriming,
+      topicNeeds,
+      switchTopic,
       primeTopic,
-      refreshTopics,
       recordProgress
     }}>
       {children}
@@ -160,13 +206,25 @@ export function useTopic() {
   const context = useContext(TopicContext);
   if (!context) {
     return {
+      activeContext: {
+        studentId: 1,
+        bookId: 'science',
+        topicId: 'ncert_physics_class10_electricity',
+        topicLabel: 'Electric Circuits',
+        subject: 'Physics',
+        lessonId: 'EC_05',
+        activeConceptId: 'EC_05'
+      },
       primedTopic: 'Electric Circuits',
+      activeTopicId: 'ncert_physics_class10_electricity',
       activeConceptId: 'EC_05',
-      availableTopics: TOPIC_PRESETS,
-      topicMetadata: null,
+      bookId: 'science',
+      subject: 'Physics',
+      lessonId: 'EC_05',
       isPriming: false,
+      topicNeeds: null,
+      switchTopic: () => {},
       primeTopic: () => {},
-      refreshTopics: () => {},
       recordProgress: () => {}
     };
   }

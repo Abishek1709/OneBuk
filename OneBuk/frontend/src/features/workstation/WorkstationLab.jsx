@@ -1,102 +1,134 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
-import { ArrowLeft, BookOpen, Sparkles, RefreshCw, Zap, Eye, Flame, Compass } from 'lucide-react';
+import { ArrowLeft, BookOpen, Sparkles, RefreshCw, Zap, Eye, Flame, Compass, Activity } from 'lucide-react';
 import CircuitLabEngine from '../simulation_lab/engines/CircuitLabEngine';
 import RayOpticsEngine from '../simulation_lab/engines/RayOpticsEngine';
 import ReactionKineticsEngine from '../simulation_lab/engines/ReactionKineticsEngine';
 import LorentzFieldEngine from '../simulation_lab/engines/LorentzFieldEngine';
+import ParticleKineticsEngine from '../simulation_lab/engines/ParticleKineticsEngine';
+import VillageActivityPreparingCard from '../../components/VillageActivityPreparingCard';
 import { useTopic } from '../../context/TopicContext';
 
 export default function WorkstationLab() {
-  const { conceptId = 'EC_05' } = useParams();
+  const { conceptId } = useParams();
+  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const { primedTopic } = useTopic();
+  const { activeContext, primedTopic, activeTopicId } = useTopic();
+
+  const targetConcept = conceptId || activeContext.activeConceptId || 'MATT_01';
+  const facilityParam = searchParams.get('facility') || '';
 
   const [schema, setSchema] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [hasReadyActivity, setHasReadyActivity] = useState(false);
 
-  // Auto-detect domain from conceptId or primedTopic
-  const detectDomain = (cId, topicStr = '') => {
+  // Detect domain from facility param, active topic, and concept ID
+  const detectDomain = (cId, topicStr = '', topicId = '', facility = '') => {
+    const fac = (facility || '').toLowerCase();
     const id = (cId || '').toUpperCase();
     const t = (topicStr || '').toLowerCase();
-    if (id.startsWith('OPT_') || t.includes('optic')) return 'optics';
-    if (id.startsWith('CHEM_') || t.includes('chem') || t.includes('reaction')) return 'chemistry';
-    if (id.startsWith('MAG_') || id.startsWith('MAGN_') || t.includes('magnet')) return 'magnetism';
-    return 'circuits';
+    const tid = (topicId || '').toLowerCase();
+
+    // 1. Facility Parameter priority
+    if (fac === 'particle_kinetics' || fac === 'matter') return 'matter';
+    if (fac === 'ray_optics' || fac === 'optics') return 'optics';
+    if (fac === 'circuit_lab' || fac === 'circuits') return 'circuits';
+    if (fac === 'reaction_kinetics' || fac === 'chemistry') return 'chemistry';
+    if (fac === 'lorentz_field' || fac === 'magnetism') return 'magnetism';
+
+    // 2. Concept & Topic Matching
+    if (id.startsWith('MATT_') || t.includes('matter') || tid.includes('matter') || t.includes('particle')) return 'matter';
+    if (id.startsWith('OPT_') || t.includes('optic') || tid.includes('optic') || t.includes('light')) return 'optics';
+    if (id.startsWith('CHEM_') || t.includes('chem') || t.includes('reaction') || tid.includes('chem')) return 'chemistry';
+    if (id.startsWith('MAG_') || id.startsWith('MAGN_') || t.includes('magnet') || tid.includes('magnet')) return 'magnetism';
+    if (id.startsWith('EC_') || t.includes('circuit') || t.includes('electri') || tid.includes('electri')) return 'circuits';
+
+    // 3. Fallback to general/unsupported (do NOT default to circuits for arbitrary topics)
+    return 'unsupported';
   };
 
-  const autoDomain = detectDomain(conceptId, primedTopic);
-  const [activeDomain, setActiveDomain] = useState(autoDomain);
-
-  // Synchronize domain if conceptId or primedTopic changes
-  useEffect(() => {
-    setActiveDomain(detectDomain(conceptId, primedTopic));
-  }, [conceptId, primedTopic]);
+  const currentDomain = detectDomain(targetConcept, primedTopic, activeTopicId, facilityParam);
 
   useEffect(() => {
-    const fetchSchema = async () => {
+    const checkSimulationReadiness = async () => {
       setLoading(true);
       try {
-        const res = await axios.get(`/api/simulation/${conceptId}`).catch(() => ({
-          data: {
-            title: "Ohm's Law & Circuit Laboratory",
-            description: "Assemble variable resistors and power sources to verify current and potential division.",
-            concept_id: conceptId,
-            task_id: `SIM_${conceptId}_01`,
-            simulation_type: "circuit",
-            target_current: 0.09
+        // 1. Check if backend ActivityRegistry has a ready simulation for this topic/concept
+        const res = await axios.get(`/api/village/activities?topic_id=${encodeURIComponent(activeTopicId)}&activity_type=SIMULATION&status=READY`);
+        const activities = res.data?.activities || [];
+        const matching = activities.find(a => a.concept_ids?.includes(targetConcept)) || activities[0];
+
+        if (matching) {
+          setSchema(matching.payload || {});
+          setHasReadyActivity(true);
+        } else {
+          // If domain engine directly supports it, mark ready
+          if (['matter', 'circuits', 'optics', 'magnetism', 'chemistry'].includes(currentDomain)) {
+            setHasReadyActivity(true);
+          } else {
+            setHasReadyActivity(false);
           }
-        }));
-        setSchema(res.data);
+        }
       } catch (err) {
-        console.warn('Simulation schema fetch error:', err);
+        console.warn('Simulation check notice:', err);
+        setHasReadyActivity(['matter', 'circuits', 'optics', 'magnetism', 'chemistry'].includes(currentDomain));
       } finally {
         setLoading(false);
       }
     };
 
-    fetchSchema();
-  }, [conceptId]);
+    checkSimulationReadiness();
+  }, [targetConcept, activeTopicId, currentDomain]);
 
   const domainConfigs = {
+    matter: {
+      title: '🧊 Particle Kinetics & States of Matter',
+      subtitle: `Concept: ${targetConcept}`,
+      color: '#38BDF8'
+    },
     circuits: {
       title: '⚡ Circuit Laboratory',
-      subtitle: `Concept: ${conceptId}`,
+      subtitle: `Concept: ${targetConcept}`,
       color: '#4C7DFF'
     },
     optics: {
       title: '🔬 Ray Optics Bench',
-      subtitle: `Concept: ${conceptId}`,
+      subtitle: `Concept: ${targetConcept}`,
       color: '#38BDF8'
     },
     chemistry: {
       title: '🧪 Chemical Kinetics Chamber',
-      subtitle: `Concept: ${conceptId}`,
+      subtitle: `Concept: ${targetConcept}`,
       color: '#34D399'
     },
     magnetism: {
       title: '🧲 Lorentz Magnetic Field Simulator',
-      subtitle: `Concept: ${conceptId}`,
+      subtitle: `Concept: ${targetConcept}`,
       color: '#F59E0B'
+    },
+    unsupported: {
+      title: '🧪 Topic Learning Workshop',
+      subtitle: `Concept: ${targetConcept}`,
+      color: '#A855F7'
     }
   };
 
-  const currentConfig = domainConfigs[activeDomain] || domainConfigs.circuits;
+  const currentConfig = domainConfigs[currentDomain] || domainConfigs.matter;
 
   return (
     <div style={{
       display: 'flex',
       flexDirection: 'column',
       height: 'calc(100vh - 60px)',
-      background: 'var(--ob-bg-canvas)',
+      background: 'var(--ob-bg-canvas, #0A0E17)',
       overflow: 'hidden'
     }}>
       {/* Top Laboratory Bar */}
       <div style={{
         height: '54px',
-        background: 'var(--ob-bg-surface)',
-        borderBottom: '1px solid var(--ob-border-subtle)',
+        background: 'var(--ob-bg-surface, #0d131f)',
+        borderBottom: '1px solid var(--ob-border-subtle, rgba(255,255,255,0.08))',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
@@ -114,7 +146,7 @@ export default function WorkstationLab() {
               gap: '6px',
               background: 'none',
               border: 'none',
-              color: 'var(--ob-text-secondary)',
+              color: 'var(--ob-text-secondary, #94a3b8)',
               cursor: 'pointer',
               fontSize: '0.85rem',
               fontWeight: 600,
@@ -122,10 +154,10 @@ export default function WorkstationLab() {
             }}
           >
             <ArrowLeft size={16} />
-            <span>Home</span>
+            <span>Books</span>
           </button>
-          <span style={{ color: 'var(--ob-border-subtle)' }}>|</span>
-          <span style={{ fontSize: '0.92rem', fontWeight: 800, color: 'var(--ob-text-primary)' }}>
+          <span style={{ color: 'var(--ob-border-subtle, rgba(255,255,255,0.15))' }}>|</span>
+          <span style={{ fontSize: '0.92rem', fontWeight: 800, color: 'var(--ob-text-primary, #ffffff)' }}>
             {currentConfig.title}
           </span>
           <span style={{
@@ -137,69 +169,83 @@ export default function WorkstationLab() {
             borderRadius: '12px',
             fontWeight: 700
           }}>
-            {conceptId}
+            {targetConcept}
           </span>
         </div>
 
-        {/* Center: Domain Switcher Pills */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-          {[
-            { id: 'circuits', label: '⚡ Circuits', icon: Zap },
-            { id: 'optics', label: '🔬 Optics', icon: Eye },
-            { id: 'chemistry', label: '🧪 Kinetics', icon: Flame },
-            { id: 'magnetism', label: '🧲 Lorentz', icon: Compass }
-          ].map(tab => {
-            const isSelected = activeDomain === tab.id;
-            return (
-              <button
-                key={tab.id}
-                onClick={() => setActiveDomain(tab.id)}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '5px',
-                  padding: '5px 11px',
-                  borderRadius: '999px',
-                  fontSize: '0.75rem',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  border: isSelected ? `1px solid ${domainConfigs[tab.id].color}` : '1px solid var(--ob-border-subtle)',
-                  background: isSelected ? `${domainConfigs[tab.id].color}22` : 'rgba(255, 255, 255, 0.02)',
-                  color: isSelected ? '#ffffff' : 'var(--ob-text-secondary)',
-                  transition: 'all 0.18s ease'
-                }}
-              >
-                <span>{tab.label}</span>
-              </button>
-            );
-          })}
+        {/* Center: Active Topic Invariant Badge */}
+        <div style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: '8px',
+          background: 'rgba(255, 255, 255, 0.04)',
+          border: '1px solid var(--ob-border-subtle, rgba(255,255,255,0.08))',
+          borderRadius: 'var(--ob-radius-full, 9999px)',
+          padding: '4px 14px',
+          fontSize: '0.78rem',
+          color: '#ffffff'
+        }}>
+          <span style={{ color: '#38bdf8', fontWeight: 800 }}>ACTIVE TOPIC:</span>
+          <span style={{ fontWeight: 600 }}>{primedTopic || 'Science'}</span>
         </div>
 
-        {/* Right: Switch to Concept Briefing */}
+        {/* Right: Switch to Socratic Coach */}
         <button
-          onClick={() => navigate(`/learn/${conceptId}`)}
-          className="ob-btn-secondary"
-          style={{ padding: '6px 14px', fontSize: '0.8rem', minHeight: '34px', gap: '6px' }}
+          onClick={() => navigate(`/learn/${targetConcept}`)}
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '6px',
+            background: 'rgba(76, 125, 255, 0.12)',
+            border: '1px solid rgba(76, 125, 255, 0.35)',
+            borderRadius: 'var(--ob-radius-full, 9999px)',
+            color: '#38bdf8',
+            cursor: 'pointer',
+            padding: '5px 12px',
+            fontSize: '0.78rem',
+            fontWeight: 700
+          }}
         >
-          <BookOpen size={14} color="#38bdf8" />
-          <span>Discuss with Coach</span>
+          <BookOpen size={14} />
+          <span>Socratic Coach</span>
         </button>
       </div>
 
-      {/* Main Tactile Simulation Engine Canvas */}
-      <div style={{ flex: 1, overflowY: 'auto', position: 'relative' }}>
+      {/* Main Simulation Viewport or Honest Village Preparation Card */}
+      <div style={{ flex: 1, position: 'relative', overflow: 'hidden' }}>
         {loading ? (
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', color: 'var(--ob-text-muted)' }}>
-            Initializing tactile simulation engine...
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', color: '#94a3b8' }}>
+            <RefreshCw size={24} className="animate-spin" />
+            <span style={{ marginLeft: '10px' }}>Loading simulation engine...</span>
           </div>
-        ) : activeDomain === 'optics' ? (
-          <RayOpticsEngine conceptId={conceptId} />
-        ) : activeDomain === 'chemistry' ? (
-          <ReactionKineticsEngine conceptId={conceptId} />
-        ) : activeDomain === 'magnetism' ? (
-          <LorentzFieldEngine conceptId={conceptId} />
+        ) : !hasReadyActivity ? (
+          <VillageActivityPreparingCard
+            activityType="simulation"
+            topicLabel={primedTopic}
+            topicId={activeTopicId}
+            conceptId={targetConcept}
+            bookId={activeContext.bookId || 'science'}
+            onReady={() => setHasReadyActivity(true)}
+          />
+        ) : currentDomain === 'matter' ? (
+          <ParticleKineticsEngine conceptId={targetConcept} />
+        ) : currentDomain === 'optics' ? (
+          <RayOpticsEngine conceptId={targetConcept} />
+        ) : currentDomain === 'chemistry' ? (
+          <ReactionKineticsEngine conceptId={targetConcept} />
+        ) : currentDomain === 'magnetism' ? (
+          <LorentzFieldEngine conceptId={targetConcept} />
+        ) : currentDomain === 'circuits' ? (
+          <CircuitLabEngine conceptId={targetConcept} initialTargetCurrent={schema?.target_current || 0.09} />
         ) : (
-          <CircuitLabEngine schema={schema} conceptId={conceptId} />
+          <VillageActivityPreparingCard
+            activityType="simulation"
+            topicLabel={primedTopic}
+            topicId={activeTopicId}
+            conceptId={targetConcept}
+            bookId={activeContext.bookId || 'general'}
+            onReady={() => setHasReadyActivity(true)}
+          />
         )}
       </div>
     </div>

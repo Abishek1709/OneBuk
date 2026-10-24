@@ -1,0 +1,24 @@
+[Unit]
+Description=OneBuk Learning OS - Local Gemma 3 1B Model Runtime (Ollama)
+Documentation=https://ollama.ai
+After=network.target
+
+[Service]
+Type=simple
+User=onebuk
+Group=onebuk
+WorkingDirectory=/opt/onebuk
+Environment=OLLAMA_HOST=127.0.0.1:11434
+Environment=OLLAMA_MODELS=/opt/onebuk/models/ollama
+Environment=OLLAMA_NUM_PARALLEL=1
+Environment=OLLAMA_MAX_LOADED_MODELS=1
+Environment=OLLAMA_KEEP_ALIVE=24h
+Environment=OLLAMA_FLASH_ATTENTION=1
+ExecStart=/usr/local/bin/ollama serve
+Restart=always
+RestartSec=5
+MemoryHigh=2000M
+MemoryMax=2500M
+
+[Install]
+WantedBy=multi-user.target

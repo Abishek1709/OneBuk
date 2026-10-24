@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
+import { useTopic } from '../../context/TopicContext';
 import { Link } from 'react-router-dom';
 import api from '../../api/axios';
 import './timemachine.css';
 
 const TimelineView = () => {
+  const { activeContext } = useTopic();
   const [forecast, setForecast] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);

@@ -1,0 +1,37 @@
+# OneBuk Learning OS — Raspberry Pi 4 Firmware Configuration (config.txt)
+# Hardware Target: Raspberry Pi 4 Model B (4GB / 8GB)
+# Optimized for Appliance Kiosk Mode & VideoCore VI Hardware Acceleration
+
+[all]
+# Force 64-bit kernel execution
+arm_64bit=1
+
+# Enable CPU frequency boost where available (1.8GHz)
+arm_boost=1
+
+# Hardware accelerated 3D graphics & Wayland/X11 rendering
+dtoverlay=vc4-kms-v3d
+gpu_mem=128
+
+# Display & HDMI settings for classroom monitors & TV screens
+hdmi_force_hotplug=1
+hdmi_drive=2
+disable_overscan=1
+
+# Audio output via 3.5mm jack / HDMI
+dtparam=audio=on
+
+# Cold boot speed optimization (30 seconds initial turbo)
+initial_turbo=30
+
+# Disable onboard Bluetooth if unused to save 35MB RAM
+# dtoverlay=disable-bt
+
+# Camera / Touchscreen overlays (uncomment if using Raspberry Pi 7" Touchscreen)
+# dtoverlay=rpi-ft5406
+
+[pi4]
+# Pi 4 specific thermal throttling & clock limits
+arm_freq=1500
+core_freq=500
+over_voltage=0

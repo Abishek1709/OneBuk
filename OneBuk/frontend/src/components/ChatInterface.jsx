@@ -4,6 +4,8 @@ import GovernorTraceInspector from './GovernorTraceInspector';
 import VoltMascot from './VoltMascot';
 import LivingAiOrb from './LivingAiOrb';
 import TactilePillWidget from './TactilePillWidget';
+import { useTopic } from '../context/TopicContext';
+import { useNavigate } from 'react-router-dom';
 
 // ─────────────────────────────────────────────
 //  Nova Persona Config — driven by student mood
@@ -114,21 +116,38 @@ const CurricularCitationCard = ({ citation }) => {
   );
 };
 
-const ChatInterface = ({ sessionId, conceptId = 'EC_01', signals = {}, mood = '' }) => {
+const ChatInterface = ({ sessionId, conceptId = 'EC_01', signals = {}, mood = '', onActionClick = null }) => {
   const studentId = localStorage.getItem('student_id') || '1';
+  const { activeContext } = useTopic();
+  const navigate = useNavigate();
+  const [dismissedActions, setDismissedActions] = useState({});
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState('');
   const [isStreaming, setIsStreaming] = useState(false);
   const [showTraceInspector, setShowTraceInspector] = useState(false);
   const [activeRole, setActiveRole] = useState('COACH');
   const scrollRef = useRef();
+  const abortControllerRef = useRef(null);
+
+  // Cleanly abort in-flight stream on session or concept switch
+  useEffect(() => {
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+      setIsStreaming(false);
+    }
+    return () => {
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
+      }
+    };
+  }, [sessionId, conceptId]);
 
   const persona = getPersona(mood);
-  const [companionChar, setCompanionChar] = useState(() => localStorage.getItem('companion_character') || 'dragon');
+  const [companionChar, setCompanionChar] = useState(() => localStorage.getItem('companion_character') || 'lego');
 
   useEffect(() => {
     const handleCharChange = () => {
-      setCompanionChar(localStorage.getItem('companion_character') || 'dragon');
+      setCompanionChar(localStorage.getItem('companion_character') || 'lego');
     };
     window.addEventListener('companion_changed', handleCharChange);
     return () => window.removeEventListener('companion_changed', handleCharChange);
@@ -138,6 +157,8 @@ const ChatInterface = ({ sessionId, conceptId = 'EC_01', signals = {}, mood = ''
     ? { name: 'Pip', role: 'Astral Sprite Companion', greeting: "I'm Pip! Let's explore the starlight clues together." }
     : companionChar === 'lego'
     ? { name: 'Brickley', role: 'Lego Scholar Companion', greeting: "I'm Brickley! Ready to build knowledge block-by-block." }
+    : companionChar === 'robot'
+    ? { name: 'Volt', role: 'Cybernetic AI Mentor', greeting: "I'm Volt! Let's calculate circuit dynamics and physical laws." }
     : { name: 'Lumi', role: 'Celestial Dragon Companion', greeting: "I'm Lumi! Share your thoughts and let's explore together." };
 
   // Fetch chat history on mount / session change
@@ -163,6 +184,12 @@ const ChatInterface = ({ sessionId, conceptId = 'EC_01', signals = {}, mood = ''
   const handleSend = async () => {
     if (!input.trim() || isStreaming) return;
 
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+    }
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
     const userMsg = { role: 'user', content: input };
     setMessages((prev) => [...prev, userMsg]);
     setInput('');
@@ -171,10 +198,13 @@ const ChatInterface = ({ sessionId, conceptId = 'EC_01', signals = {}, mood = ''
     try {
       let circuitState = null;
       try {
-        const circuitKeywords = /\b(circuit|lab|bench|bulb|battery|voltage|resistor|switch|wire|component|led|fuse|burn|bust|blow|melt|reading|current|ammeter|voltmeter|power|short|not working)\b/i;
-        if (circuitKeywords.test(input)) {
-          const storedCircuit = localStorage.getItem('last_circuit_state');
-          if (storedCircuit) circuitState = JSON.parse(storedCircuit);
+        const isCircuitContext = conceptId?.startsWith('EC') || activeContext?.topicId?.includes('electr') || activeContext?.topicId?.includes('circuit');
+        if (isCircuitContext) {
+          const circuitKeywords = /\b(circuit|lab|bench|bulb|battery|voltage|resistor|switch|wire|component|led|fuse|burn|bust|blow|melt|reading|current|ammeter|voltmeter|power|short)\b/i;
+          if (circuitKeywords.test(input)) {
+            const storedCircuit = localStorage.getItem('last_circuit_state');
+            if (storedCircuit) circuitState = JSON.parse(storedCircuit);
+          }
         }
       } catch (e) {}
 
@@ -187,9 +217,13 @@ const ChatInterface = ({ sessionId, conceptId = 'EC_01', signals = {}, mood = ''
             session_id: sessionId,
             message: input,
             concept_id: conceptId,
+            book_id: activeContext?.bookId || null,
+            topic_id: activeContext?.topicId || null,
+            student_id: parseInt(studentId, 10),
             format: 'sse',
             circuit_state: circuitState
           }),
+          signal: controller.signal
         }
       );
 
@@ -271,6 +305,10 @@ const ChatInterface = ({ sessionId, conceptId = 'EC_01', signals = {}, mood = ''
         }
       }
     } catch (error) {
+      if (error.name === 'AbortError') {
+        // Stream aborted due to topic switch; drop gracefully
+        return;
+      }
       console.error('Chat error:', error);
       setMessages((prev) => [
         ...prev,
@@ -311,13 +349,27 @@ const ChatInterface = ({ sessionId, conceptId = 'EC_01', signals = {}, mood = ''
       >
         {/* Companion Avatar & Identity */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <VoltMascot
-            character={companionChar}
-            size="sm"
-            mood={mood}
-            state={isStreaming ? 'thinking' : 'idle'}
-            style={{ flexShrink: 0 }}
-          />
+          <div
+            onClick={() => {
+              const chars = ['dragon', 'lego', 'peter_pan', 'robot'];
+              const nextIdx = (chars.indexOf(companionChar) + 1) % chars.length;
+              const nextChar = chars[nextIdx];
+              localStorage.setItem('companion_character', nextChar);
+              setCompanionChar(nextChar);
+              window.dispatchEvent(new CustomEvent('companion_changed', { detail: nextChar }));
+            }}
+            title="Click to switch companion character"
+            style={{ cursor: 'pointer', display: 'flex', alignItems: 'center' }}
+          >
+            <VoltMascot
+              character={companionChar}
+              variant="3d"
+              size="sm"
+              mood={mood}
+              state={isStreaming ? 'thinking' : 'idle'}
+              style={{ flexShrink: 0 }}
+            />
+          </div>
 
           <div style={{ minWidth: 0 }}>
             <div
@@ -417,6 +469,7 @@ const ChatInterface = ({ sessionId, conceptId = 'EC_01', signals = {}, mood = ''
           >
             <VoltMascot
               character={companionChar}
+              variant="3d"
               size="lg"
               mood={mood}
               state="idle"
@@ -464,7 +517,7 @@ const ChatInterface = ({ sessionId, conceptId = 'EC_01', signals = {}, mood = ''
               {!isUser && (
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.6rem', paddingBottom: '0.4rem', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <VoltMascot character={companionChar} size="sm" state={isAssistantStreaming ? 'explaining' : 'idle'} />
+                    <VoltMascot character={companionChar} variant="3d" size="sm" state={isAssistantStreaming ? 'explaining' : 'idle'} />
                     <span style={{ fontSize: '0.8rem', fontWeight: 800, color: '#38bdf8', letterSpacing: '0.4px' }}>{companionInfo.name}</span>
                   </div>
                   {isAssistantStreaming && (
@@ -511,26 +564,32 @@ const ChatInterface = ({ sessionId, conceptId = 'EC_01', signals = {}, mood = ''
                       "{msg.stage1.mental_model_anchor}"
                     </div>
                   )}
-                  {msg.stage1.recalled_memories && msg.stage1.recalled_memories.length > 0 && (
-                    <div style={{
-                      marginTop: '0.45rem',
-                      padding: '4px 8px',
-                      background: 'rgba(168, 85, 247, 0.10)',
-                      border: '1px solid rgba(168, 85, 247, 0.25)',
-                      borderRadius: '6px',
-                      fontSize: '0.72rem',
-                      color: '#c084fc',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '5px'
-                    }}>
-                      <span>🧠</span>
-                      <span style={{ fontWeight: 700 }}>Memory Recall:</span>
-                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                        {msg.stage1.recalled_memories[0]}
-                      </span>
-                    </div>
-                  )}
+                  {msg.stage1.recalled_memories && msg.stage1.recalled_memories.length > 0 && (() => {
+                    const mem = msg.stage1.recalled_memories[0];
+                    const isCircuitMem = mem.includes('Circuit') || mem.includes('battery') || mem.includes('resistor') || mem.includes('burnout') || mem.includes('Ω') || mem.includes('OVERCURRENT');
+                    const isCurrentCircuit = conceptId?.startsWith('EC') || activeContext?.topicId?.includes('electr') || activeContext?.topicId?.includes('circuit');
+                    if (isCircuitMem && !isCurrentCircuit) return null;
+                    return (
+                      <div style={{
+                        marginTop: '0.45rem',
+                        padding: '4px 8px',
+                        background: 'rgba(168, 85, 247, 0.10)',
+                        border: '1px solid rgba(168, 85, 247, 0.25)',
+                        borderRadius: '6px',
+                        fontSize: '0.72rem',
+                        color: '#c084fc',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '5px'
+                      }}>
+                        <span>🧠</span>
+                        <span style={{ fontWeight: 700 }}>Memory Recall:</span>
+                        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          {mem}
+                        </span>
+                      </div>
+                    );
+                  })()}
 
                   {/* Conversational Reference Resolution & Representation Badges */}
                   {msg.stage1.resolved_references && Object.keys(msg.stage1.resolved_references).length > 0 && (
@@ -567,57 +626,124 @@ const ChatInterface = ({ sessionId, conceptId = 'EC_01', signals = {}, mood = ''
                     </div>
                   )}
 
-                  {/* Interactive Cross-System Action Gateway Card */}
-                  {msg.stage1.cross_system_action && (
-                    <div style={{
-                      marginTop: '0.65rem',
-                      padding: '0.65rem 0.85rem',
-                      background: 'rgba(236, 72, 153, 0.12)',
-                      border: '1px solid rgba(236, 72, 153, 0.35)',
-                      borderRadius: '10px',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      gap: '10px'
-                    }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <span style={{ fontSize: '1.1rem' }}>🚀</span>
-                        <div>
-                          <div style={{ fontSize: '0.78rem', fontWeight: 800, color: '#f472b6' }}>
-                            {msg.stage1.cross_system_action.label || 'OneBuk Action Gateway'}
+                  {/* Contextual Activity Recommendation Card (Student-Approved) */}
+                  {(() => {
+                    const act = msg.stage1?.cross_system_action || msg.cross_system_action;
+                    if (!act || dismissedActions[idx]) return null;
+                    if (act.action === 'UNSUPPORTED_CAPABILITY' || act.action_type === 'UNSUPPORTED_CAPABILITY') {
+                      return (
+                        <div style={{
+                          marginTop: '0.65rem',
+                          padding: '0.75rem 0.95rem',
+                          background: 'rgba(245, 158, 11, 0.1)',
+                          border: '1px solid rgba(245, 158, 11, 0.3)',
+                          borderRadius: '10px'
+                        }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
+                            <span>ℹ️</span>
+                            <span style={{ fontSize: '0.8rem', fontWeight: 800, color: '#fbbf24' }}>
+                              Capability Not Supported
+                            </span>
                           </div>
-                          <div style={{ fontSize: '0.7rem', color: '#cbd5e1' }}>
-                            Activated from your conversational inquiry
+                          <div style={{ fontSize: '0.74rem', color: '#cbd5e1', marginBottom: '8px' }}>
+                            {act.reason || 'This capability is not currently available in OneBuk OS.'}
+                          </div>
+                          <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                            <button onClick={() => navigate('/lab')} style={{ background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.2)', color: '#fff', borderRadius: '6px', padding: '4px 8px', fontSize: '0.72rem', cursor: 'pointer' }}>🧪 Simulation Lab</button>
+                            <button onClick={() => navigate('/writing/' + (conceptId || 'MATT_01'))} style={{ background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.2)', color: '#fff', borderRadius: '6px', padding: '4px 8px', fontSize: '0.72rem', cursor: 'pointer' }}>✍️ Writing Workshop</button>
                           </div>
                         </div>
+                      );
+                    }
+                    const icon = act.module_id === 'f03_simulation_lab' ? '🧪' :
+                                 act.module_id === 'f07_brain_map' ? '🗺️' :
+                                 act.module_id === 'f05_challenge_arena' ? '⚔️' :
+                                 act.module_id === 'f04_writing_workshop' ? '✍️' :
+                                 act.module_id === 'f08_story_mode' ? '📖' :
+                                 act.module_id === 'f16_game_library' ? '🎮' : '🚀';
+                    return (
+                      <div style={{
+                        marginTop: '0.75rem',
+                        padding: '0.85rem 1rem',
+                        background: 'linear-gradient(135deg, rgba(30, 41, 59, 0.95) 0%, rgba(15, 23, 42, 0.95) 100%)',
+                        border: '1px solid rgba(236, 72, 153, 0.35)',
+                        borderRadius: '12px',
+                        boxShadow: '0 4px 14px rgba(0,0,0,0.25)'
+                      }}>
+                        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '8px', marginBottom: '6px' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                            <span style={{ fontSize: '1.25rem' }}>{icon}</span>
+                            <div>
+                              <div style={{ fontSize: '0.82rem', fontWeight: 800, color: '#f472b6' }}>
+                                {act.title || act.label || 'Recommended Activity'}
+                              </div>
+                              <div style={{ fontSize: '0.74rem', color: '#cbd5e1', marginTop: '2px' }}>
+                                {act.rationale || 'Tailored to your current learning inquiry'}
+                              </div>
+                            </div>
+                          </div>
+                          <span style={{
+                            fontSize: '0.62rem',
+                            fontWeight: 700,
+                            padding: '2px 6px',
+                            borderRadius: '4px',
+                            background: 'rgba(236, 72, 153, 0.2)',
+                            color: '#f472b6',
+                            border: '1px solid rgba(236, 72, 153, 0.4)',
+                            whiteSpace: 'nowrap'
+                          }}>
+                            Recommended
+                          </span>
+                        </div>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '8px', marginTop: '10px' }}>
+                          <button
+                            onClick={() => {
+                              setDismissedActions(prev => ({ ...prev, [idx]: true }));
+                            }}
+                            style={{
+                              background: 'transparent',
+                              color: '#94a3b8',
+                              border: '1px solid rgba(148, 163, 184, 0.3)',
+                              borderRadius: '6px',
+                              padding: '5px 10px',
+                              fontSize: '0.72rem',
+                              fontWeight: 600,
+                              cursor: 'pointer'
+                            }}
+                          >
+                            Maybe Later
+                          </button>
+                          <button
+                            onClick={() => {
+                              if (onActionClick) {
+                                onActionClick(act);
+                              } else {
+                                const route = act.route || (act.action === 'LAUNCH_SIMULATION' ? '/lab' : act.action === 'START_CHALLENGE' ? '/arena' : '/brainmap');
+                                try {
+                                  navigate(route);
+                                } catch (e) {
+                                  window.location.href = route;
+                                }
+                              }
+                            }}
+                            style={{
+                              background: 'linear-gradient(135deg, #ec4899 0%, #d946ef 100%)',
+                              color: '#fff',
+                              border: 'none',
+                              borderRadius: '6px',
+                              padding: '6px 14px',
+                              fontSize: '0.75rem',
+                              fontWeight: 700,
+                              cursor: 'pointer',
+                              boxShadow: '0 2px 8px rgba(236, 72, 153, 0.4)'
+                            }}
+                          >
+                            Launch Activity →
+                          </button>
+                        </div>
                       </div>
-                      <button
-                        onClick={() => {
-                          const act = msg.stage1.cross_system_action;
-                          if (act.action === 'LAUNCH_SIMULATION') {
-                            window.location.href = '/lab';
-                          } else if (act.action === 'START_CHALLENGE') {
-                            window.location.href = '/arena';
-                          } else if (act.action === 'OPEN_BRAIN_MAP') {
-                            window.location.href = '/brainmap';
-                          }
-                        }}
-                        style={{
-                          background: '#ec4899',
-                          color: '#fff',
-                          border: 'none',
-                          borderRadius: '8px',
-                          padding: '5px 12px',
-                          fontSize: '0.76rem',
-                          fontWeight: 700,
-                          cursor: 'pointer',
-                          boxShadow: '0 2px 8px rgba(236, 72, 153, 0.4)'
-                        }}
-                      >
-                        Enter Facility →
-                      </button>
-                    </div>
-                  )}
+                    );
+                  })()}
                 </div>
               )}
 

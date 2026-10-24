@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
+import { useTopic } from '../../context/TopicContext';
 import { Link } from 'react-router-dom';
 import api from '../../api/axios';
 import './formula.css';
 
 const FormulaExplorer = () => {
+  const { activeContext } = useTopic();
   const [formulas, setFormulas] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -13,11 +15,11 @@ const FormulaExplorer = () => {
 
   useEffect(() => {
     const DEFAULT_FORMULAS = [
-      { concept_id: 'EC_05', label: "Ohm's Law", key_formula: "V = I * R", topic: "Electricity", description: "Relationship between voltage, current, and resistance" },
-      { concept_id: 'EC_08', label: "Joule's Law of Heating", key_formula: "H = I^2 * R * t", topic: "Electricity", description: "Heat energy dissipated in an electric conductor" },
+      { concept_id: (activeContext?.currentConceptId || 'EC_05'), label: "Ohm's Law", key_formula: "V = I * R", topic: (activeContext?.topicLabel || 'Electricity'), description: "Relationship between voltage, current, and resistance" },
+      { concept_id: 'EC_08', label: "Joule's Law of Heating", key_formula: "H = I^2 * R * t", topic: (activeContext?.topicLabel || 'Electricity'), description: "Heat energy dissipated in an electric conductor" },
       { concept_id: 'EC_06', label: "Series Equivalent Resistance", key_formula: "R_eq = R1 + R2 + R3", topic: "Circuits", description: "Total combined resistance of series chain" },
       { concept_id: 'EC_07', label: "Parallel Resistance Law", key_formula: "1/R_eq = 1/R1 + 1/R2", topic: "Circuits", description: "Combined resistance of parallel branch network" },
-      { concept_id: 'EC_09', label: "Electric Power Equation", key_formula: "P = V * I = I^2 * R", topic: "Electricity", description: "Rate of electric energy consumption" }
+      { concept_id: 'EC_09', label: "Electric Power Equation", key_formula: "P = V * I = I^2 * R", topic: (activeContext?.topicLabel || 'Electricity'), description: "Rate of electric energy consumption" }
     ];
 
     const fetchFormulas = async () => {

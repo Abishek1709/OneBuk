@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
+import { useTopic } from '../../context/TopicContext';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { Globe, Volume2, ArrowLeft, Languages, Book, Sparkles, Check, ArrowRight } from 'lucide-react';
 
 export default function TranslatorApp() {
+  const { activeContext } = useTopic();
   const navigate = useNavigate();
   const [languages, setLanguages] = useState([]);
   const [selectedLang, setSelectedLang] = useState('hi');

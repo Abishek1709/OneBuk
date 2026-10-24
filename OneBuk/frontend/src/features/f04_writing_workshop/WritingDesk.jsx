@@ -1,11 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import api from '../../api/axios';
+import { useTopic } from '../../context/TopicContext';
 import './writing.css';
 
 const WritingDesk = () => {
   const { conceptId } = useParams();
-  const activeConceptId = conceptId || 'EC_05';
+  const { activeContext } = useTopic();
+  const activeConceptId = conceptId || activeContext?.currentConceptId || 'EC_05';
   const [modelAnswer, setModelAnswer] = useState(null);
   const [showModel, setShowModel] = useState(false);
   const [studentAnswer, setStudentAnswer] = useState('');
@@ -13,7 +15,7 @@ const WritingDesk = () => {
   const [loading, setLoading] = useState(false);
   const [gradingLoading, setGradingLoading] = useState(false);
 
-  const conceptLabel = activeConceptId.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+  const conceptLabel = activeContext?.topicLabel || activeConceptId.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
 
   const fetchModelAnswer = async () => {
     setLoading(true);

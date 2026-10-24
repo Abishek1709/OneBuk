@@ -1,14 +1,16 @@
 import React, { useState, useEffect } from 'react';
+import { useTopic } from '../../context/TopicContext';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { Users, BookOpen, ArrowLeft, Calendar, Sparkles, CheckCircle2, ChevronRight, HelpCircle } from 'lucide-react';
 
 export default function PeerTutor() {
+  const { activeContext } = useTopic();
   const navigate = useNavigate();
   const studentId = localStorage.getItem('student_id') || '1';
   const [matches, setMatches] = useState([]);
   const [activeGuide, setActiveGuide] = useState(null);
-  const [selectedConcept, setSelectedConcept] = useState('EC_05');
+  const [selectedConcept, setSelectedConcept] = useState((activeContext?.currentConceptId || 'EC_05'));
   const [loading, setLoading] = useState(true);
   const [sessionSuccess, setSessionSuccess] = useState(null);
 

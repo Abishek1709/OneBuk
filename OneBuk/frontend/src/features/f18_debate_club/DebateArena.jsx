@@ -1,11 +1,13 @@
 import React, { useState, useEffect } from 'react';
+import { useTopic } from '../../context/TopicContext';
 import { useParams, Link } from 'react-router-dom';
 import api from '../../api/axios';
 import './debate.css';
 
 const DebateArena = () => {
+  const { activeContext } = useTopic();
   const { conceptId } = useParams();
-  const activeConceptId = conceptId || 'EC_05';
+  const activeConceptId = conceptId || (activeContext?.currentConceptId || 'EC_05');
   const [debate, setDebate] = useState(null);
   const [loading, setLoading] = useState(true);
   const [studentArgument, setStudentArgument] = useState('');

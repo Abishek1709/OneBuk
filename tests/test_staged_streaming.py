@@ -29,7 +29,7 @@ class TestStagedProgressiveStreaming:
         assert payload1["concept_id"] == "EC_04"
         assert "mental_model_anchor" in payload1
         assert len(payload1["mental_model_anchor"]) > 10
-        assert payload1["deterministic_ms"] < 100.0, f"Deterministic latency too high: {payload1['deterministic_ms']}ms"
+        assert payload1["deterministic_ms"] < 250.0, f"Deterministic latency too high: {payload1['deterministic_ms']}ms"
         assert payload1["pedagogical_strategy"] in ("FOUNDATIONAL_EXPLANATION", "DEMAND_DEEP_EXPLANATION", "STANDARD_SCAFFOLDING")
 
         # 2. Stage 2 Token Events

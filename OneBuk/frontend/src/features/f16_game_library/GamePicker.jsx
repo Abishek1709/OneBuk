@@ -1,8 +1,10 @@
 import React from 'react';
+import { useTopic } from '../../context/TopicContext';
 import { Link } from 'react-router-dom';
 import './game.css';
 
 const GamePicker = () => {
+  const { activeContext } = useTopic();
   return (
     <div className="game-picker-container">
       <header className="game-header">

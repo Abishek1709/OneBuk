@@ -6,6 +6,8 @@ import VoltMascot from '../../components/VoltMascot';
 import { useTopic } from '../../context/TopicContext';
 
 export default function WorkstationNavbar() {
+  const { activeContext, topicNeeds } = useTopic();
+  const activeTopicLabel = activeContext?.topicLabel || 'Select a Topic';
   const location = useLocation();
   const navigate = useNavigate();
   const studentId = localStorage.getItem('student_id') || '1';
@@ -15,9 +17,6 @@ export default function WorkstationNavbar() {
   const [showTopicModal, setShowTopicModal] = useState(false);
   const [isOnline, setIsOnline] = useState(navigator.onLine);
   const [theme, setTheme] = useState(() => localStorage.getItem('onebuk_theme') || 'dark');
-  const [mascotMode, setMascotMode] = useState(() => localStorage.getItem('onebuk_mascot_mode') || 'contextual');
-
-  const { primedTopic, activeConceptId, availableTopics, primeTopic } = useTopic();
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
@@ -29,8 +28,30 @@ export default function WorkstationNavbar() {
     setTheme(next);
   };
 
+  const [mascotMode, setMascotMode] = useState(() => {
+    const saved = localStorage.getItem('onebuk_mascot_mode');
+    if (saved === 'minimal' || !saved) {
+      localStorage.setItem('onebuk_mascot_mode', 'contextual');
+      return 'contextual';
+    }
+    return saved;
+  });
+
+  const [companionChar, setCompanionChar] = useState(() => localStorage.getItem('companion_character') || 'dragon');
+
+  useEffect(() => {
+    const handleCharChange = () => {
+      setCompanionChar(localStorage.getItem('companion_character') || 'dragon');
+    };
+    window.addEventListener('companion_changed', handleCharChange);
+    return () => window.removeEventListener('companion_changed', handleCharChange);
+  }, []);
+
+  const companionEmoji = companionChar === 'lego' ? '🧱' : companionChar === 'peter_pan' ? '🧚' : companionChar === 'robot' ? '🤖' : '🐲';
+  const companionShort = companionChar === 'lego' ? 'Brickley' : companionChar === 'peter_pan' ? 'Pip' : companionChar === 'robot' ? 'Volt' : 'Lumi';
+
   const cycleMascotMode = () => {
-    const next = mascotMode === 'contextual' ? 'always' : mascotMode === 'always' ? 'minimal' : 'contextual';
+    const next = mascotMode === 'contextual' ? 'always' : 'contextual';
     setMascotMode(next);
     localStorage.setItem('onebuk_mascot_mode', next);
     window.dispatchEvent(new CustomEvent('onebuk:mascot:mode', { detail: next }));
@@ -74,12 +95,8 @@ export default function WorkstationNavbar() {
 
   const navItems = [
     { label: 'Home', path: '/', icon: Compass, match: (p) => p === '/' },
+    { label: 'Learn', path: `/learn/${activeContext?.currentConceptId || activeContext?.activeConceptId || 'EC_05'}`, icon: BookOpen, match: (p) => p.startsWith('/learn') || p.startsWith('/lesson') },
     { label: 'OS Apps', path: '/apps', icon: LayoutGrid, match: (p) => p.startsWith('/apps') || p.startsWith('/os') || p.startsWith('/app/') },
-    { label: 'Learn', path: `/learn/${activeConceptId || 'EC_05'}`, icon: BookOpen, match: (p) => p.startsWith('/learn') },
-    { label: 'Lab', path: `/simulate/${activeConceptId || 'EC_05'}`, icon: Cpu, match: (p) => p.startsWith('/simulate') || p.startsWith('/lab') },
-    { label: 'Brain Map', path: `/brainmap?topic=${encodeURIComponent(primedTopic || 'Electric Circuits')}`, icon: Network, match: (p) => p.startsWith('/brain') },
-    { label: 'Progress', path: '/progress', icon: Activity, match: (p) => p.startsWith('/graph') || p.startsWith('/progress') },
-    { label: '3D Pet', path: '/pet', icon: Sparkles, match: (p) => p.startsWith('/pet') || p.startsWith('/companion') },
     { label: 'Village OS', path: '/village', icon: Layers, match: (p) => p.startsWith('/village') }
   ];
 
@@ -117,7 +134,7 @@ export default function WorkstationNavbar() {
               padding: '2px 6px',
               borderRadius: '6px'
             }}>
-              Workstation
+              Learn OS
             </span>
           </div>
         </Link>
@@ -163,111 +180,68 @@ export default function WorkstationNavbar() {
 
         {/* Right Status & Controls Pill */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-          {/* Universal Primed Topic Selector */}
-          <div style={{ position: 'relative' }}>
-            <button
-              onClick={() => setShowTopicModal(!showTopicModal)}
-              title="Active Primed Learning Domain - Click to switch entire OS"
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px',
-                padding: '5px 12px',
-                background: 'linear-gradient(135deg, rgba(76, 125, 255, 0.22), rgba(31, 219, 150, 0.16))',
-                border: '1px solid rgba(76, 125, 255, 0.45)',
-                borderRadius: 'var(--ob-radius-full)',
-                color: '#ffffff',
-                cursor: 'pointer',
-                fontSize: '0.76rem',
-                fontWeight: 700,
-                boxShadow: '0 0 14px rgba(76, 125, 255, 0.25)',
-                transition: 'all 0.2s ease'
-              }}
-            >
-              <span style={{ fontSize: '0.85rem' }}>⚡</span>
-              <span>{primedTopic || 'Electric Circuits'}</span>
-              <span style={{ fontSize: '0.62rem', opacity: 0.7 }}>▼</span>
-            </button>
 
-            {showTopicModal && (
-              <div style={{
-                position: 'absolute',
-                top: 'calc(100% + 8px)',
-                right: 0,
-                width: '260px',
-                background: 'var(--ob-bg-surface-elevated, #131A28)',
-                border: '1px solid var(--ob-border-subtle, rgba(255,255,255,0.12))',
-                borderRadius: '12px',
-                padding: '8px',
-                boxShadow: '0 12px 32px rgba(0,0,0,0.65)',
-                zIndex: 250,
-                backdropFilter: 'blur(16px)'
-              }}>
-                <div style={{
-                  padding: '6px 8px 8px',
-                  fontSize: '0.68rem',
-                  fontWeight: 800,
-                  textTransform: 'uppercase',
-                  color: 'var(--ob-text-muted, #8B96AB)',
-                  letterSpacing: '0.5px'
-                }}>
-                  Prime Learning Domain
-                </div>
-                {availableTopics.map(t => {
-                  const isSelected = t.id.toLowerCase() === (primedTopic || '').toLowerCase();
-                  return (
-                    <div
-                      key={t.id}
-                      onClick={() => {
-                        primeTopic(t.id);
-                        setShowTopicModal(false);
-                      }}
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        padding: '8px 10px',
-                        borderRadius: '8px',
-                        cursor: 'pointer',
-                        background: isSelected ? 'rgba(76, 125, 255, 0.18)' : 'transparent',
-                        color: isSelected ? '#ffffff' : 'var(--ob-text-secondary, #8B96AB)',
-                        fontSize: '0.78rem',
-                        fontWeight: isSelected ? 700 : 500,
-                        transition: 'background 0.15s'
-                      }}
-                    >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <span>{t.icon || '📚'}</span>
-                        <span>{t.label?.replace(/^[^\s]+\s/, '') || t.id}</span>
-                      </div>
-                      {isSelected && <span style={{ color: '#1fdb96', fontSize: '0.8rem', fontWeight: 800 }}>✓</span>}
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-
-          {/* Mascot Mode Switcher */}
-          <button
-            onClick={cycleMascotMode}
-            title={`Mascot Mode: ${mascotMode === 'contextual' ? 'Contextual (Active in Learn & Lab)' : mascotMode === 'always' ? 'Always Active' : 'Minimalist (Mascot-Free)'}`}
+          {/* Active Topic Indicator */}
+          <div
             style={{
               display: 'flex',
               alignItems: 'center',
-              gap: '5px',
-              padding: '5px 10px',
-              background: 'rgba(255,255,255,0.04)',
-              border: '1px solid var(--ob-border-subtle)',
+              gap: '6px',
+              padding: '5px 12px',
+              background: 'rgba(16, 185, 129, 0.12)',
+              border: '1px solid rgba(16, 185, 129, 0.35)',
               borderRadius: 'var(--ob-radius-full)',
-              color: 'var(--ob-text-secondary)',
+              color: '#10b981',
+              fontSize: '0.76rem',
+              fontWeight: 700
+            }}
+          >
+            <Sparkles size={12} />
+            <span>{activeTopicLabel}</span>
+          </div>
+
+          {/* Village Activity Status */}
+          {topicNeeds && (topicNeeds.missing_simulation || topicNeeds.missing_quiz || topicNeeds.missing_game) && (
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '5px',
+                padding: '4px 10px',
+                background: 'rgba(251, 146, 60, 0.12)',
+                border: '1px solid rgba(251, 146, 60, 0.3)',
+                borderRadius: 'var(--ob-radius-full)',
+                color: '#fb923c',
+                fontSize: '0.72rem',
+                fontWeight: 700
+              }}
+            >
+              <Layers size={11} />
+              <span>Village preparing</span>
+            </div>
+          )}
+
+          {/* Active Companion Status Badge & Switcher */}
+          <button
+            onClick={cycleMascotMode}
+            title={`Companion: ${companionShort} (${mascotMode === 'always' ? 'Always Active' : 'Contextual Active in Lessons & Labs'}). Click to toggle persistence.`}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px',
+              padding: '5px 12px',
+              background: 'rgba(76, 125, 255, 0.12)',
+              border: '1px solid rgba(76, 125, 255, 0.35)',
+              borderRadius: 'var(--ob-radius-full)',
+              color: '#38bdf8',
               cursor: 'pointer',
-              fontSize: '0.75rem',
-              fontWeight: 600,
+              fontSize: '0.76rem',
+              fontWeight: 700,
               transition: 'all 0.2s ease'
             }}
           >
-            <span>{mascotMode === 'contextual' ? '🐲 Contextual' : mascotMode === 'always' ? '🐲 Always' : '🍃 Minimal'}</span>
+            <span>{companionEmoji}</span>
+            <span>{companionShort}: Active</span>
           </button>
 
           {/* Dark / Light Theme Toggle */}

@@ -2,14 +2,17 @@ import React from 'react';
 import { Outlet, Link, useLocation } from 'react-router-dom';
 import { Compass, BookOpen, Cpu, Activity, Network } from 'lucide-react';
 import WorkstationNavbar from './WorkstationNavbar';
+import { useTopic } from '../../context/TopicContext';
 
 export default function WorkstationLayout() {
   const location = useLocation();
+  const { activeContext } = useTopic();
+  const currentConcept = activeContext?.currentConceptId || activeContext?.activeConceptId || 'EC_05';
 
   const navItems = [
     { label: 'Home', path: '/', icon: Compass, match: (p) => p === '/' },
-    { label: 'Learn', path: '/learn/EC_05', icon: BookOpen, match: (p) => p.startsWith('/learn') },
-    { label: 'Lab', path: '/simulate/EC_05', icon: Cpu, match: (p) => p.startsWith('/simulate') || p.startsWith('/lab') },
+    { label: 'Learn', path: `/learn/${currentConcept}`, icon: BookOpen, match: (p) => p.startsWith('/learn') },
+    { label: 'Lab', path: `/simulate/${currentConcept}`, icon: Cpu, match: (p) => p.startsWith('/simulate') || p.startsWith('/lab') },
     { label: 'Brain Map', path: '/brainmap', icon: Network, match: (p) => p.startsWith('/brain') },
     { label: 'Progress', path: '/progress', icon: Activity, match: (p) => p.startsWith('/graph') || p.startsWith('/progress') }
   ];

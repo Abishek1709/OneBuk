@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
+import { useTopic } from '../../context/TopicContext';
 import { Link } from 'react-router-dom';
 import api from '../../api/axios';
 import './spark.css';
 
 const SparkCard = () => {
+  const { activeContext } = useTopic();
   const [spark, setSpark] = useState(null);
   const [loading, setLoading] = useState(true);
   const [selectedOption, setSelectedOption] = useState(null);

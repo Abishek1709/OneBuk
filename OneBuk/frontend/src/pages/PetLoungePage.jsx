@@ -4,7 +4,6 @@ import { BrambleModel } from '../features/desktop_pet/BrambleModel';
 import { PetState, PetMood, SCIENCE_FACTS } from '../features/desktop_pet/BrambleBrainFSM';
 import { wellnessService } from '../features/desktop_pet/BrambleWellnessService';
 import { brambleAudio } from '../features/desktop_pet/BrambleAudio';
-import WorkstationNavbar from '../features/workstation/WorkstationNavbar';
 import { Heart, Droplets, Eye, Sparkles, Flame, Moon, RotateCcw, Volume2, VolumeX, ShieldCheck } from 'lucide-react';
 
 export const PetLoungePage = () => {
@@ -227,9 +226,7 @@ export const PetLoungePage = () => {
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col">
-      <WorkstationNavbar />
-
-      <main className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <main className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left 2 Cols: 3D Stage */}
         <div className="lg:col-span-2 bg-slate-900/60 border border-slate-800 rounded-3xl overflow-hidden shadow-2xl relative flex flex-col h-[580px]">
           <div className="absolute top-4 left-4 z-10 bg-slate-900/80 backdrop-blur-md px-3.5 py-1.5 rounded-full border border-slate-700/60 text-xs font-semibold text-emerald-400 flex items-center gap-2">

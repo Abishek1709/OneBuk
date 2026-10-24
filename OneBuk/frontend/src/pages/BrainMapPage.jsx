@@ -16,9 +16,9 @@ export default function BrainMapPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [iframeKey, setIframeKey] = useState(0);
-  const { primedTopic, primeTopic, isPriming } = useTopic();
+  const { primedTopic, primeTopic, isPriming, activeContext } = useTopic();
 
-  const activeTopic = searchParams.get('topic') || 'Electric Circuits';
+  const activeTopic = searchParams.get('topic') || activeContext?.topicLabel || 'Electric Circuits';
 
   useEffect(() => {
     const handleMessage = (event) => {

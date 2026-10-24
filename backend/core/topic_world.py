@@ -30,7 +30,7 @@ from typing import Dict, Any, List, Optional
 from pydantic import BaseModel, Field
 
 ROOT_DIR = Path(__file__).resolve().parent.parent.parent
-ONEBUK_DB = ROOT_DIR / "OneBuk" / "backend" / "onebuk.db"
+ONEBUK_DB = ROOT_DIR / "DATABASE" / "onebuk.db"
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -42,6 +42,7 @@ class TopicIdentity(BaseModel):
     name: str
     slug: str
     domain: str
+    subject: str = ""
     icon: str = "📚"
     color: str = "#4C7DFF"
     description: str = ""
@@ -501,6 +502,7 @@ class TopicWorldManager:
             name=topic_title,
             slug=t_clean.replace(" ", "-"),
             domain=profile["domain"],
+            subject=profile["domain"],
             icon=profile["icon"],
             color=profile["color"],
             description=f"Comprehensive curricular mastery domain for {topic_title}.",
@@ -744,7 +746,7 @@ class TopicWorldManager:
                         tw.identity.topic_id,
                         tw.identity.name,
                         tw.identity.subject,
-                        tw.version.version,
+                        tw.version.schema_version,
                         tw.model_dump_json()
                     ))
                     conn.commit()

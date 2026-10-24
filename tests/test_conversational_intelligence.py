@@ -256,3 +256,125 @@ def test_governor_closed_loop_conversational_turn_integration():
     assert trace4["conversational_goal"] == "REPAIR_STILL_CONFUSED"
     # Verify response switched representation to analogy
     assert "analogy" in trace4["coach_response"].lower() or "think" in trace4["coach_response"].lower() or "picture" in trace4["coach_response"].lower()
+
+
+def test_calculation_discrepancy_and_section8_repairs():
+    """Verify calculation discrepancy detection and Section 8 failure recovery modes."""
+    interpreter = ConversationalInterpreter()
+    ctx = ConversationContext(session_id="test_sess_disc", student_id=1, active_concept_id="EC_05")
+
+    # 1. Calculation discrepancy: "I got 6A but answer says 3A"
+    t_disc = interpreter.interpret("I got 6A but the answer says 3A", ctx)
+    assert t_disc.goal == ConversationalGoal.CALCULATION_STEP_VERIFICATION
+    assert t_disc.question_type == "discrepancy"
+    assert t_disc.student_state_signal is not None
+    assert "6a" in t_disc.student_state_signal.evidence.lower()
+    assert "3a" in t_disc.student_state_signal.evidence.lower()
+
+    # 2. Section 8: Already know that
+    t_know = interpreter.interpret("I already know that, can we move on?", ctx)
+    assert t_know.is_repair_signal is True
+    assert t_know.repair_type == "ALREADY_KNOW"
+
+    # 3. Section 8: Forget that
+    t_forget = interpreter.interpret("Forget that, let's do something else", ctx)
+    assert t_forget.is_repair_signal is True
+    assert t_forget.repair_type == "FORGET_THAT"
+
+    # 4. Section 8: Go back
+    t_back = interpreter.interpret("Wait, please take me back to the previous topic", ctx)
+    assert t_back.is_repair_signal is True
+    assert t_back.repair_type == "GO_BACK"
+
+    # 5. Section 8: Wrong formula
+    t_formula = interpreter.interpret("Wait, I meant the other formula for parallel", ctx)
+    assert t_formula.is_repair_signal is True
+    assert t_formula.repair_type == "WRONG_FORMULA"
+
+
+def test_student_state_signals_and_15_response_modes():
+    """Verify detection of student state signals and accurate 15-target ResponseMode mapping."""
+    from backend.core.conversational_intelligence import ResponseMode, StudentStateSignalType
+    interpreter = ConversationalInterpreter()
+    ctx = ConversationContext(session_id="test_sess_signals", student_id=1, active_concept_id="EC_05")
+
+    # A. Uncertainty Signal -> ResponseMode.HINT
+    t_unc = interpreter.interpret("I don't know", ctx)
+    assert t_unc.student_state_signal.type == StudentStateSignalType.UNCERTAINTY_SIGNAL
+    assert t_unc.response_mode_v2 == ResponseMode.HINT
+
+    # B. Curiosity Signal -> ResponseMode.SOCRATIC
+    t_cur = interpreter.interpret("What if we triple the voltage across the bulb?", ctx)
+    assert t_cur.student_state_signal.type == StudentStateSignalType.CURIOSITY_SIGNAL
+    assert t_cur.response_mode_v2 == ResponseMode.SOCRATIC
+
+    # C. Confidence Signal
+    t_conf = interpreter.interpret("Got it, that makes sense now!", ctx)
+    assert t_conf.student_state_signal.type == StudentStateSignalType.CONFIDENCE_SIGNAL
+
+    # D. Direct Definition Demand -> ResponseMode.DIRECT_ANSWER
+    t_def = interpreter.interpret("What is electric current?", ctx)
+    assert t_def.response_mode_v2 == ResponseMode.DIRECT_ANSWER
+
+    # E. Simulation Request -> ResponseMode.SIMULATION
+    t_sim = interpreter.interpret("Show me the circuit lab", ctx)
+    assert t_sim.response_mode_v2 == ResponseMode.SIMULATION
+
+
+def test_12_rule_hard_validation_gate():
+    """Verify that the 12-rule Hard Gate catches violations and passes valid pedagogical responses."""
+    validator = ResponseValidator()
+    ctx = ConversationContext(session_id="test_sess_gate", student_id=1, active_concept_id="EC_05")
+    interp = ConversationalInterpreter().interpret("Why does current decrease when resistance increases?", ctx)
+
+    # 1. Valid explanation passes all 12 rules
+    valid_resp = "By Ohm's Law (I = V / R), current is inversely proportional to resistance; greater opposition impedes electron drift flow."
+    passed, fails = validator.validate(valid_resp, interp, ctx, [])
+    assert passed is True
+    assert len(fails) == 0
+
+    # 2. V01: Too short (< 10 chars)
+    passed_short, fails_short = validator.validate("Ok.", interp, ctx, [])
+    assert passed_short is False
+    assert any("V01" in f for f in fails_short)
+
+    # 3. V04: Fabricated mastery
+    passed_mast, fails_mast = validator.validate("Your mastery is now 100%! You have completely mastered all concepts!", interp, ctx, [])
+    assert passed_mast is False
+    assert any("V04" in f for f in fails_mast)
+
+    # 4. V11: Unsafe laboratory instruction
+    passed_safe, fails_safe = validator.validate("Stick a wire into the wall outlet to see the sparks!", interp, ctx, [])
+    assert passed_safe is False
+    assert any("V11" in f for f in fails_safe)
+
+
+def test_governor_streaming_granular_telemetry():
+    """Verify that the Governor stream emits discrete Stage 3 telemetry timings."""
+    gov = Governor()
+    sess_id = f"sess_telem_{datetime.now().strftime('%H%M%S')}"
+
+    events = list(gov.process_conversational_turn_stream(
+        student_id=1,
+        session_id=sess_id,
+        user_message="Explain Ohm's Law formula simply.",
+        concept_id="EC_05"
+    ))
+
+    done_events = [e for e in events if e.get("type") == "done"]
+    assert len(done_events) == 1
+
+    payload = done_events[0]["payload"]
+    telemetry = payload.get("telemetry", {})
+
+    assert "understanding_ms" in telemetry
+    assert "retrieval_ms" in telemetry
+    assert "evidence_ms" in telemetry
+    assert "brain_ms" in telemetry
+    assert "governor_ms" in telemetry
+    assert "response_planning_ms" in telemetry
+    assert "llm_ttft_ms" in telemetry
+    assert "llm_generation_ms" in telemetry
+    assert "total_response_ms" in telemetry
+    assert telemetry["total_response_ms"] >= 0
+

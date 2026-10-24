@@ -15,7 +15,13 @@ from pydantic import BaseModel, Field
 logger = logging.getLogger("onebuk.village_game")
 
 ROOT_DIR = Path(__file__).resolve().parent.parent.parent
-DB_PATH = ROOT_DIR / "OneBuk" / "backend" / "onebuk.db"
+DB_PATH = ROOT_DIR / "DATABASE" / "onebuk.db"
+
+# Import active context store for dynamic topic resolution
+try:
+    from backend.core.active_context import active_context_store
+except ImportError:
+    active_context_store = None
 
 
 class VillagerRecruitRequest(BaseModel):
@@ -168,9 +174,20 @@ class VillageGameEngine:
                 "residents": residents,
                 "active_builders": active_builders,
                 "max_builders": max_builders,
-                "primed_topic": "Electric Current & Circuits",
+                "primed_topic": self._get_active_topic_label(),
                 "timestamp": time.time()
             }
+
+    def _get_active_topic_label(self) -> str:
+        """Resolves the active topic label from the context store, falling back gracefully."""
+        try:
+            if active_context_store:
+                ctx = active_context_store.get_context(1)
+                if ctx and ctx.topic_label:
+                    return ctx.topic_label
+        except Exception:
+            pass
+        return "Active Topic"
 
     def recruit_villager(self, req: VillagerRecruitRequest) -> Dict[str, Any]:
         """Recruits a new custom villager and spawns them at their assigned building."""
@@ -307,6 +324,17 @@ class VillageGameEngine:
 
         return {"status": "success", "villager_id": villager_id, "message": "Villager retired."}
 
+    def reset_defaults(self):
+        """Resets village resources, buildings, and residents to initial seed values."""
+        with self._get_conn() as conn:
+            cur = conn.cursor()
+            cur.execute("DELETE FROM village_residents")
+            cur.execute("DELETE FROM village_buildings")
+            cur.execute("DELETE FROM village_resources")
+            conn.commit()
+        self._init_db()
+
 
 # Global Game Engine Instance
 village_game = VillageGameEngine()
+

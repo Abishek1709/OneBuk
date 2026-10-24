@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
+import { useTopic } from '../../context/TopicContext';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { Radio, Volume2, Play, Pause, ArrowLeft, Send, Sparkles, Mic, Bell, Disc } from 'lucide-react';
 
 export default function ClassRadio() {
+  const { activeContext } = useTopic();
   const navigate = useNavigate();
   const [stations, setStations] = useState([]);
   const [selectedStationIndex, setSelectedStationIndex] = useState(0);

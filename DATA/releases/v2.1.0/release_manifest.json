@@ -1,0 +1,27 @@
+{
+  "release_id": "rel_2_1_0_20261019",
+  "version": "2.1.0",
+  "channel": "stable",
+  "category": "application",
+  "published_at": "2026-10-19T07:53:08Z",
+  "min_supported_version": "2.0.0",
+  "max_supported_version": null,
+  "supported_hardware": [
+    "pi4_arm64",
+    "pi5_arm64",
+    "x86_64"
+  ],
+  "required_disk_mb": 50,
+  "artifacts": [
+    {
+      "name": "onebuk_v2_1_0.tar.gz",
+      "type": "tar.gz",
+      "url": "/artifacts/onebuk_v2_1_0.tar.gz",
+      "size_bytes": 249,
+      "sha256": "86f47b48791b2b0e6455d0370458198d3db4f566f5b919691148af043059b7bc"
+    }
+  ],
+  "migrations": [],
+  "release_notes": "Test release package",
+  "signature": "gxssXN9bPpS1xM0Hmj6yFbhncIUV8LNVn3lNip48w02HR5cy9d3Vms2u3JpRut09vZHVRYwlN7gWtGJyh8AKCQ=="
+}

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useTopic } from '../../context/TopicContext';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { 
@@ -34,6 +35,7 @@ const VOICE_PERSONAS = [
 ];
 
 export default function VoiceMode() {
+  const { activeContext } = useTopic();
   const navigate = useNavigate();
   const [isListening, setIsListening] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);

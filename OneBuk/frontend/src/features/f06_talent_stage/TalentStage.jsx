@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
+import { useTopic } from '../../context/TopicContext';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { Award, ThumbsUp, MessageSquare, Plus, ArrowLeft, Sparkles, Filter, CheckCircle2 } from 'lucide-react';
 
 export default function TalentStage() {
+  const { activeContext } = useTopic();
   const navigate = useNavigate();
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -82,7 +84,7 @@ export default function TalentStage() {
         category: newCategory,
         description: newDesc.trim(),
         badge: newBadge,
-        concept_id: 'EC_05'
+        concept_id: (activeContext?.currentConceptId || 'EC_05')
       });
       if (res.data?.project) {
         setProjects(prev => [res.data.project, ...prev]);

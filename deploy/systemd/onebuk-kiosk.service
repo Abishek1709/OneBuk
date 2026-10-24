@@ -1,0 +1,22 @@
+[Unit]
+Description=OneBuk Learning OS - Fullscreen Kiosk Display
+Documentation=https://github.com/onebuk/onebuk
+After=onebuk-backend.service graphical.target
+Wants=onebuk-backend.service
+
+[Service]
+Type=simple
+User=onebuk
+Group=onebuk
+WorkingDirectory=/home/onebuk
+Environment=XDG_RUNTIME_DIR=/run/user/1000
+Environment=WAYLAND_DISPLAY=wayland-0
+Environment=DISPLAY=:0
+ExecStart=/opt/onebuk/deploy/kiosk/kiosk.sh
+Restart=always
+RestartSec=2
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=graphical.target

@@ -12,6 +12,8 @@ import WorkstationLearn from './features/workstation/WorkstationLearn';
 import WorkstationLab from './features/workstation/WorkstationLab';
 import WorkstationProgress from './features/workstation/WorkstationProgress';
 import BrainMapPage from './pages/BrainMapPage';
+import LessonEnvironmentPage from './pages/LessonEnvironmentPage';
+import BookTopicListPage from './pages/BookTopicListPage';
 import { DesktopPetOverlay } from './features/desktop_pet/DesktopPetOverlay';
 import { PetLoungePage } from './pages/PetLoungePage';
 
@@ -62,7 +64,6 @@ function App() {
     <Router>
       <TopicProvider>
         <div className="app-container">
-          {/* Global Autonomous 3D Desktop Pet Overlay */}
           <DesktopPetOverlay />
           <Routes>
           {/* Public Authentication Routes */}
@@ -74,9 +75,14 @@ function App() {
             <Route element={<WorkstationLayout />}>
               {/* Primary Workstation Destinations */}
               <Route path="/" element={<WorkstationHome />} />
+              <Route path="/books" element={<WorkstationHome />} />
+              <Route path="/book/:bookId" element={<BookTopicListPage />} />
               <Route path="/apps" element={<HomePage />} />
               <Route path="/os" element={<HomePage />} />
-              <Route path="/learn/:conceptId" element={<WorkstationLearn />} />
+              <Route path="/lesson/:bookId/:lessonId" element={<LessonEnvironmentPage />} />
+              <Route path="/lesson" element={<LessonEnvironmentPage />} />
+              <Route path="/learn/:conceptId" element={<LessonEnvironmentPage />} />
+              <Route path="/learn" element={<LessonEnvironmentPage />} />
               <Route path="/simulate/:conceptId" element={<WorkstationLab />} />
               <Route path="/lab/:conceptId" element={<WorkstationLab />} />
               <Route path="/graph" element={<WorkstationProgress />} />

@@ -97,11 +97,14 @@ class MemoryControlPlane:
         student_id: int,
         query: str = "",
         memory_types: Optional[List[str]] = None,
-        limit: int = 5
+        limit: int = 5,
+        concept_id: Optional[str] = None,
+        tag_filter: Optional[List[str]] = None,
+        require_query_match: bool = False
     ) -> List[Dict[str, Any]]:
         """
         Retrieves relevant memory items across allowed memory types.
-        Combines recency, importance, and lexical keyword matching.
+        Combines recency, importance, lexical keyword matching, and domain scoping.
         """
         with self._get_connection() as conn:
             type_filter = ""
@@ -121,7 +124,7 @@ class MemoryControlPlane:
                 ORDER BY created_at DESC
                 LIMIT ?
                 """,
-                params + [limit * 3]
+                params + [limit * 5]
             )
             rows = cursor.fetchall()
 
@@ -132,21 +135,30 @@ class MemoryControlPlane:
             tokens = [t.lower() for t in re.findall(r"\w+", query) if len(t) > 2]
 
             for r in rows:
+                key_tag = r["key_tag"] or ""
+                # Domain tag scoping
+                if tag_filter and key_tag not in tag_filter:
+                    continue
+
                 content = r["content"]
                 content_lower = content.lower()
                 score = r["importance"]
 
                 # Keyword match bonus
+                matches = 0
                 if tokens:
                     matches = sum(1 for t in tokens if t in content_lower)
                     score += matches * 0.5
+                    if require_query_match and matches == 0:
+                        # Memory has zero relevance to current student query
+                        continue
 
                 results.append({
                     "memory_id": r["memory_id"],
                     "student_id": r["student_id"],
                     "session_id": r["session_id"],
                     "memory_type": r["memory_type"],
-                    "key_tag": r["key_tag"],
+                    "key_tag": key_tag,
                     "content": content,
                     "metadata": json.loads(r["metadata_json"] or "{}"),
                     "created_at": r["created_at"],
@@ -270,4 +282,5 @@ class MemoryControlPlane:
                 "status": "CONSOLIDATED",
                 "consolidated_id": consolidated_id,
                 "summary": summary_text
-            }
+            }
+

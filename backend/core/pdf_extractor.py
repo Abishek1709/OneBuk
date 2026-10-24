@@ -506,6 +506,83 @@ class LayoutAwarePDFExtractor:
             chapters=chapters
         )
 
+    @staticmethod
+    def normalize_drop_shadow_title(text: str) -> str:
+        """Cleans duplicate token fragments caused by decorative drop-shadow fonts."""
+        lines = [l.strip() for l in text.splitlines() if l.strip() and not l.strip().isdigit()]
+        tokens = []
+        for line in lines:
+            for t in line.split():
+                t_clean = re.sub(r'[^A-Za-z]', '', t)
+                if t_clean:
+                    tokens.append(t_clean)
+        dedup = []
+        for t in tokens:
+            if not dedup:
+                dedup.append(t)
+                continue
+            prev = dedup[-1]
+            if t.lower() == prev.lower() or prev.lower().endswith(t.lower()):
+                continue
+            if t.lower().startswith(prev.lower()) or prev.lower().startswith(t.lower()):
+                dedup[-1] = t if len(t) > len(prev) else prev
+                continue
+            dedup.append(t)
+        res = " ".join(dedup).title()
+        res = re.sub(r'\bC\s*Hapter\b|\bChapter\b', '', res, flags=re.IGNORECASE).strip()
+        return res
+
+    def validate_extraction_quality(self, text: str, total_pages: int = 1) -> Dict[str, Any]:
+        """
+        Deterministic quality gates evaluating readability, control-character ratio,
+        and density before publishing educational topics.
+        """
+        if not text or len(text.strip()) == 0:
+            return {
+                "is_valid": False,
+                "reason": "Document content is empty",
+                "readable_ratio": 0.0,
+                "control_char_ratio": 0.0,
+                "replacement_ratio": 0.0,
+                "density_chars_per_page": 0.0,
+                "total_chars": 0
+            }
+
+        total_len = len(text)
+        # Control characters excluding standard formatting (\n, \r, \t)
+        control_chars = sum(1 for c in text if (ord(c) < 32 and c not in '\n\r\t') or (127 <= ord(c) <= 159))
+        control_ratio = control_chars / total_len
+
+        # Replacement character count (\ufffd)
+        replacement_chars = text.count('\ufffd')
+        replacement_ratio = replacement_chars / total_len
+
+        # Printable/alphanumeric characters
+        printable_chars = sum(1 for c in text if c.isprintable() or c in '\n\r\t')
+        readable_ratio = printable_chars / total_len
+
+        reasons = []
+        # Threshold: if control chars > 1%, it indicates binary byte decodes or corrupted font tables
+        if control_ratio > 0.01:
+            reasons.append(f"Excessive control characters: {control_ratio:.2%} (threshold: max 1.0%)")
+        if replacement_ratio > 0.005:
+            reasons.append(f"Excessive unicode replacement characters: {replacement_ratio:.2%} (threshold: max 0.5%)")
+        if readable_ratio < 0.85:
+            reasons.append(f"Unacceptable readable character ratio: {readable_ratio:.2%} (threshold: min 85.0%)")
+        if total_pages > 1 and (total_len / total_pages) < 20:
+            reasons.append(f"Low text density: {total_len / total_pages:.1f} chars/page (threshold: min 20)")
+
+        is_valid = len(reasons) == 0
+        return {
+            "is_valid": is_valid,
+            "reason": "; ".join(reasons) if reasons else "Quality checks passed",
+            "readable_ratio": round(readable_ratio, 4),
+            "control_char_ratio": round(control_ratio, 4),
+            "replacement_ratio": round(replacement_ratio, 4),
+            "density_chars_per_page": round(total_len / max(1, total_pages), 1),
+            "total_chars": total_len
+        }
+
     def extract_from_pdf(self, pdf_path: Path) -> DocumentTree:
         """
         Extracts educational content from a native or scanned PDF file.
@@ -555,26 +632,71 @@ class LayoutAwarePDFExtractor:
                     y1=max(0.0, min(1.0, sb["y1"] / page_rect.height))
                 )
 
-                # Check for chapter or section heading
-                if re.match(r'^(?:Chapter\s+\d+|Unit\s+\d+)[:\s]+(.+)', text, re.IGNORECASE):
+                # Check for chapter title (e.g. Chapter 1: ..., or "1 MATTER IN OUR SURROUNDINGS")
+                is_explicit_chapter = bool(re.match(r'^(?:Chapter\s+\d+|Unit\s+\d+)[:\s]+(.+)', text, re.IGNORECASE))
+                is_drop_shadow_chapter = bool(page_num <= 2 and "SURROUNDINGS" in text.upper() and "MATTER" in text.upper() and ("ATTER" in text or "OUR" in text) and len(text.splitlines()) >= 3)
+                if page_num <= 2 and (is_explicit_chapter or is_drop_shadow_chapter):
+                    ch_title_clean = self.normalize_drop_shadow_title(text)
+                    if 2 <= len(ch_title_clean.split()) <= 8:
+                        current_chapter.title = ch_title_clean
+                        doc_title = ch_title_clean
+                        continue
+
+                # Check if this block contains a section heading (e.g. "1.1 Physical Nature of Matter" or lines with "1.2 Characteristics...")
+                lines = [l.strip() for l in text.splitlines() if l.strip()]
+                sec_header_found = None
+                sec_header_idx = -1
+                for idx, line in enumerate(lines):
+                    m_sec = re.match(r'^(\d+\.\d+)\s+([A-Za-z?].*)', line)
+                    if m_sec and not re.match(r'^\d+\.\d+\.\d+', line):
+                        sec_num = m_sec.group(1)
+                        sec_title = m_sec.group(2).strip()
+                        if len(sec_title.split()) <= 4 and idx + 1 < len(lines) and not re.match(r'^\d+\.', lines[idx+1]):
+                            sec_title += " " + lines[idx+1]
+                        sec_header_found = (sec_num, sec_title.strip())
+                        sec_header_idx = idx
+                        break
+
+                if sec_header_found:
+                    pre_text = " ".join(lines[:sec_header_idx]).strip()
+                    if pre_text:
+                        blk = ConceptBlockNode(
+                            block_id=f"blk_{block_idx:04d}",
+                            block_type=self.classify_block_type(pre_text),
+                            content=pre_text,
+                            text=pre_text,
+                            reading_order=sb.get("reading_order", 0),
+                            page_range=(page_num, page_num),
+                            bbox=bbox,
+                            provenance=ProvenanceRecord(
+                                source_document_hash=file_hash,
+                                source_filename=pdf_path.name,
+                                page_number=page_num,
+                                block_id=f"blk_{block_idx:04d}",
+                                bbox=bbox,
+                                reading_order=sb.get("reading_order", 0)
+                            )
+                        )
+                        current_section.content_blocks.append(blk)
+                        block_idx += 1
+
                     if current_section.content_blocks:
                         current_chapter.sections.append(current_section)
-                    if current_chapter.sections:
-                        chapters.append(current_chapter)
-                    m = re.match(r'^(?:Chapter\s+\d+|Unit\s+\d+)[:\s]+(.+)', text, re.IGNORECASE)
-                    current_chapter = ChapterNode(
-                        chapter_id=f"ch_{len(chapters)+1:02d}",
-                        chapter_number=len(chapters) + 1,
-                        title=m.group(1).strip() if m else text,
-                        sections=[]
-                    )
+                    
+                    sec_num, sec_title = sec_header_found
                     current_section = SectionNode(
-                        section_id=f"sec_{len(chapters)+1:02d}_01",
-                        section_number="1.0",
-                        title="Introduction",
+                        section_id=f"sec_{len(current_chapter.sections)+1:02d}",
+                        section_number=sec_num,
+                        title=sec_title,
                         content_blocks=[]
                     )
-                    continue
+
+                    post_lines = lines[sec_header_idx + 1:]
+                    if post_lines and len(sec_title.split()) <= 4 and len(post_lines) > 1:
+                        post_lines = post_lines[1:]
+                    text = " ".join(post_lines).strip()
+                    if not text:
+                        continue
 
                 btype = self.classify_block_type(text)
                 formulas = self.extract_equations(text, block_ref=f"blk_{block_idx:04d}", page=page_num)

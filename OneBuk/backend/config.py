@@ -22,9 +22,10 @@ class Settings(BaseSettings):
     HOST: str = "0.0.0.0"
     PORT: int = 8001
 
-    # Database
-    DATABASE_URL: str = f"sqlite+aiosqlite:///{BASE_DIR}/onebuk.db"
-    DATABASE_PATH: str = str(BASE_DIR / "onebuk.db")
+    # Database (Canonical Unified SQLite Database)
+    DATABASE_DIR: Path = BASE_DIR.parent.parent / "DATABASE"
+    DATABASE_PATH: str = str(BASE_DIR.parent.parent / "DATABASE" / "onebuk.db")
+    DATABASE_URL: str = f"sqlite+aiosqlite:///{BASE_DIR.parent.parent}/DATABASE/onebuk.db"
 
     # Local Llama-cpp (Backup)
     MODEL_PATH: str = str(BASE_DIR / "models" / "gemma-3-1b-it-q4_k_m.gguf")

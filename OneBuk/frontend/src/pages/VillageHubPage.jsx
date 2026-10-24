@@ -4,8 +4,10 @@ import axios from 'axios';
 import { 
   Cpu, Activity, RefreshCw, Shield, Terminal, Play, 
   CheckCircle2, AlertTriangle, ArrowRight, Filter, 
-  Clock, Flame, Layers, Network, Send, Sparkles, Map, Swords
+  Clock, Flame, Layers, Network, Send, Sparkles, Map, Swords,
+  Pause, PlayCircle, FastForward, CheckCircle, XCircle
 } from 'lucide-react';
+import { useTopic } from '../context/TopicContext';
 
 import IsometricVillageCanvas from '../features/village_game/IsometricVillageCanvas';
 import VillageHUD from '../features/village_game/VillageHUD';
@@ -29,6 +31,8 @@ const AGENT_ICONS = {
 
 export default function VillageHubPage() {
   const navigate = useNavigate();
+  const { activeContext } = useTopic();
+  const activeTopicLabel = activeContext?.topicLabel || 'Active Topic';
   const [viewMode, setViewMode] = useState('game'); // 'game' | 'terminal'
   
   // Game State
@@ -38,7 +42,7 @@ export default function VillageHubPage() {
     residents: [],
     active_builders: 4,
     max_builders: 4,
-    primed_topic: 'Electric Current & Circuits'
+    primed_topic: activeTopicLabel
   });
   const [selectedBuilding, setSelectedBuilding] = useState(null);
   const [isRecruiting, setIsRecruiting] = useState(false);
@@ -51,6 +55,11 @@ export default function VillageHubPage() {
   const [selectedAgent, setSelectedAgent] = useState(null);
   const [filterType, setFilterType] = useState('');
   const [autoRefresh, setAutoRefresh] = useState(true);
+
+  // Production Pipeline & Jobs State
+  const [activeJobs, setActiveJobs] = useState([]);
+  const [completedProjects, setCompletedProjects] = useState([]);
+  const [jobActionLoading, setJobActionLoading] = useState(null);
 
   // Dispatcher State
   const [dispatchType, setDispatchType] = useState('DIAGNOSTIC_EVALUATION_COMPLETED');
@@ -74,20 +83,72 @@ export default function VillageHubPage() {
     }
   };
 
-  // Fetch OS Telemetry & Event Bus
+  // Fetch OS Telemetry, Event Bus & Production Jobs
   const fetchVillageData = async () => {
     try {
-      const [statusRes, eventsRes, telemRes] = await Promise.all([
-        axios.get('/api/village/status'),
-        axios.get('/api/village/events', { params: { limit: 60 } }),
-        axios.get('/api/village/telemetry')
+      const [statusRes, eventsRes, telemRes, activeJobsRes, completedRes] = await Promise.all([
+        axios.get('/api/village/status').catch(() => ({ data: {} })),
+        axios.get('/api/village/events', { params: { limit: 60 } }).catch(() => ({ data: {} })),
+        axios.get('/api/village/telemetry').catch(() => ({ data: null })),
+        axios.get('/api/village/active-jobs').catch(() => ({ data: { active_jobs: [] } })),
+        axios.get('/api/village/completed').catch(() => ({ data: { completed_projects: [] } }))
       ]);
 
       if (statusRes.data?.agents) setAgents(statusRes.data.agents);
       if (eventsRes.data?.events) setEvents(eventsRes.data.events);
       if (telemRes.data) setTelemetry(telemRes.data);
+      if (activeJobsRes.data?.active_jobs) setActiveJobs(activeJobsRes.data.active_jobs);
+      if (completedRes.data?.completed_projects) setCompletedProjects(completedRes.data.completed_projects);
     } catch (err) {
       console.warn('Village telemetry poll error:', err);
+    }
+  };
+
+  const handlePrioritizeJob = async (jobId) => {
+    setJobActionLoading(jobId);
+    try {
+      await axios.post(`/api/village/jobs/${jobId}/prioritize`);
+      await fetchVillageData();
+    } catch (err) {
+      alert('Prioritize failed: ' + (err.response?.data?.detail || err.message));
+    } finally {
+      setJobActionLoading(null);
+    }
+  };
+
+  const handlePauseJob = async (jobId) => {
+    setJobActionLoading(jobId);
+    try {
+      await axios.post(`/api/village/jobs/${jobId}/pause`);
+      await fetchVillageData();
+    } catch (err) {
+      alert('Pause failed: ' + (err.response?.data?.detail || err.message));
+    } finally {
+      setJobActionLoading(null);
+    }
+  };
+
+  const handleResumeJob = async (jobId) => {
+    setJobActionLoading(jobId);
+    try {
+      await axios.post(`/api/village/jobs/${jobId}/resume`);
+      await fetchVillageData();
+    } catch (err) {
+      alert('Resume failed: ' + (err.response?.data?.detail || err.message));
+    } finally {
+      setJobActionLoading(null);
+    }
+  };
+
+  const handleCancelJob = async (jobId) => {
+    setJobActionLoading(jobId);
+    try {
+      await axios.post(`/api/village/jobs/${jobId}/cancel`);
+      await fetchVillageData();
+    } catch (err) {
+      alert('Cancel failed: ' + (err.response?.data?.detail || err.message));
+    } finally {
+      setJobActionLoading(null);
     }
   };
 
@@ -523,6 +584,322 @@ export default function VillageHubPage() {
                   </div>
                 );
               })}
+            </div>
+          </div>
+
+          {/* Village Autonomous Production Pipeline & Job Queue */}
+          <div style={{
+            background: 'var(--ob-bg-card)',
+            border: '1px solid var(--ob-border-subtle)',
+            borderRadius: '14px',
+            padding: '1.5rem',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '1.25rem'
+          }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <div style={{
+                  background: 'rgba(243, 156, 18, 0.15)',
+                  padding: '8px',
+                  borderRadius: '10px',
+                  color: '#F39C12'
+                }}>
+                  <Layers size={22} />
+                </div>
+                <div>
+                  <h3 style={{ margin: 0, fontSize: '1.15rem', color: 'var(--ob-text-primary)' }}>
+                    Autonomous Production Pipeline & Job Queue
+                  </h3>
+                  <div style={{ fontSize: '0.78rem', color: 'var(--ob-text-secondary)' }}>
+                    Bounded P0–P4 Priority Queue • Throttled during active student chat • Offline Edge Synthesis
+                  </div>
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', gap: '8px' }}>
+                <button
+                  onClick={() => fetchVillageData()}
+                  style={{
+                    padding: '6px 12px',
+                    background: 'rgba(255, 255, 255, 0.05)',
+                    border: '1px solid var(--ob-border-subtle)',
+                    borderRadius: '8px',
+                    color: 'var(--ob-text-secondary)',
+                    fontSize: '0.78rem',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '5px'
+                  }}
+                >
+                  <RefreshCw size={13} />
+                  <span>Refresh Queue</span>
+                </button>
+              </div>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: '1.2rem' }}>
+              {/* Left Column: Active / Queued Jobs */}
+              <div style={{
+                background: '#0A0E17',
+                border: '1px solid var(--ob-border-subtle)',
+                borderRadius: '10px',
+                padding: '1rem',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '0.75rem'
+              }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--ob-text-primary)' }}>
+                    Active & Queued Tasks ({activeJobs.length})
+                  </span>
+                  <span style={{ fontSize: '0.72rem', color: '#8B96AB' }}>P0 (Urgent) → P4 (Idle Background)</span>
+                </div>
+
+                {activeJobs.length === 0 ? (
+                  <div style={{
+                    padding: '2rem 1rem',
+                    textAlign: 'center',
+                    color: 'var(--ob-text-secondary)',
+                    fontSize: '0.82rem',
+                    border: '1px dashed rgba(255,255,255,0.08)',
+                    borderRadius: '8px'
+                  }}>
+                    ✨ All queues idle. Pre-synthesized activities ready for active topics.
+                  </div>
+                ) : (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '340px', overflowY: 'auto' }}>
+                    {activeJobs.map((job) => {
+                      const isPaused = job.status === 'PAUSED';
+                      const isLoading = jobActionLoading === job.job_id;
+                      const priorityColor = job.priority === 0 ? '#ff5c5c' : job.priority === 1 ? '#F39C12' : '#4C7DFF';
+
+                      return (
+                        <div
+                          key={job.job_id}
+                          style={{
+                            background: 'rgba(255, 255, 255, 0.02)',
+                            border: `1px solid ${job.priority === 0 ? 'rgba(255, 92, 92, 0.4)' : 'rgba(255, 255, 255, 0.06)'}`,
+                            borderRadius: '8px',
+                            padding: '10px 12px',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: '6px'
+                          }}
+                        >
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                              <span style={{
+                                background: `${priorityColor}25`,
+                                color: priorityColor,
+                                padding: '2px 6px',
+                                borderRadius: '4px',
+                                fontSize: '0.7rem',
+                                fontWeight: 800
+                              }}>
+                                P{job.priority}
+                              </span>
+                              <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#F2F5FA' }}>
+                                {job.activity_type || 'ACTIVITY'}
+                              </span>
+                              <span style={{ fontSize: '0.75rem', color: '#8B96AB' }}>
+                                • {job.concept_id}
+                              </span>
+                            </div>
+
+                            <span style={{
+                              fontSize: '0.7rem',
+                              fontWeight: 700,
+                              color: isPaused ? '#F39C12' : job.status === 'GENERATING' ? '#4C7DFF' : '#2ECC71'
+                            }}>
+                              ● {job.status}
+                            </span>
+                          </div>
+
+                          <div style={{ fontSize: '0.75rem', color: '#8B96AB' }}>
+                            Topic: {job.topic_id || 'Curriculum'}
+                          </div>
+
+                          {/* Real-time job controls */}
+                          <div style={{ display: 'flex', gap: '6px', marginTop: '4px', justifyContent: 'flex-end' }}>
+                            {job.priority > 0 && (
+                              <button
+                                onClick={() => handlePrioritizeJob(job.job_id)}
+                                disabled={isLoading}
+                                title="Elevate to P0 (Immediate Execution)"
+                                style={{
+                                  background: 'rgba(255, 92, 92, 0.15)',
+                                  border: '1px solid rgba(255, 92, 92, 0.35)',
+                                  color: '#ff5c5c',
+                                  borderRadius: '5px',
+                                  padding: '3px 8px',
+                                  fontSize: '0.7rem',
+                                  fontWeight: 700,
+                                  cursor: 'pointer',
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  gap: '4px'
+                                }}
+                              >
+                                <FastForward size={11} />
+                                <span>P0 Top</span>
+                              </button>
+                            )}
+
+                            {isPaused ? (
+                              <button
+                                onClick={() => handleResumeJob(job.job_id)}
+                                disabled={isLoading}
+                                style={{
+                                  background: 'rgba(46, 204, 113, 0.15)',
+                                  border: '1px solid rgba(46, 204, 113, 0.35)',
+                                  color: '#2ECC71',
+                                  borderRadius: '5px',
+                                  padding: '3px 8px',
+                                  fontSize: '0.7rem',
+                                  fontWeight: 700,
+                                  cursor: 'pointer',
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  gap: '4px'
+                                }}
+                              >
+                                <PlayCircle size={11} />
+                                <span>Resume</span>
+                              </button>
+                            ) : (
+                              <button
+                                onClick={() => handlePauseJob(job.job_id)}
+                                disabled={isLoading}
+                                style={{
+                                  background: 'rgba(243, 156, 18, 0.15)',
+                                  border: '1px solid rgba(243, 156, 18, 0.35)',
+                                  color: '#F39C12',
+                                  borderRadius: '5px',
+                                  padding: '3px 8px',
+                                  fontSize: '0.7rem',
+                                  fontWeight: 700,
+                                  cursor: 'pointer',
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  gap: '4px'
+                                }}
+                              >
+                                <Pause size={11} />
+                                <span>Pause</span>
+                              </button>
+                            )}
+
+                            <button
+                              onClick={() => handleCancelJob(job.job_id)}
+                              disabled={isLoading}
+                              style={{
+                                background: 'rgba(255, 255, 255, 0.05)',
+                                border: '1px solid var(--ob-border-subtle)',
+                                color: 'var(--ob-text-secondary)',
+                                borderRadius: '5px',
+                                padding: '3px 8px',
+                                fontSize: '0.7rem',
+                                cursor: 'pointer'
+                              }}
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              {/* Right Column: Completed Production Projects */}
+              <div style={{
+                background: '#0A0E17',
+                border: '1px solid var(--ob-border-subtle)',
+                borderRadius: '10px',
+                padding: '1rem',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '0.75rem'
+              }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--ob-text-primary)' }}>
+                    Completed Artifacts ({completedProjects.length})
+                  </span>
+                  <span style={{ fontSize: '0.72rem', color: '#2ECC71' }}>● Validated by Gate</span>
+                </div>
+
+                {completedProjects.length === 0 ? (
+                  <div style={{
+                    padding: '2rem 1rem',
+                    textAlign: 'center',
+                    color: 'var(--ob-text-secondary)',
+                    fontSize: '0.82rem',
+                    border: '1px dashed rgba(255,255,255,0.08)',
+                    borderRadius: '8px'
+                  }}>
+                    No standalone project artifacts generated in this session yet.
+                  </div>
+                ) : (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '340px', overflowY: 'auto' }}>
+                    {completedProjects.map((proj, idx) => (
+                      <div
+                        key={proj.activity_id || idx}
+                        style={{
+                          background: 'rgba(255, 255, 255, 0.02)',
+                          border: '1px solid rgba(46, 204, 113, 0.25)',
+                          borderRadius: '8px',
+                          padding: '10px 12px',
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'center'
+                        }}
+                      >
+                        <div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                            <CheckCircle size={13} color="#2ECC71" />
+                            <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#F2F5FA' }}>
+                              {proj.activity_type || 'Activity'}
+                            </span>
+                            <span style={{ fontSize: '0.75rem', color: '#8B96AB' }}>
+                              • {proj.concept_id}
+                            </span>
+                          </div>
+                          <div style={{ fontSize: '0.72rem', color: '#8B96AB', marginTop: '2px' }}>
+                            ID: {proj.activity_id ? proj.activity_id.slice(0, 16) : 'ACT_DONE'}...
+                          </div>
+                        </div>
+
+                        <button
+                          onClick={() => {
+                            if (proj.activity_type === 'SIMULATION') navigate(`/lab/${proj.concept_id}`);
+                            else if (proj.activity_type === 'QUIZ') navigate(`/arena/battle/${proj.concept_id}`);
+                            else navigate('/games');
+                          }}
+                          style={{
+                            background: 'rgba(76, 125, 255, 0.15)',
+                            border: '1px solid rgba(76, 125, 255, 0.35)',
+                            color: 'var(--ob-accent-primary)',
+                            borderRadius: '6px',
+                            padding: '4px 10px',
+                            fontSize: '0.72rem',
+                            fontWeight: 700,
+                            cursor: 'pointer',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '4px'
+                          }}
+                        >
+                          <span>Launch</span>
+                          <ArrowRight size={11} />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
           </div>
 

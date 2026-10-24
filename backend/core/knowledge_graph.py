@@ -23,8 +23,8 @@ class KnowledgeGraph:
     Loads concept nodes and prerequisite edges dynamically into a NetworkX DiGraph.
     """
 
-    def __init__(self, db_path: Optional[Path] = None, unlock_threshold: float = 70.0):
-        self.db_path = db_path or DB_PATH
+    def __init__(self, db_path: Optional[Any] = None, unlock_threshold: float = 70.0):
+        self.db_path = Path(db_path) if db_path else DB_PATH
         self.unlock_threshold = unlock_threshold
         self.graph = nx.DiGraph()
         self.concepts_data: Dict[str, Dict[str, Any]] = {}

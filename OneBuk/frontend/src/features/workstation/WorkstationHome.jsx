@@ -1,89 +1,43 @@
-import React, { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import React, { useState, useEffect, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
-import { ArrowRight, Sparkles, Cpu, BookOpen, Clock, CheckCircle2, Circle, AlertCircle, Flame, Network, Zap } from 'lucide-react';
-import VoltMascot from '../../components/VoltMascot';
-import TactilePillWidget from '../../components/TactilePillWidget';
+import { 
+  ArrowRight, 
+  BookOpen, 
+  Sparkles, 
+  Layers, 
+  Flame, 
+  GraduationCap, 
+  ChevronRight, 
+  Upload, 
+  Plus, 
+  FileText, 
+  CheckCircle2, 
+  AlertCircle, 
+  Loader2,
+  Play,
+  Zap,
+  Swords,
+  Trophy
+} from 'lucide-react';
+import { CURRICULUM_BOOKS } from '../../data/curriculumData';
+import { useTopic } from '../../context/TopicContext';
 
 export default function WorkstationHome() {
   const navigate = useNavigate();
-  const studentId = localStorage.getItem('student_id') || '1';
   const studentName = localStorage.getItem('student_name') || 'Elena Rostova';
+  const { activeContext } = useTopic();
+  const fileInputRef = useRef(null);
 
-  const [activeTask, setActiveTask] = useState(null);
-  const [suggestionResult, setSuggestionResult] = useState({ is_suppressed: false, suggestions: [] });
-  const [concepts, setConcepts] = useState([]);
-  const [dueWarmup, setDueWarmup] = useState(null);
+  const [books, setBooks] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [selectedChar, setSelectedChar] = useState(() => localStorage.getItem('companion_character') || 'dragon');
-
-  const handleSelectChar = (charId) => {
-    setSelectedChar(charId);
-    localStorage.setItem('companion_character', charId);
-    // Dispatch custom event so other mounted components can update
-    window.dispatchEvent(new Event('companion_changed'));
-  };
-
-  const companions = {
-    dragon: {
-      id: 'dragon',
-      name: 'Lumi',
-      title: 'Celestial Starlight Dragon',
-      badge: '🐉 Dragon Companion',
-      bubble: "I'm Lumi! Ready to fly through Ohm's Law and explore circuits with me?"
-    },
-    peter_pan: {
-      id: 'peter_pan',
-      name: 'Pip',
-      title: 'Astral Peter Pan Sprite',
-      badge: '🧚 Sprite Companion',
-      bubble: "Hey adventurer! Let's follow the starlight clues and solve today's challenge!"
-    },
-    lego: {
-      id: 'lego',
-      name: 'Brickley',
-      title: 'Lego Wizard Scholar',
-      badge: '🧱 Lego Scholar',
-      bubble: "Greetings scholar! Every complex circuit is just modular building blocks. Let's build!"
-    }
-  };
-
-  const currentCompanion = companions[selectedChar] || companions.dragon;
-
-  useEffect(() => {
-    const fetchHomeData = async () => {
-      setLoading(true);
-      try {
-        // 1. Current Active Task
-        const taskRes = await axios.get(`/api/v1/tasks/${studentId}/current`).catch(() => ({ data: { has_active_task: false } }));
-        if (taskRes.data?.has_active_task) {
-          setActiveTask(taskRes.data.task);
-        }
-
-        // 2. Contextual Suggestions
-        const sugRes = await axios.get(`/api/v1/suggestions/${studentId}`).catch(() => ({ data: { is_suppressed: false, suggestions: [] } }));
-        setSuggestionResult(sugRes.data);
-
-        // 3. Concepts Horizon
-        const graphRes = await axios.get(`/api/graph?student_id=${studentId}`).catch(() => ({ data: { nodes: [] } }));
-        if (graphRes.data?.nodes) {
-          setConcepts(graphRes.data.nodes.slice(0, 6));
-        }
-
-        // 4. Check for Due Reviews / Warmup
-        const startupRes = await axios.get(`/api/v1/sessions/${studentId}/startup`).catch(() => ({ data: { status: 'OK' } }));
-        if (startupRes.data?.status === 'WARMUP_REQUIRED') {
-          setDueWarmup(startupRes.data);
-        }
-      } catch (err) {
-        console.warn('Home data load error:', err);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchHomeData();
-  }, [studentId]);
+  const [isUploading, setIsUploading] = useState(false);
+  const [uploadStatus, setUploadStatus] = useState(null); // { type: 'success' | 'error', message: string }
+  const [villageState, setVillageState] = useState({
+    resources: null,
+    readyActivities: [],
+    activeJobs: []
+  });
 
   const todayStr = new Date().toLocaleDateString('en-US', {
     weekday: 'long',
@@ -98,413 +52,418 @@ export default function WorkstationHome() {
     return 'Good evening';
   };
 
-  const dateKey = new Date().toISOString().slice(0, 10);
-  const [dailyWarmupState, setDailyWarmupState] = useState(() => {
+  const fetchBooks = async () => {
     try {
-      const saved = localStorage.getItem('onebuk_daily_warmup_' + dateKey);
-      if (saved) return JSON.parse(saved);
-    } catch (_) {}
-    return { answered: false, selected: null, isCorrect: false };
-  });
-
-  const dailyQuestion = {
-    id: 'DW_01',
-    concept: "Ohm's Law (V = I × R)",
-    question: "A 12V battery connects across a circuit with 4Ω total resistance. What is the current flowing through it?",
-    options: [
-      { text: "48 A", isCorrect: false, hint: "Check your formula: I = V / R, not V × R!" },
-      { text: "3 A", isCorrect: true, hint: "Spot on! Using I = V / R = 12V / 4Ω, the current is exactly 3 Amperes." },
-      { text: "0.33 A", isCorrect: false, hint: "Notice the numerator: V goes on top (12 / 4 = 3)." },
-      { text: "8 A", isCorrect: false, hint: "Check your division: 12 divided by 4 equals 3." }
-    ]
+      const res = await axios.get('/api/books');
+      if (res.data?.books && res.data.books.length > 0) {
+        setBooks(res.data.books);
+      } else {
+        // Fallback to static curriculum books mapped to database IDs
+        setBooks(CURRICULUM_BOOKS);
+      }
+    } catch (err) {
+      console.warn('Could not load books from API, using fallback:', err);
+      setBooks(CURRICULUM_BOOKS);
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const handleWarmupAnswer = (optionIndex) => {
-    const opt = dailyQuestion.options[optionIndex];
-    const newState = { answered: true, selected: optionIndex, isCorrect: opt.isCorrect };
-    setDailyWarmupState(newState);
+  const fetchVillageData = async () => {
     try {
-      localStorage.setItem('onebuk_daily_warmup_' + dateKey, JSON.stringify(newState));
-    } catch (_) {}
+      const [stateRes, compRes, jobsRes] = await Promise.all([
+        axios.get('/api/village/game/state').catch(() => ({ data: {} })),
+        axios.get('/api/village/completed').catch(() => ({ data: {} })),
+        axios.get('/api/village/active-jobs').catch(() => ({ data: {} }))
+      ]);
+      setVillageState({
+        resources: stateRes.data?.resources || null,
+        readyActivities: compRes.data?.ready_activities || [],
+        activeJobs: jobsRes.data?.active_jobs || []
+      });
+    } catch (e) {
+      console.warn('Could not fetch village data:', e);
+    }
   };
 
-  const handleWarmupRetry = () => {
-    setDailyWarmupState({ answered: false, selected: null, isCorrect: false });
+  useEffect(() => {
+    fetchBooks();
+    fetchVillageData();
+  }, []);
+
+  const handleFileUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setIsUploading(true);
+    setUploadStatus(null);
+
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('title', file.name.replace(/\.[^/.]+$/, '').replace(/_/g, ' '));
+    formData.append('subject', 'Uploaded Learning Material');
+
     try {
-      localStorage.removeItem('onebuk_daily_warmup_' + dateKey);
-    } catch (_) {}
+      const res = await axios.post('/api/ingest/upload', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' }
+      });
+
+      if (res.data?.book_id) {
+        setUploadStatus({
+          type: 'success',
+          message: `Successfully ingested "${file.name}"! Indexed ${res.data.chunks_count || 0} chunks and ${res.data.concepts_count || 0} concepts.`
+        });
+        await fetchBooks();
+        // Clear input
+        if (fileInputRef.current) fileInputRef.current.value = '';
+        // Navigate to the uploaded book
+        setTimeout(() => {
+          navigate(`/book/${res.data.book_id}`);
+        }, 1200);
+      }
+    } catch (err) {
+      console.error('Book ingestion error:', err);
+      setUploadStatus({
+        type: 'error',
+        message: err.response?.data?.detail || 'Failed to extract and index document. Please check file format.'
+      });
+    } finally {
+      setIsUploading(false);
+    }
   };
 
-  const topSuggestion = suggestionResult.suggestions?.[0];
+  const getBookVisuals = (book) => {
+    const subj = (book.subject || '').toLowerCase();
+    const title = (book.title || '').toLowerCase();
+
+    if (subj.includes('math') || title.includes('math') || title.includes('quadrilaterals')) {
+      return {
+        icon: '📐',
+        coverColor: 'linear-gradient(135deg, #065f46 0%, #059669 100%)',
+        grade: book.grade || 'NCERT Class 10',
+        tag: 'Mathematics'
+      };
+    }
+    if (subj.includes('hist') || subj.includes('social') || title.includes('revolution') || title.includes('history')) {
+      return {
+        icon: '🏛️',
+        coverColor: 'linear-gradient(135deg, #7c2d12 0%, #ea580c 100%)',
+        grade: book.grade || 'NCERT Class 10',
+        tag: 'Social Science'
+      };
+    }
+    if (subj.includes('eng') || title.includes('english')) {
+      return {
+        icon: '📖',
+        coverColor: 'linear-gradient(135deg, #701a75 0%, #a855f7 100%)',
+        grade: book.grade || 'NCERT Class 10',
+        tag: 'English'
+      };
+    }
+    if (book.is_uploaded) {
+      return {
+        icon: '📑',
+        coverColor: 'linear-gradient(135deg, #312e81 0%, #4f46e5 100%)',
+        grade: 'Uploaded Document',
+        tag: book.subject || 'Custom Material'
+      };
+    }
+    return {
+      icon: '🔬',
+      coverColor: 'linear-gradient(135deg, #1e3a8a 0%, #0284c7 100%)',
+      grade: book.grade || 'NCERT Class 10',
+      tag: book.subject || 'Science'
+    };
+  };
+
+  const uploadedBooks = books.filter(b => b.is_uploaded);
+  const curriculumBooks = books.filter(b => !b.is_uploaded);
 
   return (
     <div style={{
-      maxWidth: '1080px',
+      maxWidth: '1040px',
       margin: '0 auto',
       padding: '2.5rem 1.5rem 5rem 1.5rem',
       display: 'flex',
       flexDirection: 'column',
       gap: '2.5rem'
     }}>
-      {/* 1. Welcoming Header & Tactile Status Bar */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '1.2rem' }}>
+      {/* ── 1. Welcoming Header ── */}
+      <div style={{
+        display: 'flex',
+        justifyContent: 'space-between',
+        alignItems: 'flex-start',
+        flexWrap: 'wrap',
+        gap: '1rem'
+      }}>
         <div>
-          <div style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--ob-text-muted)', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '4px' }}>
-            {todayStr}
-          </div>
-          <h1 style={{ fontSize: '2.4rem', fontWeight: 800, color: 'var(--ob-text-primary)', margin: 0, letterSpacing: '-0.5px' }}>
-            {getGreeting()}, <span style={{ color: 'var(--ob-accent-primary)' }}>{studentName}</span>
-          </h1>
-          <p style={{ fontSize: '1rem', color: 'var(--ob-text-secondary)', marginTop: '6px', margin: 0 }}>
-            Your learning trajectory is evolving smoothly. <strong style={{ color: 'var(--ob-accent-primary)' }}>{currentCompanion.name}</strong> ({currentCompanion.title}) is here to guide your discovery today.
-          </p>
-          {/* Subtle Encouraging Micro-Copy */}
           <div style={{
-            fontSize: '0.85rem',
-            color: 'var(--ob-status-mastered)',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '6px',
-            marginTop: '6px',
-            fontWeight: 600
+            fontSize: '0.82rem',
+            fontWeight: 700,
+            color: 'var(--ob-text-muted, #8B96AB)',
+            textTransform: 'uppercase',
+            letterSpacing: '1.2px',
+            marginBottom: '4px'
           }}>
-            <span>✨ You're only 16% away from complete mastery of Electric Circuits! 6 of 8 concepts locked in.</span>
+            {todayStr} • Class 10 Learning OS
           </div>
+          <h1 style={{
+            fontSize: '2.2rem',
+            fontWeight: 800,
+            color: 'var(--ob-text-primary, #ffffff)',
+            margin: 0,
+            letterSpacing: '-0.5px'
+          }}>
+            {getGreeting()}, <span style={{ color: 'var(--ob-accent-primary, #4C7DFF)' }}>{studentName}</span>
+          </h1>
+          <p style={{
+            fontSize: '1.05rem',
+            color: 'var(--ob-text-secondary, #94a3b8)',
+            marginTop: '6px',
+            marginBottom: 0
+          }}>
+            Which book do you want to learn today?
+          </p>
         </div>
 
-        {/* Fantasy Companion Selector (Dragon Lumi, Sprite Pip, Lego Brickley) */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-          <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--ob-text-muted)', textTransform: 'uppercase', letterSpacing: '0.8px' }}>
-            Companion:
-          </span>
-          {[
-            { id: 'dragon', label: '🐉 Lumi', desc: 'Celestial Dragon' },
-            { id: 'peter_pan', label: '🧚 Pip', desc: 'Peter Pan Sprite' },
-            { id: 'lego', label: '🧱 Brickley', desc: 'Lego Scholar' }
-          ].map((item) => {
-            const isSelected = selectedChar === item.id;
-            return (
-              <button
-                key={item.id}
-                onClick={() => handleSelectChar(item.id)}
-                className={`ob-pill-widget ${isSelected ? 'ob-pill-cyan' : ''}`}
-                style={{
-                  cursor: 'pointer',
-                  padding: '5px 12px',
-                  fontSize: '0.8rem',
-                  background: isSelected ? undefined : 'rgba(255, 255, 255, 0.04)',
-                  border: isSelected ? undefined : '1px solid rgba(255, 255, 255, 0.1)',
-                  color: isSelected ? undefined : 'var(--ob-text-secondary)',
-                  transition: 'all 0.2s ease'
-                }}
-                title={item.desc}
-              >
-                <span>{item.label}</span>
-                {isSelected && <span style={{ fontSize: '0.7rem', opacity: 0.9 }}>✓</span>}
-              </button>
-            );
-          })}
-        </div>
+        {/* Action Controls: Active Topic Badge & Upload Trigger */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+          <input
+            type="file"
+            ref={fileInputRef}
+            onChange={handleFileUpload}
+            accept=".pdf,.txt,.md"
+            style={{ display: 'none' }}
+          />
 
-        {/* Tactile Status Telemetry Bar with Plain-Language Tooltips */}
-        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
-          <TactilePillWidget
-            variant="amber"
-            label="Streak"
-            value="14 Days"
-            icon={<Flame size={14} color="var(--ob-accent-warm)" />}
-            showGrip={true}
-            tooltip="Consecutive days completing at least one lesson or circuit experiment. High streaks protect against memory decay!"
-          />
-          <TactilePillWidget
-            variant="magenta"
-            label="Strain"
-            value="32%"
-            tooltip="Mental effort level on recent exercises (32%). A lower percentage means the physics concepts are becoming intuitive and easy."
-          />
-          <TactilePillWidget
-            variant="cyan"
-            label="Sync"
-            value="100%"
-            active={true}
-            tooltip="Curriculum pacing sync (100%). Your personal discovery path matches your optimal cognitive pace."
-          />
-          <TactilePillWidget
-            variant="emerald"
-            label="Mastery"
-            value="84%"
-            tooltip="Proven long-term retention (84%). Verified through spaced quizzes and hands-on circuit solver checks."
-          />
+          <button
+            onClick={() => fileInputRef.current?.click()}
+            disabled={isUploading}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+              padding: '10px 18px',
+              background: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
+              border: '1px solid rgba(255, 255, 255, 0.15)',
+              borderRadius: 'var(--ob-radius-full, 9999px)',
+              color: '#ffffff',
+              cursor: isUploading ? 'not-allowed' : 'pointer',
+              fontSize: '0.85rem',
+              fontWeight: 700,
+              boxShadow: '0 4px 14px rgba(37, 99, 235, 0.35)',
+              transition: 'all 0.18s ease'
+            }}
+          >
+            {isUploading ? <Loader2 size={16} className="animate-spin" /> : <Upload size={16} />}
+            <span>{isUploading ? 'Ingesting Book...' : 'Upload Book / PDF'}</span>
+          </button>
+
+          {activeContext?.topicLabel && (
+            <button
+              onClick={() => navigate(`/learn/${activeContext.activeConceptId || 'EC_05'}`)}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '10px',
+                padding: '10px 18px',
+                background: 'rgba(76, 125, 255, 0.12)',
+                border: '1px solid rgba(76, 125, 255, 0.35)',
+                borderRadius: 'var(--ob-radius-full, 9999px)',
+                color: '#38bdf8',
+                cursor: 'pointer',
+                fontSize: '0.85rem',
+                fontWeight: 700,
+                transition: 'all 0.18s ease'
+              }}
+              onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(76, 125, 255, 0.22)'}
+              onMouseLeave={(e) => e.currentTarget.style.background = 'rgba(76, 125, 255, 0.12)'}
+            >
+              <Sparkles size={15} />
+              <span>Resume: {activeContext.topicLabel}</span>
+              <ArrowRight size={15} />
+            </button>
+          )}
         </div>
       </div>
 
-      {/* 2. Interactive Daily 1-Minute Physics Warmup (Wordle / Duolingo Style) */}
-      <div className="ob-card" style={{
-        padding: '1.6rem 2rem',
-        background: 'var(--ob-bg-card)',
-        border: '1px solid var(--ob-border-subtle)',
+      {/* Upload Notification Alert */}
+      {uploadStatus && (
+        <div style={{
+          padding: '1rem 1.25rem',
+          borderRadius: '12px',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '12px',
+          background: uploadStatus.type === 'success' ? 'rgba(16, 185, 129, 0.12)' : 'rgba(239, 68, 68, 0.12)',
+          border: `1px solid ${uploadStatus.type === 'success' ? 'rgba(16, 185, 129, 0.3)' : 'rgba(239, 68, 68, 0.3)'}`,
+          color: uploadStatus.type === 'success' ? '#34d399' : '#f87171',
+          fontSize: '0.9rem',
+          fontWeight: 600
+        }}>
+          {uploadStatus.type === 'success' ? <CheckCircle2 size={18} /> : <AlertCircle size={18} />}
+          <span>{uploadStatus.message}</span>
+        </div>
+      )}
+
+      {/* ── 2. Village OS Initiatives & Ready Learning Experiences ── */}
+      <div style={{
+        background: 'linear-gradient(135deg, rgba(20, 26, 40, 0.95) 0%, rgba(13, 19, 32, 0.95) 100%)',
+        border: '1px solid rgba(76, 125, 255, 0.25)',
+        borderRadius: '20px',
+        padding: '1.5rem',
+        boxShadow: '0 8px 32px rgba(0,0,0,0.3)',
         display: 'flex',
         flexDirection: 'column',
-        gap: '1rem',
-        position: 'relative',
-        overflow: 'hidden'
+        gap: '1.25rem'
       }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+        {/* Header with Village Level, Resources, and Navigate to Village */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
             <div style={{
-              width: '38px',
-              height: '38px',
-              borderRadius: '50%',
-              background: 'rgba(255, 176, 32, 0.15)',
+              width: '42px',
+              height: '42px',
+              borderRadius: '12px',
+              background: 'linear-gradient(135deg, #4C7DFF 0%, #2563EB 100%)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              color: 'var(--ob-accent-warm)'
+              fontSize: '1.4rem',
+              boxShadow: '0 4px 12px rgba(76, 125, 255, 0.35)'
             }}>
-              <Zap size={20} />
+              🏛️
             </div>
             <div>
-              <div style={{ fontSize: '0.72rem', fontWeight: 800, color: 'var(--ob-accent-warm)', textTransform: 'uppercase', letterSpacing: '0.8px' }}>
-                Daily 1-Min Warmup • {dailyQuestion.concept}
-              </div>
-              <div style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--ob-text-primary)' }}>
-                {dailyQuestion.question}
-              </div>
-            </div>
-          </div>
-          <div style={{
-            fontSize: '0.75rem',
-            fontWeight: 700,
-            padding: '4px 10px',
-            borderRadius: 'var(--ob-radius-full)',
-            background: dailyWarmupState.answered && dailyWarmupState.isCorrect ? 'rgba(46, 204, 113, 0.15)' : 'rgba(255, 176, 32, 0.12)',
-            color: dailyWarmupState.answered && dailyWarmupState.isCorrect ? 'var(--ob-status-mastered)' : 'var(--ob-accent-warm)',
-            border: dailyWarmupState.answered && dailyWarmupState.isCorrect ? '1px solid rgba(46, 204, 113, 0.3)' : '1px solid rgba(255, 176, 32, 0.25)'
-          }}>
-            {dailyWarmupState.answered && dailyWarmupState.isCorrect ? '✓ Completed for Today (+20 XP)' : '🔥 +1 Day Streak Boost'}
-          </div>
-        </div>
-
-        {/* Options Grid */}
-        <div style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-          gap: '10px',
-          marginTop: '0.2rem'
-        }}>
-          {dailyQuestion.options.map((opt, idx) => {
-            const isSelected = dailyWarmupState.selected === idx;
-            let bg = 'rgba(255, 255, 255, 0.03)';
-            let borderColor = 'var(--ob-border-subtle)';
-            let textColor = 'var(--ob-text-primary)';
-
-            if (dailyWarmupState.answered) {
-              if (opt.isCorrect) {
-                bg = 'rgba(46, 204, 113, 0.15)';
-                borderColor = 'var(--ob-status-mastered)';
-                textColor = 'var(--ob-status-mastered)';
-              } else if (isSelected && !opt.isCorrect) {
-                bg = 'rgba(255, 92, 92, 0.15)';
-                borderColor = 'var(--ob-status-attention)';
-                textColor = 'var(--ob-status-attention)';
-              }
-            }
-
-            return (
-              <button
-                key={idx}
-                disabled={dailyWarmupState.answered && dailyWarmupState.isCorrect}
-                onClick={() => handleWarmupAnswer(idx)}
-                style={{
-                  background: bg,
-                  border: `1px solid ${borderColor}`,
-                  borderRadius: 'var(--ob-radius-md)',
-                  padding: '12px 16px',
-                  color: textColor,
-                  fontSize: '0.92rem',
-                  fontWeight: 600,
-                  cursor: (dailyWarmupState.answered && dailyWarmupState.isCorrect) ? 'default' : 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  transition: 'all 0.2s ease',
-                  textAlign: 'left'
-                }}
-              >
-                <span>{opt.text}</span>
-                {dailyWarmupState.answered && opt.isCorrect && <span style={{ color: 'var(--ob-status-mastered)' }}>✓</span>}
-                {dailyWarmupState.answered && isSelected && !opt.isCorrect && <span style={{ color: 'var(--ob-status-attention)' }}>✕</span>}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Feedback / Explanation Box */}
-        {dailyWarmupState.answered && (
-          <div style={{
-            marginTop: '0.2rem',
-            padding: '10px 14px',
-            borderRadius: 'var(--ob-radius-sm)',
-            background: dailyWarmupState.isCorrect ? 'rgba(46, 204, 113, 0.1)' : 'rgba(255, 92, 92, 0.1)',
-            border: `1px solid ${dailyWarmupState.isCorrect ? 'rgba(46, 204, 113, 0.3)' : 'rgba(255, 92, 92, 0.3)'}`,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            flexWrap: 'wrap',
-            gap: '10px'
-          }}>
-            <div style={{ fontSize: '0.85rem', color: dailyWarmupState.isCorrect ? 'var(--ob-status-mastered)' : 'var(--ob-status-attention)' }}>
-              {dailyQuestion.options[dailyWarmupState.selected]?.hint}
-            </div>
-            {!dailyWarmupState.isCorrect && (
-              <button
-                onClick={handleWarmupRetry}
-                style={{
-                  background: 'none',
-                  border: '1px solid var(--ob-status-attention)',
-                  color: 'var(--ob-status-attention)',
-                  borderRadius: 'var(--ob-radius-full)',
-                  padding: '4px 10px',
-                  fontSize: '0.75rem',
-                  cursor: 'pointer',
-                  fontWeight: 600
-                }}
-              >
-                Try Again
-              </button>
-            )}
-          </div>
-        )}
-      </div>
-
-      {/* 3. Hero "Continue Your Journey" Stage with Volt Mascot (From Reference Images 2 & 3) */}
-      <div className="ob-liquid-glass" style={{
-        padding: '2.5rem',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '2rem'
-      }}>
-        <div style={{
-          display: 'grid',
-          gridTemplateColumns: '1.5fr minmax(240px, 1fr)',
-          alignItems: 'center',
-          gap: '2rem'
-        }}>
-          {/* Journey Narrative & Action */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-            <div>
-              <span className="ob-badge" style={{ background: 'rgba(56, 189, 248, 0.15)', color: '#38bdf8', border: '1px solid rgba(56, 189, 248, 0.3)', marginBottom: '0.8rem' }}>
-                <Sparkles size={12} /> Continue Your Journey
-              </span>
-              <h2 style={{ fontSize: '2rem', fontWeight: 800, color: 'var(--ob-text-primary)', margin: '0 0 0.5rem 0', lineHeight: 1.2 }}>
-                {activeTask ? (activeTask.task_id === 'SIM_EC_05_01' ? "Ohm's Law & Circuit Investigation" : activeTask.task_id) : "Electric Circuits & Potential Difference"}
-              </h2>
-              <p style={{ fontSize: '0.98rem', color: 'var(--ob-text-secondary)', margin: 0, maxWidth: '580px', lineHeight: 1.6 }}>
-                {activeTask ?
-                  "Investigate how current behaves across series and parallel components using empirical prediction and live measurement." :
-                  "Explore how electric pressure pushes charge through conductors and test Ohm's relationship in the virtual laboratory."}
-              </p>
-            </div>
-
-            <div style={{ display: 'flex', gap: '1rem', alignItems: 'center', marginTop: '0.5rem', flexWrap: 'wrap' }}>
-              <button
-                onClick={() => navigate(activeTask ? `/simulate/${activeTask.task_id?.split('_')?.[1] || 'EC_05'}` : '/learn/EC_05')}
-                className="ob-btn-primary"
-                style={{ padding: '0.9rem 2rem', fontSize: '1rem' }}
-              >
-                <span>{activeTask ? 'Resume Investigation' : 'Continue Learning'}</span>
-                <ArrowRight size={18} />
-              </button>
-
-              <button
-                onClick={() => navigate('/simulate/EC_05')}
-                className="ob-btn-secondary"
-                style={{ padding: '0.9rem 1.6rem', fontSize: '0.92rem' }}
-              >
-                <Cpu size={16} color="#38bdf8" />
-                <span>Sandbox Lab</span>
-              </button>
-
-              <button
-                onClick={() => navigate('/brainmap')}
-                className="ob-btn-secondary"
-                style={{ padding: '0.9rem 1.6rem', fontSize: '0.92rem' }}
-              >
-                <Network size={16} color="#1fdb96" />
-                <span>Brain Map</span>
-              </button>
-            </div>
-          </div>
-
-          {/* Fantasy Companion 3D Hero Stage */}
-          <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
-            <VoltMascot
-              character={selectedChar}
-              variant="3d"
-              size="hero"
-              speechBubble={currentCompanion.bubble}
-              onClick={() => navigate('/learn/EC_05')}
-            />
-          </div>
-        </div>
-
-        {/* 4-Step Empirical Workflow Progress Indicator */}
-        <div style={{
-          padding: '1.2rem',
-          background: 'rgba(255, 255, 255, 0.02)',
-          borderRadius: 'var(--ob-radius-md)',
-          border: '1px solid var(--ob-border-subtle)',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '0.8rem'
-        }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', color: 'var(--ob-text-muted)', fontWeight: 600 }}>
-            <span>Scientific Investigation Progress</span>
-            <span style={{ color: '#38bdf8', fontWeight: 700 }}>
-              {activeTask ? `${Math.round(activeTask.progress_pct)}% Complete` : 'Ready to Start'}
-            </span>
-          </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '10px' }}>
-            {[
-              { num: 1, name: 'Hypothesis', desc: 'Predict behavior' },
-              { num: 2, name: 'Build', desc: 'Assemble circuit' },
-              { num: 3, name: 'Measure', desc: 'Multimeter probe' },
-              { num: 4, name: 'Reflect', desc: 'Verify conclusion' }
-            ].map((st) => {
-              const currentStep = activeTask?.current_step || 1;
-              const isDone = activeTask && (currentStep > st.num || activeTask.state === 'COMPLETED');
-              const isCurrent = activeTask && currentStep === st.num && activeTask.state !== 'COMPLETED';
-
-              return (
-                <div key={st.num} style={{
-                  padding: '8px 10px',
-                  borderRadius: 'var(--ob-radius-sm)',
-                  background: isDone ? 'rgba(16, 185, 129, 0.1)' : isCurrent ? 'rgba(56, 189, 248, 0.12)' : 'rgba(255, 255, 255, 0.02)',
-                  border: isDone ? '1px solid rgba(16, 185, 129, 0.25)' : isCurrent ? '1px solid rgba(56, 189, 248, 0.35)' : '1px solid var(--ob-border-subtle)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '8px'
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <h2 style={{ fontSize: '1.15rem', fontWeight: 800, margin: 0, color: '#ffffff' }}>
+                  Village OS Learning Initiatives
+                </h2>
+                <span style={{
+                  background: 'rgba(76, 125, 255, 0.15)',
+                  border: '1px solid rgba(76, 125, 255, 0.3)',
+                  color: '#38bdf8',
+                  padding: '2px 8px',
+                  borderRadius: '12px',
+                  fontSize: '0.72rem',
+                  fontWeight: 800
                 }}>
-                  <div style={{
-                    width: '18px',
-                    height: '18px',
-                    borderRadius: '50%',
-                    background: isDone ? '#10b981' : isCurrent ? '#38bdf8' : 'rgba(255,255,255,0.1)',
+                  Level {villageState.resources?.level || 21} Town Hall
+                </span>
+              </div>
+              <div style={{ fontSize: '0.78rem', color: '#94a3b8', marginTop: '2px' }}>
+                Autonomous multi-agent production engine synthesizing zero-latency learning experiences.
+              </div>
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <div style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '12px',
+              background: 'rgba(0,0,0,0.3)',
+              padding: '6px 14px',
+              borderRadius: '12px',
+              border: '1px solid rgba(255,255,255,0.08)',
+              fontSize: '0.8rem',
+              fontWeight: 700
+            }}>
+              <span style={{ color: '#fbbf24' }}>💰 {(villageState.resources?.gold || 171260).toLocaleString()} Gold</span>
+              <span style={{ color: '#38bdf8' }}>✨ {(villageState.resources?.mastery_spark || 98901).toLocaleString()} Sparks</span>
+              <span style={{ color: '#a78bfa' }}>💎 {villageState.resources?.gems || 188} Gems</span>
+            </div>
+            <button
+              onClick={() => navigate('/village')}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '8px 14px',
+                borderRadius: '10px',
+                background: 'linear-gradient(135deg, #4C7DFF 0%, #2563EB 100%)',
+                color: '#fff',
+                border: 'none',
+                fontSize: '0.8rem',
+                fontWeight: 700,
+                cursor: 'pointer',
+                boxShadow: '0 4px 12px rgba(76, 125, 255, 0.3)'
+              }}
+            >
+              <Layers size={14} />
+              <span>Enter Village OS</span>
+              <ArrowRight size={14} />
+            </button>
+          </div>
+        </div>
+
+        {/* Ready Learning Experiences Gallery */}
+        <div>
+          <div style={{ fontSize: '0.78rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.8px', color: '#8B96AB', marginBottom: '8px' }}>
+            Ready Village Learning Experiences ({villageState.readyActivities.length} Published Across Curriculum)
+          </div>
+          <div style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))',
+            gap: '12px'
+          }}>
+            {villageState.readyActivities.slice(0, 4).map((act) => {
+              const cid = act.concept_ids?.[0] || 'EC_05';
+              const route = act.activity_type === 'SIMULATION'
+                ? (cid.startsWith('MATT') ? `/lab/${cid}?facility=particle_kinetics` : cid.startsWith('OPT') ? `/lab/${cid}?facility=ray_optics` : cid.startsWith('MAG') ? `/lab/${cid}?facility=lorentz_field` : `/lab/${cid}?facility=circuit_lab`)
+                : act.activity_type === 'QUIZ'
+                ? `/learn/${cid}`
+                : act.activity_type === 'GAME'
+                ? `/games/match`
+                : `/arena`;
+              return (
+                <div
+                  key={act.activity_id}
+                  onClick={() => navigate(route)}
+                  style={{
+                    background: 'rgba(255,255,255,0.03)',
+                    border: '1px solid rgba(255,255,255,0.08)',
+                    borderRadius: '12px',
+                    padding: '12px',
+                    cursor: 'pointer',
                     display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontSize: '0.65rem',
-                    fontWeight: 800,
-                    color: '#000',
-                    flexShrink: 0
-                  }}>
-                    {isDone ? '✓' : st.num}
-                  </div>
-                  <div style={{ minWidth: 0 }}>
-                    <div style={{ fontSize: '0.8rem', fontWeight: 700, color: isDone ? '#34d399' : isCurrent ? '#38bdf8' : 'var(--ob-text-secondary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                      {st.name}
+                    flexDirection: 'column',
+                    justifyContent: 'space-between',
+                    minHeight: '100px',
+                    transition: 'all 0.18s ease'
+                  }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.borderColor = '#4C7DFF';
+                    e.currentTarget.style.background = 'rgba(76, 125, 255, 0.08)';
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.borderColor = 'rgba(255,255,255,0.08)';
+                    e.currentTarget.style.background = 'rgba(255,255,255,0.03)';
+                  }}
+                >
+                  <div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                      <span style={{
+                        fontSize: '0.65rem',
+                        fontWeight: 800,
+                        textTransform: 'uppercase',
+                        padding: '2px 6px',
+                        borderRadius: '6px',
+                        background: act.activity_type === 'SIMULATION' ? 'rgba(56, 189, 248, 0.15)' : act.activity_type === 'GAME' ? 'rgba(234, 179, 8, 0.15)' : 'rgba(168, 85, 247, 0.15)',
+                        color: act.activity_type === 'SIMULATION' ? '#38bdf8' : act.activity_type === 'GAME' ? '#facc15' : '#c084fc'
+                      }}>
+                        {act.activity_type}
+                      </span>
+                      <span style={{ fontSize: '0.68rem', color: '#8B96AB' }}>
+                        {act.concept_ids?.[0] || ''}
+                      </span>
                     </div>
+                    <div style={{ fontSize: '0.85rem', fontWeight: 700, color: '#f8fafc', lineHeight: 1.3 }}>
+                      {act.title}
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '0.72rem', color: '#4C7DFF', fontWeight: 700, marginTop: '8px' }}>
+                    <Play size={12} fill="#4C7DFF" />
+                    <span>Launch Experience →</span>
                   </div>
                 </div>
               );
@@ -513,134 +472,264 @@ export default function WorkstationHome() {
         </div>
       </div>
 
-      {/* 4. "Today's Next Step" & Circuit Challenge (From SuggestionEngine) */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.5rem' }}>
-        {topSuggestion && (
-          <div className="ob-card ob-card-interactive" onClick={() => {
-            if (topSuggestion.action_payload?.mode === 'SIMULATION' || topSuggestion.suggestion_type === 'CIRCUIT_CHALLENGE') {
-              navigate(`/simulate/${topSuggestion.target_concept_id}`);
-            } else {
-              navigate(`/learn/${topSuggestion.target_concept_id}`);
-            }
-          }} style={{ padding: '1.8rem', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '1rem' }}>
-            <div>
-              <span className="ob-badge" style={{ background: 'rgba(245, 158, 11, 0.12)', color: '#fbbf24', border: '1px solid rgba(245, 158, 11, 0.25)', marginBottom: '0.8rem' }}>
-                ⚡ Recommended Next Step
-              </span>
-              <h3 style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--ob-text-primary)', margin: '0 0 0.4rem 0' }}>
-                {topSuggestion.title}
-              </h3>
-              <p style={{ fontSize: '0.88rem', color: 'var(--ob-text-secondary)', lineHeight: 1.5, margin: 0 }}>
-                {topSuggestion.description}
-              </p>
-            </div>
-
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--ob-accent-primary)', fontSize: '0.85rem', fontWeight: 700 }}>
-              <span>Start Challenge</span>
-              <ArrowRight size={16} />
-            </div>
-          </div>
-        )}
-
-        {/* Quick Lab Sandbox Entry */}
-        <div className="ob-card ob-card-interactive" onClick={() => navigate('/simulate/EC_05')} style={{ padding: '1.8rem', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '1rem' }}>
-          <div>
-            <span className="ob-badge" style={{ background: 'rgba(168, 85, 247, 0.12)', color: '#c084fc', border: '1px solid rgba(168, 85, 247, 0.25)', marginBottom: '0.8rem' }}>
-              🔬 Tactile Circuit Lab
+      {/* ── 2. User Uploaded Books Section ── */}
+      {uploadedBooks.length > 0 && (
+        <div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '1.25rem' }}>
+            <FileText size={20} color="#38bdf8" />
+            <h2 style={{ fontSize: '1.25rem', fontWeight: 800, margin: 0, color: '#ffffff' }}>
+              My Uploaded Books & Learning Documents
+            </h2>
+            <span style={{
+              background: 'rgba(56, 189, 248, 0.15)',
+              color: '#38bdf8',
+              padding: '2px 8px',
+              borderRadius: '12px',
+              fontSize: '0.75rem',
+              fontWeight: 800
+            }}>
+              {uploadedBooks.length}
             </span>
-            <h3 style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--ob-text-primary)', margin: '0 0 0.4rem 0' }}>
-              Free Experimentation Lab
-            </h3>
-            <p style={{ fontSize: '0.88rem', color: 'var(--ob-text-secondary)', lineHeight: 1.5, margin: 0 }}>
-              Adjust voltages, swap resistors, toggle switches, and measure circuit behavior with the live multimeter.
-            </p>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#c084fc', fontSize: '0.85rem', fontWeight: 700 }}>
-            <span>Open Circuit Lab</span>
-            <ArrowRight size={16} />
+          <div style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+            gap: '1.5rem'
+          }}>
+            {uploadedBooks.map(book => {
+              const visuals = getBookVisuals(book);
+              return (
+                <div
+                  key={book.id}
+                  onClick={() => navigate(`/book/${book.id}`)}
+                  style={{
+                    background: 'var(--ob-bg-card, #131A28)',
+                    border: '1px solid rgba(56, 189, 248, 0.3)',
+                    borderRadius: '20px',
+                    overflow: 'hidden',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    cursor: 'pointer',
+                    transition: 'all 0.22s ease',
+                    boxShadow: '0 8px 24px rgba(0,0,0,0.25)',
+                    position: 'relative'
+                  }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.transform = 'translateY(-6px)';
+                    e.currentTarget.style.borderColor = '#38bdf8';
+                    e.currentTarget.style.boxShadow = '0 16px 36px rgba(56, 189, 248, 0.2)';
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.transform = 'translateY(0)';
+                    e.currentTarget.style.borderColor = 'rgba(56, 189, 248, 0.3)';
+                    e.currentTarget.style.boxShadow = '0 8px 24px rgba(0,0,0,0.25)';
+                  }}
+                >
+                  <div style={{
+                    background: visuals.coverColor,
+                    padding: '2rem 1.75rem 1.5rem 1.75rem',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'space-between',
+                    minHeight: '140px',
+                    position: 'relative',
+                    color: '#ffffff'
+                  }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                      <span style={{
+                        fontSize: '0.72rem',
+                        fontWeight: 800,
+                        textTransform: 'uppercase',
+                        letterSpacing: '1px',
+                        background: 'rgba(0,0,0,0.3)',
+                        padding: '3px 9px',
+                        borderRadius: '8px',
+                        backdropFilter: 'blur(4px)'
+                      }}>
+                        Uploaded Document
+                      </span>
+                      <span style={{ fontSize: '2.2rem' }}>{visuals.icon}</span>
+                    </div>
+
+                    <div>
+                      <div style={{ fontSize: '0.75rem', textTransform: 'uppercase', opacity: 0.85, fontWeight: 700 }}>
+                        {book.total_pages ? `${book.total_pages} Pages` : 'Document Source'}
+                      </div>
+                      <h2 style={{ fontSize: '1.25rem', fontWeight: 800, margin: '2px 0 0 0', lineHeight: 1.25 }}>
+                        {book.title}
+                      </h2>
+                    </div>
+                  </div>
+
+                  <div style={{
+                    padding: '1.25rem 1.5rem',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '0.75rem',
+                    flexGrow: 1,
+                    justifyContent: 'space-between'
+                  }}>
+                    <div>
+                      <h3 style={{ fontSize: '1rem', fontWeight: 700, color: '#ffffff', margin: 0 }}>
+                        {book.title}
+                      </h3>
+                      <p style={{ fontSize: '0.84rem', color: '#94a3b8', margin: '4px 0 0 0', lineHeight: 1.45 }}>
+                        Authoritative document ingested with {book.total_concepts || 0} extracted concepts and navigable topics.
+                      </p>
+                    </div>
+
+                    <div style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      paddingTop: '0.75rem',
+                      borderTop: '1px solid rgba(255,255,255,0.06)'
+                    }}>
+                      <span style={{ fontSize: '0.8rem', color: '#38bdf8', fontWeight: 700 }}>
+                        Explore Uploaded Topics →
+                      </span>
+                      <div style={{
+                        width: '32px',
+                        height: '32px',
+                        borderRadius: '50%',
+                        background: 'rgba(56, 189, 248, 0.15)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        color: '#38bdf8'
+                      }}>
+                        <ChevronRight size={16} />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
+      )}
 
-        {/* Bespoke D3 Brain Map Entry */}
-        <div className="ob-card ob-card-interactive" onClick={() => navigate('/brainmap')} style={{ padding: '1.8rem', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '1rem' }}>
-          <div>
-            <span className="ob-badge" style={{ background: 'rgba(31, 219, 150, 0.12)', color: '#1fdb96', border: '1px solid rgba(31, 219, 150, 0.25)', marginBottom: '0.8rem' }}>
-              🧠 Neural Knowledge Graph
-            </span>
-            <h3 style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--ob-text-primary)', margin: '0 0 0.4rem 0' }}>
-              Interactive Brain Map
-            </h3>
-            <p style={{ fontSize: '0.88rem', color: 'var(--ob-text-secondary)', lineHeight: 1.5, margin: 0 }}>
-              Explore the full D3 force-directed neural constellation, topological dependencies, and active frontier.
-            </p>
-          </div>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#1fdb96', fontSize: '0.85rem', fontWeight: 700 }}>
-            <span>Launch Brain Map</span>
-            <ArrowRight size={16} />
-          </div>
-        </div>
-      </div>
-
-      {/* 5. "Your Learning is Evolving" (Concepts Horizon) */}
+      {/* ── 3. Standard Curriculum Library Grid ── */}
       <div>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-          <h3 style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--ob-text-primary)', margin: 0 }}>
-            Your Learning Horizon
-          </h3>
-          <Link to="/brainmap" style={{ fontSize: '0.85rem', color: 'var(--ob-accent-primary)', textDecoration: 'none', fontWeight: 600 }}>
-            View Full Constellation →
-          </Link>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '1.25rem' }}>
+          <BookOpen size={20} color="#818cf8" />
+          <h2 style={{ fontSize: '1.25rem', fontWeight: 800, margin: 0, color: '#ffffff' }}>
+            Class 10 Curriculum Library
+          </h2>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem' }}>
-          {concepts.map(c => {
-            const mastery = Math.round((c.mastery || c.readiness || 0) * 100);
-            const isMastered = mastery >= 80;
-            const isGrowing = mastery >= 30 && mastery < 80;
-
+        <div style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+          gap: '1.5rem'
+        }}>
+          {curriculumBooks.map(book => {
+            const visuals = getBookVisuals(book);
             return (
               <div
-                key={c.id}
-                className="ob-card ob-card-interactive"
-                onClick={() => navigate(`/learn/${c.id}`)}
-                style={{ padding: '1.2rem', display: 'flex', flexDirection: 'column', gap: '0.8rem' }}
+                key={book.id}
+                onClick={() => navigate(`/book/${book.id}`)}
+                style={{
+                  background: 'var(--ob-bg-card, #131A28)',
+                  border: '1px solid var(--ob-border-subtle, rgba(255,255,255,0.08))',
+                  borderRadius: '20px',
+                  overflow: 'hidden',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  cursor: 'pointer',
+                  transition: 'all 0.22s ease',
+                  boxShadow: '0 8px 24px rgba(0,0,0,0.25)',
+                  position: 'relative'
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.transform = 'translateY(-6px)';
+                  e.currentTarget.style.borderColor = 'rgba(76, 125, 255, 0.45)';
+                  e.currentTarget.style.boxShadow = '0 16px 36px rgba(0,0,0,0.4)';
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.transform = 'translateY(0)';
+                  e.currentTarget.style.borderColor = 'var(--ob-border-subtle, rgba(255,255,255,0.08))';
+                  e.currentTarget.style.boxShadow = '0 8px 24px rgba(0,0,0,0.25)';
+                }}
               >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span style={{ fontSize: '0.75rem', fontWeight: 800, color: 'var(--ob-text-muted)' }}>{c.id}</span>
-                  <span className="ob-badge" style={{
-                    background: isMastered ? 'rgba(16, 185, 129, 0.12)' : isGrowing ? 'rgba(245, 158, 11, 0.12)' : 'rgba(56, 189, 248, 0.12)',
-                    color: isMastered ? '#34d399' : isGrowing ? '#fbbf24' : '#38bdf8',
-                    border: 'none',
-                    padding: '2px 8px',
-                    fontSize: '0.7rem'
+                {/* Graphic Book Cover Spine & Banner */}
+                <div style={{
+                  background: visuals.coverColor,
+                  padding: '2.5rem 1.75rem 2rem 1.75rem',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  justifyContent: 'space-between',
+                  height: '160px',
+                  position: 'relative',
+                  color: '#ffffff'
+                }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                    <span style={{
+                      fontSize: '0.72rem',
+                      fontWeight: 800,
+                      textTransform: 'uppercase',
+                      letterSpacing: '1px',
+                      background: 'rgba(0,0,0,0.3)',
+                      padding: '3px 9px',
+                      borderRadius: '8px',
+                      backdropFilter: 'blur(4px)'
+                    }}>
+                      {book.grade || visuals.grade}
+                    </span>
+                    <span style={{ fontSize: '2.4rem' }}>{visuals.icon}</span>
+                  </div>
+
+                  <div>
+                    <div style={{ fontSize: '0.75rem', textTransform: 'uppercase', opacity: 0.85, fontWeight: 700 }}>
+                      {book.total_pages ? `${book.total_pages} Pages` : book.chapterNum || `${book.topics_count || 1} Topics`}
+                    </div>
+                    <h2 style={{ fontSize: '1.35rem', fontWeight: 800, margin: '2px 0 0 0', lineHeight: 1.25 }}>
+                      {book.subject || visuals.tag}
+                    </h2>
+                  </div>
+                </div>
+
+                {/* Book Details Footer */}
+                <div style={{
+                  padding: '1.25rem 1.5rem',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '0.75rem',
+                  flexGrow: 1,
+                  justifyContent: 'space-between'
+                }}>
+                  <div>
+                    <h3 style={{ fontSize: '1.05rem', fontWeight: 700, color: '#ffffff', margin: 0 }}>
+                      {book.title}
+                    </h3>
+                    <p style={{ fontSize: '0.84rem', color: '#94a3b8', margin: '4px 0 0 0', lineHeight: 1.45 }}>
+                      {book.description || `Authoritative NCERT textbook for ${book.subject}. Ingested and structured into learning concepts.`}
+                    </p>
+                  </div>
+
+                  <div style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    paddingTop: '0.75rem',
+                    borderTop: '1px solid rgba(255,255,255,0.06)'
                   }}>
-                    {isMastered ? '● Mastered' : isGrowing ? '◐ Growing' : '○ Ready'}
-                  </span>
-                </div>
-
-                <div>
-                  <div style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--ob-text-primary)', marginBottom: '4px' }}>
-                    {c.label || c.id}
-                  </div>
-                  <div style={{ fontSize: '0.75rem', color: 'var(--ob-text-muted)' }}>
-                    {c.topic || 'Class 10 Physics'}
-                  </div>
-                </div>
-
-                <div style={{ marginTop: 'auto', paddingTop: '0.4rem' }}>
-                  <div style={{ height: '4px', background: 'rgba(255,255,255,0.05)', borderRadius: '2px', overflow: 'hidden' }}>
+                    <span style={{ fontSize: '0.8rem', color: '#38bdf8', fontWeight: 700 }}>
+                      Explore Topics →
+                    </span>
                     <div style={{
-                      width: `${mastery}%`,
-                      height: '100%',
-                      background: isMastered ? '#10b981' : isGrowing ? '#f59e0b' : '#38bdf8',
-                      borderRadius: '2px'
-                    }} />
-                  </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.7rem', color: 'var(--ob-text-muted)', marginTop: '4px' }}>
-                    <span>Mastery</span>
-                    <span style={{ fontWeight: 700, color: 'var(--ob-text-primary)' }}>{mastery}%</span>
+                      width: '32px',
+                      height: '32px',
+                      borderRadius: '50%',
+                      background: 'rgba(76, 125, 255, 0.1)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      color: '#38bdf8'
+                    }}>
+                      <ChevronRight size={16} />
+                    </div>
                   </div>
                 </div>
               </div>

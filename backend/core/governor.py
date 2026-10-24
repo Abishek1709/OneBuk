@@ -65,7 +65,7 @@ class Governor:
         circuit_solver: Optional[MNACircuitSolver] = None,
         retriever: Optional[Any] = None
     ):
-        self.db_path = db_path or DB_PATH
+        self.db_path = Path(db_path) if db_path else DB_PATH
         self.brain = student_brain or StudentBrain(self.db_path)
         self.kg = knowledge_graph or KnowledgeGraph(self.db_path)
         self.evidence_engine = evidence_engine or EvidenceEngine(self.db_path)
@@ -88,6 +88,52 @@ class Governor:
             except Exception:
                 self._retriever = None
         return self._retriever
+
+    def get_retriever_for_pack(
+        self,
+        knowledge_pack_id: Optional[str] = None,
+        book_id: Optional[str] = None,
+        topic_id: Optional[str] = None
+    ):
+        """Returns a retriever for the specified knowledge pack, book, or topic.
+        Strictly scopes retrieval and never falls back to electricity for unrelated topics.
+        """
+        # 1. Direct package match
+        if knowledge_pack_id:
+            pkg_path = Path(__file__).resolve().parent.parent.parent / "DATA" / "knowledge_packs" / f"{knowledge_pack_id}.pkg"
+            if pkg_path.exists():
+                try:
+                    from backend.core.hybrid_retriever import HybridRetriever
+                    return HybridRetriever(pkg_path)
+                except Exception:
+                    pass
+
+        # 2. Topic-named package match
+        if topic_id:
+            for candidate in [topic_id, f"mathematics_{topic_id}", f"history_{topic_id}", f"physics_{topic_id}"]:
+                pkg_path = Path(__file__).resolve().parent.parent.parent / "DATA" / "knowledge_packs" / f"{candidate}.pkg"
+                if pkg_path.exists():
+                    try:
+                        from backend.core.hybrid_retriever import HybridRetriever
+                        return HybridRetriever(pkg_path)
+                    except Exception:
+                        pass
+
+        # 3. Database-backed Book Retriever scoped to book_id & topic_id
+        if book_id or topic_id:
+            try:
+                from backend.core.book_retriever import BookDatabaseRetriever
+                return BookDatabaseRetriever(book_id=book_id or "general", topic_id=topic_id or "", db_path=self.db_path)
+            except Exception:
+                pass
+
+        # 4. Fallback to default electricity retriever ONLY if specifically requested
+        if knowledge_pack_id == "physics_electricity":
+            return self.retriever
+
+        # 5. Default safe scoped retriever that returns [] rather than cross-topic contamination
+        from backend.core.book_retriever import BookDatabaseRetriever
+        return BookDatabaseRetriever(book_id=book_id or "none", topic_id=topic_id or "none", db_path=self.db_path)
 
     def _ensure_chat_history_table(self):
         """Initializes the chat_history table in SQLite for conversation persistence."""
@@ -736,7 +782,12 @@ class Governor:
         retriever: Optional[Any] = None,
         coach: Optional[Any] = None,
         timestamp: Optional[datetime] = None,
-        circuit_state: Optional[Dict[str, Any]] = None
+        circuit_state: Optional[Dict[str, Any]] = None,
+        topic_id: Optional[str] = None,
+        knowledge_pack_id: Optional[str] = None,
+        subject: Optional[str] = None,
+        topic_label: Optional[str] = None,
+        book_id: Optional[str] = None
     ) -> Iterator[Dict[str, Any]]:
         """
         Executes Staged Progressive Cognitive Streaming:
@@ -755,11 +806,63 @@ class Governor:
         now_dt = timestamp or datetime.now()
         now = now_dt.isoformat()
 
+        # Resolve authoritative active learning context
+        active_ctx = None
+        try:
+            from backend.core.active_context import active_context_store
+            active_ctx = active_context_store.get_context(student_id)
+        except Exception:
+            active_ctx = None
+
+        # Domain alignment from concept prefix if explicit concept_id provided
+        if concept_id:
+            c_str = str(concept_id)
+            if c_str.startswith("EC_"):
+                book_id = book_id or "1"
+                topic_id = topic_id or "ncert_physics_class10_electricity"
+                topic_label = topic_label or "Electric Circuits"
+                subject = subject or "Physics"
+                knowledge_pack_id = knowledge_pack_id or "physics_electricity"
+            elif c_str.startswith("QUAD_"):
+                book_id = book_id or "2"
+                topic_id = topic_id or "quadrilaterals"
+                topic_label = topic_label or "Quadrilaterals & Geometry"
+                subject = subject or "Mathematics"
+                knowledge_pack_id = knowledge_pack_id or "mathematics_quadrilaterals"
+            elif c_str.startswith("FR_"):
+                book_id = book_id or "3"
+                topic_id = topic_id or "the_french_revolution"
+                topic_label = topic_label or "The French Revolution"
+                subject = subject or "Social Science"
+                knowledge_pack_id = knowledge_pack_id or "history_french_revolution"
+            elif c_str.startswith("MATT_"):
+                book_id = book_id or "39"
+                topic_id = topic_id or "matter"
+                topic_label = topic_label or "Matter in Our Surroundings"
+                subject = subject or "Science"
+                knowledge_pack_id = knowledge_pack_id or "science_matter"
+            elif c_str.startswith("OPT_"):
+                book_id = book_id or "1"
+                topic_id = topic_id or "ncert_physics_class10_optics"
+                topic_label = topic_label or "Light: Reflection & Refraction"
+                subject = subject or "Physics"
+                knowledge_pack_id = knowledge_pack_id or "physics_optics"
+
+        if active_ctx:
+            book_id = book_id or active_ctx.book_id
+            topic_id = topic_id or active_ctx.topic_id
+            topic_label = topic_label or active_ctx.topic_label
+            subject = subject or active_ctx.subject
+            knowledge_pack_id = knowledge_pack_id or active_ctx.knowledge_pack_id
+            if not session_id and active_ctx.session_id:
+                session_id = active_ctx.session_id
+
         # Ensure session
         session_id = session_id or self.start_session(student_id, session_type="LEARNING", started_at=now_dt)
 
-        # Record procedural circuit state if present
-        if circuit_state:
+        # Record procedural circuit state ONLY if current domain is actually circuits/electricity
+        is_circuit_domain = str(concept_id or "").startswith("EC") or "circuit" in str(topic_id or "").lower() or "electr" in str(topic_id or "").lower()
+        if circuit_state and is_circuit_domain:
             try:
                 self.mcp.record_procedural_circuit_event(student_id, session_id, circuit_state)
             except Exception as e:
@@ -777,7 +880,8 @@ class Governor:
         except Exception as e:
             print(f"⚠️ MCP user memory store error: {e}")
 
-        # 1. Continuous Conversational Interpretation & Multi-Turn Context (Conversational Intelligence Engine)
+        # 1. Understanding phase: Continuous Conversational Interpretation & Multi-Turn Context
+        t_und_0 = time.perf_counter()
         interp, conv_ctx, ret_plan = conversational_engine.process_turn_input(
             student_id=student_id,
             session_id=session_id,
@@ -785,7 +889,52 @@ class Governor:
             concept_id=concept_id
         )
         intent_res = self.intent_classifier.classify(user_message, fallback_concept_id=interp.concept_id)
-        target_concept = interp.concept_id or concept_id or intent_res.detected_concept_id or "EC_01"
+        
+        ctx_concept = (active_ctx.current_concept_id if active_ctx else None) or (active_ctx.concept_id if active_ctx else None)
+        target_concept = concept_id or ctx_concept or interp.concept_id or intent_res.detected_concept_id
+        if not target_concept:
+            if topic_id and "circuit" not in str(topic_id).lower() and "electric" not in str(topic_id).lower():
+                try:
+                    conn = self._get_connection()
+                    cur = conn.cursor()
+                    row = cur.execute(
+                        "SELECT concept_id FROM dynamic_nodes WHERE LOWER(topic) = ? OR LOWER(topic) LIKE ? ORDER BY id ASC LIMIT 1",
+                        (topic_id.lower(), f"%{topic_id.lower()}%")
+                    ).fetchone()
+                    if row:
+                        target_concept = row["concept_id"]
+                    conn.close()
+                except Exception:
+                    pass
+        if not target_concept:
+            target_concept = "EC_01" if (not topic_id or "circuit" in str(topic_id).lower() or "electric" in str(topic_id).lower()) else "CONCEPT_01"
+        # 1b. Concept Progression for NEXT
+        if interp.goal == ConversationalGoal.NEXT:
+            try:
+                from backend.core.curriculum_service import curriculum_service
+                next_c = curriculum_service.get_next_concept(target_concept, book_id=book_id or "39")
+                if next_c:
+                    old_concept = target_concept
+                    target_concept = next_c.concept_id
+                    interp.concept_id = next_c.concept_id
+                    try:
+                        from backend.core.active_context import active_context_store
+                        active_context_store.update_concept(student_id, next_c.concept_id, next_c.title)
+                    except Exception:
+                        pass
+                    try:
+                        state = curriculum_service.get_tutoring_state(student_id, session_id)
+                        completed = list(set(state.get("completed_concepts", []) + [old_concept]))
+                        curriculum_service.update_tutoring_state(student_id, session_id, {
+                            "current_concept_id": next_c.concept_id,
+                            "teaching_stage": "INTRODUCE",
+                            "completed_concepts": completed
+                        })
+                    except Exception:
+                        pass
+            except Exception as e:
+                print(f"⚠️ Concept progression error: {e}")
+        understanding_ms = (time.perf_counter() - t_und_0) * 1000
 
         # 2. State Before
         state_before = self.brain.get_concept_state(student_id, target_concept)
@@ -799,12 +948,19 @@ class Governor:
             if p_state.get("mastery_score", 0.0) < 70.0:
                 prereq_gaps.append(p)
 
-        # 4. RAG Knowledge Retrieval (Retrieval Planner Governed)
+        # 4. Retrieval phase: RAG Knowledge Retrieval (Retrieval Planner Governed)
+        t_ret_0 = time.perf_counter()
         retrieved_chunks = []
-        active_retriever = retriever or self.retriever
+        active_retriever = retriever or self.get_retriever_for_pack(
+            knowledge_pack_id=knowledge_pack_id,
+            book_id=book_id,
+            topic_id=topic_id
+        )
 
-        if active_retriever and ret_plan.get("should_retrieve", True):
-            search_query = ret_plan.get("query") or user_message
+        if active_retriever and (ret_plan.get("should_retrieve", True) or interp.goal in [ConversationalGoal.NEXT, ConversationalGoal.EXPLAIN_ACTIVITY, ConversationalGoal.SOLVE_PROBLEM]):
+            search_query = user_message
+            if interp.goal == ConversationalGoal.NEXT:
+                search_query = target_concept
             try:
                 retrieved_chunks = active_retriever.retrieve(
                     query=search_query,
@@ -814,8 +970,10 @@ class Governor:
                 )
             except Exception as e:
                 print(f"⚠️ Retrieval error in conversational turn: {e}")
+        retrieval_ms = (time.perf_counter() - t_ret_0) * 1000
 
-        # 5. Evidence Extraction
+        # 5. Evidence Extraction phase
+        t_evi_0 = time.perf_counter()
         evidence = self.evidence_engine.evaluate_conversational_turn(
             student_id=student_id,
             session_id=session_id,
@@ -826,29 +984,52 @@ class Governor:
             detected_formulas=intent_res.detected_formulas,
             detected_keywords=intent_res.detected_keywords
         )
+        evidence_ms = (time.perf_counter() - t_evi_0) * 1000
 
-        # 6. Student Brain Update
+        # 6. Student Brain Update phase
+        t_brn_0 = time.perf_counter()
         state_after = self.brain.apply_evidence(evidence, timestamp=now_dt)
+        brain_ms = (time.perf_counter() - t_brn_0) * 1000
 
-        # 7. Diagnosis & Pedagogical Arbitration
+        # 7. Diagnosis & Pedagogical Arbitration (Governor Decision phase)
+        t_gov_0 = time.perf_counter()
         diagnosis = self.diagnostic.diagnose(evidence, state_after, student_id)
         directive = self.pedagogy.arbitrate(diagnosis, state_after)
 
         # Specialize directive based on Conversational Goal & Intent
-        if interp.goal in [ConversationalGoal.DEFINITION, ConversationalGoal.DIRECT_ANSWER_DEMAND]:
+        if "MISCONCEPTION" in getattr(evidence, "signal_type", ""):
+            directive.strategy = "SOCRATIC_COUNTEREXAMPLE"
+            directive.scaffolding_level = "HIGH"
+        elif intent_res.intent == IntentType.HINT_REQUEST:
+            directive.strategy = "COGNITIVE_LOAD_REDUCTION"
+            directive.scaffolding_level = "HIGH"
+        elif interp.goal in [ConversationalGoal.DEFINITION, ConversationalGoal.DIRECT_ANSWER_DEMAND, ConversationalGoal.DIRECT_TEACHING, ConversationalGoal.NEXT, ConversationalGoal.REPEAT, ConversationalGoal.EXPLAIN_CONCEPT]:
             directive.strategy = "FOUNDATIONAL_EXPLANATION"
             directive.scaffolding_level = "LOW"
-        elif interp.goal == ConversationalGoal.ANALOGY_REQUEST:
+        elif interp.goal == ConversationalGoal.AFFIRMATION_OKAY:
+            directive.strategy = "CHECK_UNDERSTANDING"
+            directive.scaffolding_level = "LOW"
+        elif interp.goal == ConversationalGoal.EXPLAIN_ACTIVITY:
+            directive.strategy = "EXPLAIN_ACTIVITY"
+            directive.scaffolding_level = "LOW"
+        elif interp.goal == ConversationalGoal.SOLVE_PROBLEM:
+            directive.strategy = "SOLVE_PROBLEM"
+            directive.scaffolding_level = "LOW"
+        elif interp.goal == ConversationalGoal.SIMPLER_EXPLANATION:
+            directive.strategy = "SIMPLER_EXPLANATION"
+            directive.scaffolding_level = "MODERATE"
+        elif interp.goal == ConversationalGoal.STUDENT_UNCERTAIN:
             directive.strategy = "FOUNDATIONAL_EXPLANATION"
-        elif interp.goal == ConversationalGoal.CONCRETE_EXAMPLE:
-            directive.strategy = "FOUNDATIONAL_EXPLANATION"
+            directive.scaffolding_level = "MODERATE"
+        elif interp.goal in [ConversationalGoal.CURRICULUM_OVERVIEW, ConversationalGoal.SYLLABUS_ALIGNMENT]:
+            directive.strategy = "CURRICULUM_OVERVIEW"
+            directive.scaffolding_level = "LOW"
         elif interp.goal == ConversationalGoal.SIMULATION_REQUEST:
             directive.strategy = "SIMULATION_EXPERIMENT"
         elif interp.goal == ConversationalGoal.QUIZ_REQUEST:
             directive.strategy = "DIAGNOSTIC_CHALLENGE"
-        elif intent_res.intent == IntentType.HINT_REQUEST:
-            directive.strategy = "COGNITIVE_LOAD_REDUCTION"
-            directive.scaffolding_level = "HIGH"
+        elif interp.goal in [ConversationalGoal.ANALOGY_REQUEST, ConversationalGoal.CONCRETE_EXAMPLE]:
+            directive.strategy = "FOUNDATIONAL_EXPLANATION"
         elif intent_res.intent == IntentType.CONFUSION_SIGNAL:
             directive.strategy = "RETEACH_PREREQUISITE"
             directive.scaffolding_level = "HIGH"
@@ -861,12 +1042,11 @@ class Governor:
         elif intent_res.intent == IntentType.STEP_VERIFICATION:
             directive.strategy = "VERIFY_CALCULATION"
         elif intent_res.intent == IntentType.CONCEPTUAL_EXPLANATION:
-            if "MISCONCEPTION" in evidence.signal_type:
-                directive.strategy = "SOCRATIC_COUNTEREXAMPLE"
-            else:
-                directive.strategy = "DEMAND_DEEP_EXPLANATION"
+            directive.strategy = "DEMAND_DEEP_EXPLANATION"
+        governor_ms = (time.perf_counter() - t_gov_0) * 1000
 
-        # Detect student affective state & determine active dialogue role
+        # 8. Response Planning phase
+        t_plan_0 = time.perf_counter()
         affective_state = self.dialogue_manager.detect_affective_state(user_message)
         dialogue_role = self.dialogue_manager.determine_dialogue_role(
             affective_state=affective_state,
@@ -874,21 +1054,46 @@ class Governor:
             student_mastery=float(state_after.get("mastery_score", 0.0))
         )
 
-        # Recall relevant memories from MCP (e.g. recent circuit lab experiments)
+        # Recall relevant memories from MCP scoped to active learning domain
         recalled_memories = []
         try:
+            tag_filter = None
+            if target_concept.startswith("EC") or "circuit" in str(topic_id or "").lower() or "electr" in str(topic_id or "").lower():
+                tag_filter = ["circuit_simulation", "user", "assistant"]
+            elif target_concept.startswith("MATT") or "matter" in str(topic_id or "").lower():
+                tag_filter = ["particle_kinetics", "matter_simulation", "user", "assistant"]
+            elif target_concept.startswith("OPT") or "optic" in str(topic_id or "").lower():
+                tag_filter = ["ray_optics", "user", "assistant"]
+            elif target_concept.startswith("MAG") or "magnet" in str(topic_id or "").lower():
+                tag_filter = ["lorentz_field", "user", "assistant"]
+            else:
+                tag_filter = ["user", "assistant"]
+
             recalled_memories = self.mcp.recall(
                 student_id=student_id,
                 query=user_message,
                 memory_types=[MemoryType.PROCEDURAL_LAB.value, MemoryType.EPISODIC_CONSOLIDATED.value],
-                limit=3
+                limit=3,
+                concept_id=target_concept,
+                tag_filter=tag_filter,
+                require_query_match=True
             )
         except Exception as e:
             print(f"⚠️ MCP recall error: {e}")
 
         coach_svc = coach or CoachService()
         concept_info = self.kg.concepts_data.get(target_concept, {})
-        concept_name = concept_info.get("name", target_concept)
+        concept_name = concept_info.get("name")
+        if not concept_name or concept_name == target_concept:
+            try:
+                conn = self._get_connection()
+                row = conn.execute("SELECT label FROM dynamic_nodes WHERE concept_id = ? LIMIT 1", (target_concept,)).fetchone()
+                if row and row["label"]:
+                    concept_name = row["label"]
+                conn.close()
+            except Exception:
+                pass
+        concept_name = concept_name or target_concept
         citations_payload = [c.to_citation_dict() for c in retrieved_chunks]
         citation_str = (
             retrieved_chunks[0].citation
@@ -900,14 +1105,66 @@ class Governor:
         mental_model_anchor = coach_svc.deterministic_provider.ANALOGIES.get(
             target_concept,
             coach_svc.deterministic_provider.ANALOGIES.get(
-                concept_name, "Let's examine the foundational principles of physical science."
+                concept_name, f"Let's examine the foundational principles of {concept_name} in {topic_label or subject or 'this topic'}."
             )
         )
+        response_planning_ms = (time.perf_counter() - t_plan_0) * 1000
 
         t_deterministic_ms = (time.perf_counter() - t0) * 1000
 
+        # Determine Authoritative Teaching Move
+        teaching_move = "TARGETED_QUESTION"
+        if interp.goal in [ConversationalGoal.DIRECT_TEACHING, ConversationalGoal.STUDENT_UNCERTAIN, ConversationalGoal.NEXT, ConversationalGoal.REPEAT, ConversationalGoal.EXPLAIN_CONCEPT]:
+            teaching_move = "FOUNDATIONAL_EXPLANATION"
+        elif interp.goal == ConversationalGoal.AFFIRMATION_OKAY:
+            teaching_move = "CHECK_UNDERSTANDING"
+        elif interp.goal == ConversationalGoal.EXPLAIN_ACTIVITY:
+            teaching_move = "EXPLAIN_ACTIVITY"
+        elif interp.goal == ConversationalGoal.SOLVE_PROBLEM:
+            teaching_move = "SOLVE_PROBLEM"
+        elif interp.goal == ConversationalGoal.SIMPLER_EXPLANATION:
+            teaching_move = "SIMPLER_EXPLANATION"
+        elif interp.goal in [ConversationalGoal.CURRICULUM_OVERVIEW, ConversationalGoal.SYLLABUS_ALIGNMENT]:
+            teaching_move = "ROADMAP_OVERVIEW"
+        elif interp.goal == ConversationalGoal.SIMULATION_REQUEST or (interp.cross_system_action and interp.cross_system_action.get("action_type") == "SUGGEST_ACTIVITY"):
+            teaching_move = "SUGGEST_ACTIVITY"
+        elif interp.goal == ConversationalGoal.ACTIVITY_DECLINED:
+            teaching_move = "ACTIVITY_DECLINED"
+        elif interp.goal == ConversationalGoal.UNSUPPORTED_CAPABILITY_REQUEST:
+            teaching_move = "UNSUPPORTED_CAPABILITY"
+        elif interp.goal in [ConversationalGoal.CAUSAL_EXPLANATION, ConversationalGoal.DERIVATION_REQUEST]:
+            teaching_move = "CAUSAL_MECHANISM"
+        elif interp.goal in [ConversationalGoal.DEFINITION, ConversationalGoal.DIRECT_ANSWER_DEMAND]:
+            teaching_move = "DIRECT_ANSWER"
+        elif "MISCONCEPTION" in getattr(evidence, "signal_type", ""):
+            teaching_move = "MISCONCEPTION_CORRECTION"
+        elif interp.goal in [ConversationalGoal.ANALOGY_REQUEST, ConversationalGoal.CONCRETE_EXAMPLE]:
+            teaching_move = "ANALOGY"
+        elif interp.goal in [ConversationalGoal.PRACTICE_REQUEST, ConversationalGoal.QUIZ_REQUEST]:
+            teaching_move = "GUIDED_PRACTICE"
+        elif interp.goal == ConversationalGoal.CLOSURE_OR_THANKS:
+            teaching_move = "INDEPENDENT_CHOICE"
+
+        # Update Active Context Store with teaching state
+        try:
+            from backend.core.active_context import active_context_store
+            active_context_store.update_teaching_state(student_id, {
+                "current_move": teaching_move,
+                "strategy": directive.strategy,
+                "scaffolding_level": directive.scaffolding_level,
+                "concept_id": target_concept,
+                "updated_at": now
+            })
+            if interp.cross_system_action and interp.cross_system_action.get("action_type") == "SUGGEST_ACTIVITY":
+                active_context_store.set_suggested_activity(student_id, interp.cross_system_action)
+            elif interp.goal == ConversationalGoal.ACTIVITY_DECLINED:
+                active_context_store.update_activity_status(student_id, "DECLINED")
+        except Exception as e:
+            print(f"⚠️ ActiveContext update error: {e}")
+
         # Emit Stage 1 Pedagogical Grounding Event (< 30ms)
         stage1_payload = {
+            "teaching_move": teaching_move,
             "decision_id": decision_id,
             "cycle_id": cycle_id,
             "concept_id": target_concept,
@@ -967,7 +1224,9 @@ class Governor:
                 recalled_memories=recalled_memories,
                 dialogue_role=dialogue_role.value,
                 interp=interp,
-                conv_ctx=conv_ctx
+                conv_ctx=conv_ctx,
+                subject=subject,
+                topic_label=topic_label
             )
 
         for token in token_stream:
@@ -982,14 +1241,33 @@ class Governor:
 
         coach_response_text = "".join(token_chunks)
 
-        # Append authoritative citation if relevant
+        # Append authoritative citation if genuinely relevant to the conversation
         if citation_str and citation_str not in coach_response_text:
-            cite_token = f"\n\n📖 Reference: {citation_str}"
-            coach_response_text += cite_token
-            yield {
-                "type": "token",
-                "payload": {"token": cite_token}
-            }
+            query_lower = user_message.lower()
+            resp_lower = coach_response_text.lower()
+            cite_lower = citation_str.lower()
+
+            # Check subject mismatch (e.g. physics citation on a math/geometry inquiry)
+            math_terms = ["math", "maths", "geometry", "quadrilateral", "polygon", "triangle", "parallelogram", "rhombus", "square"]
+            physics_terms = ["physics", "electricity", "circuit", "resistor", "ohm", "voltage", "current", "optics", "light", "mirror", "lens"]
+
+            is_mismatch = False
+            if any(term in query_lower for term in math_terms) and not any(term in query_lower for term in physics_terms):
+                if any(p_term in cite_lower for p_term in ["physics", "science", "electricity", "circuit", "optics"]):
+                    is_mismatch = True
+
+            # If user message or response has zero relation to electricity/physics
+            if not is_mismatch and "electricity" in cite_lower:
+                if not any(k in query_lower or k in resp_lower for k in ["electric", "circuit", "current", "voltage", "charge", "resistor", "ohm", "power", "joule"]):
+                    is_mismatch = True
+
+            if not is_mismatch:
+                cite_token = f"\n\n📖 Reference: {citation_str}"
+                coach_response_text += cite_token
+                yield {
+                    "type": "token",
+                    "payload": {"token": cite_token}
+                }
 
         # Validate Socratic Shield
         shield_passed = coach_svc.validate_socratic_shield(coach_response_text, forbidden_answers=[])
@@ -1072,6 +1350,7 @@ class Governor:
                 "retrieved_count": len(retrieved_chunks),
                 "citations": citations_payload
             },
+            "citations": [c.citation for c in retrieved_chunks if hasattr(c, "citation") and c.citation],
             "diagnosis": diagnosis.to_dict(),
             "governor_rationale": governor_rationale,
             "intervention": directive.to_dict(),
@@ -1083,6 +1362,31 @@ class Governor:
             "shield_passed": shield_passed,
             "learner_outcome": "SOCRATIC_TURN_COMPLETED"
         }
+
+        total_turn_ms = (time.perf_counter() - t0) * 1000
+        llm_generation_ms = (time.perf_counter() - t_llm_start) * 1000
+        total_response_ms = total_turn_ms
+        gen_duration_s = max(0.001, (time.perf_counter() - t_llm_start))
+        tps = token_count / gen_duration_s
+
+        telemetry_payload = {
+            "deterministic_ms": round(t_deterministic_ms, 2),
+            "understanding_ms": round(understanding_ms, 2),
+            "retrieval_ms": round(retrieval_ms, 2),
+            "evidence_ms": round(evidence_ms, 2),
+            "brain_ms": round(brain_ms, 2),
+            "governor_ms": round(governor_ms, 2),
+            "response_planning_ms": round(response_planning_ms, 2),
+            "llm_ttft_ms": round(ttft_ms, 2),
+            "llm_generation_ms": round(llm_generation_ms, 2),
+            "total_response_ms": round(total_response_ms, 2),
+            "total_turn_ms": round(total_turn_ms, 2),
+            "ttft_ms": round(ttft_ms, 2),
+            "token_count": token_count,
+            "tokens_per_second": round(tps, 2),
+            "llm_bypassed": is_zero_llm
+        }
+        decision_trace["telemetry"] = telemetry_payload
 
         # Atomic Persistence to SQLite in a Single Transaction
         self._persist_conversational_turn_atomic(
@@ -1100,10 +1404,6 @@ class Governor:
             timestamp=now_dt
         )
 
-        total_turn_ms = (time.perf_counter() - t0) * 1000
-        gen_duration_s = max(0.001, (time.perf_counter() - t_llm_start))
-        tps = token_count / gen_duration_s
-
         # Yield Stage 3 Done Event
         yield {
             "type": "done",
@@ -1111,14 +1411,7 @@ class Governor:
                 "status": "completed",
                 "coach_response": coach_response_text,
                 "decision_trace": decision_trace,
-                "telemetry": {
-                    "deterministic_ms": round(t_deterministic_ms, 2),
-                    "ttft_ms": round(ttft_ms, 2),
-                    "total_turn_ms": round(total_turn_ms, 2),
-                    "token_count": token_count,
-                    "tokens_per_second": round(tps, 2),
-                    "llm_bypassed": is_zero_llm
-                }
+                "telemetry": telemetry_payload
             }
         }
 
@@ -1131,7 +1424,12 @@ class Governor:
         retriever: Optional[Any] = None,
         coach: Optional[Any] = None,
         timestamp: Optional[datetime] = None,
-        circuit_state: Optional[Dict[str, Any]] = None
+        circuit_state: Optional[Dict[str, Any]] = None,
+        topic_id: Optional[str] = None,
+        knowledge_pack_id: Optional[str] = None,
+        subject: Optional[str] = None,
+        topic_label: Optional[str] = None,
+        book_id: Optional[str] = None
     ) -> Dict[str, Any]:
         """
         Processes a conversational turn through the authoritative closed-loop Governor pipeline:
@@ -1152,7 +1450,12 @@ class Governor:
             retriever=retriever,
             coach=coach,
             timestamp=timestamp,
-            circuit_state=circuit_state
+            circuit_state=circuit_state,
+            topic_id=topic_id,
+            knowledge_pack_id=knowledge_pack_id,
+            subject=subject,
+            topic_label=topic_label,
+            book_id=book_id
         ):
             if event["type"] == "done":
                 trace = event["payload"]["decision_trace"]

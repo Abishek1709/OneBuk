@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useTopic } from '../../context/TopicContext';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { Heart, Play, Pause, RotateCcw, ArrowLeft, Sparkles, CheckCircle2, Eye, Wind } from 'lucide-react';
@@ -6,6 +7,7 @@ import { brambleWellness } from '../desktop_pet/BrambleWellnessService';
 import { brambleAudio } from '../desktop_pet/BrambleAudio';
 
 export default function MindfulPause() {
+  const { activeContext } = useTopic();
   const navigate = useNavigate();
   const [exercises, setExercises] = useState([]);
   const [activeExerciseIndex, setActiveExerciseIndex] = useState(0);

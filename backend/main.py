@@ -13,6 +13,8 @@ Exposes the authoritative closed-loop cognitive engine:
 import sys
 import json
 import uuid
+import time
+from datetime import datetime
 import psutil
 import platform
 import asyncio
@@ -24,7 +26,7 @@ from contextlib import asynccontextmanager
 
 logger = logging.getLogger("onebuk_gateway")
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, UploadFile, File, Form
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse, FileResponse
 from fastapi.staticfiles import StaticFiles
@@ -41,6 +43,11 @@ from backend.core.pedagogy_engine import PedagogicalDirective
 from backend.core.hardware_bridge import default_bridge, HardwareBridge
 from backend.core.task_engine import TaskEngine, TaskAction, TaskState
 from backend.core.suggestion_engine import SuggestionEngine
+from backend.core.active_context import active_context_store, ActiveLearningContext
+from backend.core.capability_registry import village_capabilities
+from backend.core.activity_registry import activity_registry, ActivityRecord
+from backend.core.village_production_engine import village_production
+from backend.core.dynamic_quiz_engine import dynamic_quiz_engine
 
 DB_PATH = ROOT_DIR / "DATABASE" / "onebuk.db"
 
@@ -57,7 +64,7 @@ try:
     from features.f09_exam_prep.routes import router as exam_router
     from features.f10_voice_mode.routes import router as voice_router
     from features.f11_daily_spark.routes import router as spark_router
-    from features.f12_parent_window.routes import router as parent_router
+    from backend.core.parent_routes import router as parent_router
     from features.f13_peer_tutor.routes import router as peer_router
     from features.f14_multilingual.routes import router as translate_router
     from features.f16_game_library.routes import router as game_router
@@ -69,7 +76,7 @@ try:
     from features.f22_mindful_pause.routes import router as pause_router
     from features.f23_class_radio.routes import router as radio_router
     extended_routers = [
-        ingest_router, writing_router, arena_router,
+        writing_router, arena_router,
         stage_router, story_router, exam_router, voice_router,
         spark_router, parent_router, peer_router, translate_router, game_router,
         formula_router, debate_router, timemachine_router, curiosity_router,
@@ -178,6 +185,9 @@ app.add_middleware(
 # Register Extended OneBuk OS 23-Module Routers
 for r in extended_routers:
     app.include_router(r)
+
+from backend.core.update_routes import router as update_platform_router
+app.include_router(update_platform_router)
 
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -696,7 +706,7 @@ def get_graph_node_for_ui(concept_id: str):
     info = gov.kg.concepts_data.get(concept_id)
     if not info:
         # Check dynamic nodes in OneBuk database
-        onebuk_db = ONEBUK_BACKEND / "onebuk.db"
+        onebuk_db = DB_PATH
         if onebuk_db.exists():
             import sqlite3
             with sqlite3.connect(str(onebuk_db)) as c:
@@ -769,7 +779,7 @@ def get_simulation_schema(concept_id: str):
             }
         else:
             # Check dynamic nodes in OneBuk database
-            onebuk_db = ONEBUK_BACKEND / "onebuk.db"
+            onebuk_db = DB_PATH
             if onebuk_db.exists():
                 try:
                     with sqlite3.connect(str(onebuk_db)) as oc:
@@ -795,22 +805,91 @@ def get_simulation_schema(concept_id: str):
                 except Exception:
                     pass
 
-            return {
-                "task_id": f"SIM_{concept_id}_01",
-                "concept_id": concept_id,
-                "title": f"DC Circuit Lab: {concept_id}",
-                "description": "Construct circuit components to achieve electrical equilibrium.",
-                "engine_type": "physics",
-                "simulation_type": "circuit" if is_circuit else "physics",
-                "variables": [
-                    {"id": "voltage", "name": "Battery Voltage (V)", "default": 9, "min": 1, "max": 24, "step": 1},
-                    {"id": "resistance", "name": "Resistance (Ω)", "default": 100, "min": 10, "max": 1000, "step": 10}
-                ],
-                "target_current": 0.09, # nominal current for 9V across 100 Ohm
-                "tolerance": 0.05,
-                "hint": "Check switch state and total branch resistance.",
-                "available_components": default_constrained_components
-            }
+            cid = str(concept_id).upper()
+            if cid.startswith("MATT_") or cid.startswith("CHEM_") or any(k in concept_id.lower() for k in ["matter", "chem", "particle"]):
+                return {
+                    "task_id": f"SIM_{concept_id}_01",
+                    "concept_id": concept_id,
+                    "title": f"Particle Kinetics & States Lab ({concept_id})",
+                    "description": "Interactive kinetic particle motion, temperature excitation, and phase transitions.",
+                    "engine_type": "chemistry",
+                    "simulation_type": "chemistry",
+                    "variables": [
+                        {"id": "temperature", "name": "Temperature (°C)", "default": 25, "min": -20, "max": 150, "step": 5},
+                        {"id": "concentration", "name": "Particle Density", "default": 1.5, "min": 0.5, "max": 3.0, "step": 0.1}
+                    ],
+                    "target_current": 1.0,
+                    "tolerance": 0.05,
+                    "hint": "Adjust thermal slider to examine particle velocity and state boundaries.",
+                    "available_components": []
+                }
+            elif cid.startswith("OPT_") or "optic" in concept_id.lower():
+                return {
+                    "task_id": f"SIM_{concept_id}_01",
+                    "concept_id": concept_id,
+                    "title": f"Ray Optics Refraction Chamber ({concept_id})",
+                    "description": "Examine light paths, Snell's Law, and refractive index interfaces.",
+                    "engine_type": "optics",
+                    "simulation_type": "optics",
+                    "variables": [
+                        {"id": "refractive_index", "name": "Refractive Index (n)", "default": 1.5, "min": 1.0, "max": 2.5, "step": 0.1},
+                        {"id": "angle_incidence", "name": "Angle of Incidence (°)", "default": 30, "min": 0, "max": 85, "step": 5}
+                    ],
+                    "target_current": 1.0,
+                    "tolerance": 0.05,
+                    "hint": "Change incidence angle to test critical angle and total internal reflection.",
+                    "available_components": []
+                }
+            elif cid.startswith("MAG_") or "magnet" in concept_id.lower():
+                return {
+                    "task_id": f"SIM_{concept_id}_01",
+                    "concept_id": concept_id,
+                    "title": f"Lorentz Magnetic Force Bench ({concept_id})",
+                    "description": "Visualize magnetic field flux lines and particle trajectory deflections.",
+                    "engine_type": "magnetism",
+                    "simulation_type": "magnetism",
+                    "variables": [
+                        {"id": "field_strength", "name": "Magnetic Field (Tesla)", "default": 1.2, "min": 0.1, "max": 5.0, "step": 0.1},
+                        {"id": "particle_velocity", "name": "Velocity (m/s)", "default": 3.0, "min": 0.5, "max": 10.0, "step": 0.5}
+                    ],
+                    "target_current": 1.0,
+                    "tolerance": 0.05,
+                    "hint": "Examine F = q(v x B) curvature radius.",
+                    "available_components": []
+                }
+            elif is_circuit:
+                return {
+                    "task_id": f"SIM_{concept_id}_01",
+                    "concept_id": concept_id,
+                    "title": f"DC Circuit Lab: {concept_id}",
+                    "description": "Construct circuit components to achieve electrical equilibrium.",
+                    "engine_type": "circuit",
+                    "simulation_type": "circuit",
+                    "variables": [
+                        {"id": "voltage", "name": "Battery Voltage (V)", "default": 9, "min": 1, "max": 24, "step": 1},
+                        {"id": "resistance", "name": "Resistance (Ω)", "default": 100, "min": 10, "max": 1000, "step": 10}
+                    ],
+                    "target_current": 0.09,
+                    "tolerance": 0.05,
+                    "hint": "Check switch state and total branch resistance.",
+                    "available_components": default_constrained_components
+                }
+            else:
+                return {
+                    "task_id": f"SIM_{concept_id}_01",
+                    "concept_id": concept_id,
+                    "title": f"Interactive Concept Explorer: {concept_id}",
+                    "description": "Investigate dynamic pedagogical relationships and invariance principles.",
+                    "engine_type": "concept",
+                    "simulation_type": "concept",
+                    "variables": [
+                        {"id": "intensity", "name": "Parameter Intensity", "default": 50, "min": 0, "max": 100, "step": 5}
+                    ],
+                    "target_current": 1.0,
+                    "tolerance": 0.05,
+                    "hint": "Examine core properties across different parameter configurations.",
+                    "available_components": []
+                }
     finally:
         conn.close()
 
@@ -1070,11 +1149,36 @@ def chat_message(data: Dict[str, Any]):
     coach = get_coach_service()
     session_id = data.get("session_id", "sess_default")
     message = data.get("message", "")
-    concept_id = data.get("concept_id", "EC_01")
     circuit_state = data.get("circuit_state")
+    book_id = data.get("book_id")
 
     session = gov.brain.get_session(session_id)
-    student_id = session["student_id"] if session else 1
+    student_id = data.get("student_id") or (session["student_id"] if session else 1)
+
+    # Resolve active topic context for topic-aware routing
+    active_ctx = None
+    try:
+        active_ctx = active_context_store.get_context(student_id)
+    except Exception:
+        pass
+
+    concept_id = data.get("concept_id")
+    if not concept_id:
+        concept_id = (active_ctx.current_concept_id if active_ctx else None) or "EC_01"
+
+    topic_id = data.get("topic_id")
+    knowledge_pack_id = data.get("knowledge_pack_id")
+    subject = data.get("subject")
+    topic_label = data.get("topic_label")
+
+    # Inherit book_id/topic_id only if concept_id matches active_ctx or wasn't explicitly overridden across domains
+    inherit_ctx = bool(active_ctx and (not data.get("concept_id") or active_ctx.current_concept_id == data.get("concept_id") or (data.get("concept_id") or "").split("_")[0] in str(active_ctx.current_concept_id)))
+    if inherit_ctx:
+        book_id = book_id or (active_ctx.book_id if active_ctx else None)
+        topic_id = topic_id or (active_ctx.topic_id if active_ctx else None)
+        knowledge_pack_id = knowledge_pack_id or (active_ctx.knowledge_pack_id if active_ctx else None)
+        subject = subject or (active_ctx.subject if active_ctx else None)
+        topic_label = topic_label or (active_ctx.topic_label if active_ctx else None)
 
     trace = gov.process_conversational_turn(
         student_id=student_id,
@@ -1082,7 +1186,12 @@ def chat_message(data: Dict[str, Any]):
         session_id=session_id,
         concept_id=concept_id,
         coach=coach,
-        circuit_state=circuit_state
+        circuit_state=circuit_state,
+        topic_id=topic_id,
+        knowledge_pack_id=knowledge_pack_id,
+        subject=subject,
+        topic_label=topic_label,
+        book_id=book_id
     )
     return trace
 
@@ -1100,12 +1209,37 @@ def chat_message_stream(data: Dict[str, Any]):
     coach = get_coach_service()
     session_id = data.get("session_id", "sess_default")
     message = data.get("message", "")
-    concept_id = data.get("concept_id", "EC_01")
     stream_format = data.get("format", "sse")
     circuit_state = data.get("circuit_state")
+    book_id = data.get("book_id")
 
     session = gov.brain.get_session(session_id)
-    student_id = session["student_id"] if session else 1
+    student_id = data.get("student_id") or (session["student_id"] if session else 1)
+
+    # Resolve active topic context for topic-aware routing
+    active_ctx = None
+    try:
+        active_ctx = active_context_store.get_context(student_id)
+    except Exception:
+        pass
+
+    concept_id = data.get("concept_id")
+    if not concept_id:
+        concept_id = (active_ctx.current_concept_id if active_ctx else None) or "EC_01"
+
+    topic_id = data.get("topic_id")
+    knowledge_pack_id = data.get("knowledge_pack_id")
+    subject = data.get("subject")
+    topic_label = data.get("topic_label")
+
+    # Inherit book_id/topic_id only if concept_id matches active_ctx or wasn't explicitly overridden across domains
+    inherit_ctx = bool(active_ctx and (not data.get("concept_id") or active_ctx.current_concept_id == data.get("concept_id") or (data.get("concept_id") or "").split("_")[0] in str(active_ctx.current_concept_id)))
+    if inherit_ctx:
+        book_id = book_id or (active_ctx.book_id if active_ctx else None)
+        topic_id = topic_id or (active_ctx.topic_id if active_ctx else None)
+        knowledge_pack_id = knowledge_pack_id or (active_ctx.knowledge_pack_id if active_ctx else None)
+        subject = subject or (active_ctx.subject if active_ctx else None)
+        topic_label = topic_label or (active_ctx.topic_label if active_ctx else None)
 
     def event_generator():
         for event in gov.process_conversational_turn_stream(
@@ -1114,7 +1248,12 @@ def chat_message_stream(data: Dict[str, Any]):
             session_id=session_id,
             concept_id=concept_id,
             coach=coach,
-            circuit_state=circuit_state
+            circuit_state=circuit_state,
+            topic_id=topic_id,
+            knowledge_pack_id=knowledge_pack_id,
+            subject=subject,
+            topic_label=topic_label,
+            book_id=book_id
         ):
             etype = event["type"]
             payload = event["payload"]
@@ -1319,6 +1458,7 @@ def serve_brain_map():
     raise HTTPException(status_code=404, detail="Brain Map template not found")
 
 
+@app.get("/api/brain-map/graph")
 @app.get("/api/brain_map_data")
 def get_brain_map_data(student_id: int = 1, topic: Optional[str] = None):
     """
@@ -1378,7 +1518,7 @@ def get_brain_map_data(student_id: int = 1, topic: Optional[str] = None):
         })
 
     # Merge dynamically ingested/built topic flows from OneBuk database
-    onebuk_db_file = ONEBUK_BACKEND / "onebuk.db"
+    onebuk_db_file = DB_PATH
     if onebuk_db_file.exists():
         try:
             import sqlite3
@@ -1450,6 +1590,23 @@ def get_brain_map_data(student_id: int = 1, topic: Optional[str] = None):
             import logging
             logging.getLogger("onebuk").warning(f"Failed to merge dynamic nodes into Brain Map: {_e}")
 
+    # Ensure core Class 10 science domains exist in all_nodes
+    existing_ids = set(n["id"] for n in all_nodes)
+    default_mag_nodes = [
+        {"id": "MAG_01", "name": "Magnetic Field Lines", "bkt_score": 0.45, "importance": 0.85, "chapter": "Magnetic Effects of Electric Current", "estimated_time": 20, "difficulty": 2, "description": "Closed continuous flux loops emerging from North to South.", "definition": "Magnetic field lines form continuous closed loops.", "prerequisites": [], "is_active": True},
+        {"id": "MAG_02", "name": "Oersted Discovery & Solenoid", "bkt_score": 0.35, "importance": 0.9, "chapter": "Magnetic Effects of Electric Current", "estimated_time": 25, "difficulty": 3, "description": "Magnetic field induced by current in wires and coils.", "definition": "Current-carrying wires generate circular magnetic fields.", "prerequisites": ["MAG_01"], "is_active": True},
+        {"id": "MAG_03", "name": "Lorentz Force & Deflection", "bkt_score": 0.25, "importance": 0.95, "chapter": "Magnetic Effects of Electric Current", "estimated_time": 30, "difficulty": 4, "description": "Force on current-carrying conductor: F = B·I·L.", "definition": "Lorentz force acts perpendicular to current and magnetic field.", "prerequisites": ["MAG_02"], "is_active": False},
+        {"id": "MAG_04", "name": "Fleming's Left-Hand Rule", "bkt_score": 0.20, "importance": 0.95, "chapter": "Magnetic Effects of Electric Current", "estimated_time": 25, "difficulty": 3, "description": "Rule determining motor deflection direction.", "definition": "Thumb=Force, Forefinger=Field, Center finger=Current.", "prerequisites": ["MAG_03"], "is_active": False},
+        {"id": "MAG_05", "name": "Electromagnetic Induction", "bkt_score": 0.15, "importance": 1.0, "chapter": "Magnetic Effects of Electric Current", "estimated_time": 35, "difficulty": 4, "description": "Faraday's law and Lenz induced currents.", "definition": "Changing magnetic flux induces potential difference.", "prerequisites": ["MAG_04"], "is_active": False},
+        {"id": "CHEM_01", "name": "Chemical Equations", "bkt_score": 0.40, "importance": 0.85, "chapter": "Chemical Reactions & Equations", "estimated_time": 20, "difficulty": 2, "description": "Balancing stoichiometric chemical reactions.", "definition": "Law of conservation of mass in reactions.", "prerequisites": [], "is_active": True},
+        {"id": "CHEM_02", "name": "Types of Reactions", "bkt_score": 0.30, "importance": 0.90, "chapter": "Chemical Reactions & Equations", "estimated_time": 25, "difficulty": 3, "description": "Combination, decomposition, displacement, and double displacement.", "definition": "Classification of chemical transformations.", "prerequisites": ["CHEM_01"], "is_active": True},
+        {"id": "CHEM_03", "name": "Oxidation & Reduction", "bkt_score": 0.20, "importance": 0.95, "chapter": "Chemical Reactions & Equations", "estimated_time": 30, "difficulty": 4, "description": "Redox reactions and electron transfer processes.", "definition": "Gain of oxygen or loss of electrons is oxidation.", "prerequisites": ["CHEM_02"], "is_active": False}
+    ]
+    for mn in default_mag_nodes:
+        if mn["id"] not in existing_ids:
+            all_nodes.append(mn)
+            existing_ids.add(mn["id"])
+
     # Build prioritized list of available chapters
     curated_priority = [
         "Electric Circuits",
@@ -1462,27 +1619,69 @@ def get_brain_map_data(student_id: int = 1, topic: Optional[str] = None):
     available_chapters = [c for c in curated_priority if c in discovered_topics] + [c for c in discovered_topics if c not in curated_priority]
 
     # Topic Filtering
-    active_chapter = "Electric Circuits"
-    if topic and topic.strip():
-        t_clean = topic.strip().lower()
-        if t_clean in ("all", "all concepts", "all topics", "*"):
-            nodes = list(all_nodes)
-            active_chapter = "All Concepts"
-        else:
-            matched = [
-                n for n in all_nodes
-                if t_clean in n["chapter"].lower() or t_clean in n["id"].lower() or t_clean in n["name"].lower()
-            ]
-            if matched:
-                nodes = matched
-                matched_chapters = [n["chapter"] for n in matched]
-                active_chapter = max(set(matched_chapters), key=matched_chapters.count)
-            else:
-                nodes = [n for n in all_nodes if n["chapter"] == "Electric Circuits"]
-                active_chapter = "Electric Circuits"
+    if not topic or not topic.strip():
+        try:
+            from backend.core.active_context import active_context_store
+            actx = active_context_store.get_context(student_id)
+            topic = actx.topic_label or actx.topic_id
+        except Exception:
+            topic = "Electric Circuits"
+
+    active_chapter = topic or "Curriculum"
+    t_clean = (topic or "").strip().lower()
+    if t_clean in ("all", "all concepts", "all topics", "*"):
+        nodes = list(all_nodes)
+        active_chapter = "All Concepts"
     else:
-        # Default topic view: Electric Circuits (clean 10 core concepts)
-        nodes = [n for n in all_nodes if n["chapter"] == "Electric Circuits"]
+        matched = [
+            n for n in all_nodes
+            if (t_clean in n.get("chapter", "").lower())
+            or (n.get("chapter") and n.get("chapter").lower() in t_clean)
+            or (t_clean in n.get("id", "").lower())
+            or (t_clean in n.get("name", "").lower())
+            or any(w in n.get("chapter", "").lower() for w in t_clean.split() if len(w) > 3)
+        ]
+        if matched:
+            nodes = matched
+            matched_chapters = [n["chapter"] for n in matched if n.get("chapter")]
+            active_chapter = max(set(matched_chapters), key=matched_chapters.count) if matched_chapters else (topic or "Curriculum")
+        else:
+            try:
+                with sqlite3.connect(str(DB_PATH)) as conn:
+                    conn.row_factory = sqlite3.Row
+                    dyn_r = conn.execute(
+                        """SELECT concept_id as id, label as name, topic as chapter, definition, key_formula, difficulty 
+                           FROM dynamic_nodes 
+                           WHERE ? LIKE '%' || LOWER(topic) || '%' 
+                              OR LOWER(topic) LIKE ? 
+                              OR LOWER(concept_id) LIKE ? 
+                              OR LOWER(label) LIKE ?""",
+                        (t_clean, f"%{t_clean}%", f"%{t_clean}%", f"%{t_clean}%")
+                    ).fetchall()
+                    if dyn_r:
+                        nodes = [{
+                            "id": r["id"],
+                            "name": r["name"],
+                            "bkt_score": 0.20,
+                            "importance": 0.85,
+                            "chapter": r["chapter"],
+                            "estimated_time": 20,
+                            "difficulty": r["difficulty"] or 2,
+                            "description": r["definition"] or "",
+                            "definition": r["definition"] or "",
+                            "prerequisites": [],
+                            "is_active": True
+                        } for r in dyn_r]
+                        active_chapter = nodes[0]["chapter"]
+                    else:
+                        nodes = [n for n in all_nodes if n["chapter"] == "Electric Circuits"] if ("circuit" in t_clean or "electric" in t_clean) else []
+                        active_chapter = topic or "Curriculum"
+            except Exception:
+                nodes = [n for n in all_nodes if n["chapter"] == "Electric Circuits"] if ("circuit" in t_clean or "electric" in t_clean) else []
+                active_chapter = topic or "Curriculum"
+
+    if not nodes:
+        nodes = [n for n in all_nodes if n.get("chapter") == "Electric Circuits"] or list(all_nodes)
         active_chapter = "Electric Circuits"
 
     # CRITICAL: Edge Sanitization against current active nodes
@@ -1583,7 +1782,7 @@ def prime_topic(req: PrimeTopicRequest):
     nodes = data.get("nodes", [])
 
     # Persist in student_topic_state table so learner's choice survives reboots
-    onebuk_db = ROOT_DIR / "OneBuk" / "backend" / "onebuk.db"
+    onebuk_db = DB_PATH
     if onebuk_db.exists():
         try:
             with sqlite3.connect(str(onebuk_db)) as conn:
@@ -1603,7 +1802,7 @@ def prime_topic(req: PrimeTopicRequest):
         "active_chapter": data.get("active_chapter", topic_name),
         "concept_count": len(nodes),
         "concepts": [n["name"] for n in nodes],
-        "default_concept": nodes[0]["id"] if nodes else "EC_05",
+        "default_concept": nodes[0]["id"] if nodes else "CONCEPT_01",
         "message": f"Successfully primed {topic_name}. Entire OS ecosystem synchronized."
     }
 
@@ -1612,7 +1811,7 @@ def get_current_primed_topic(student_id: int = 1):
     """Returns the student's currently primed topic, restoring from database if not in memory."""
     topic = ACTIVE_STUDENT_TOPICS.get(student_id)
     if not topic:
-        onebuk_db = ROOT_DIR / "OneBuk" / "backend" / "onebuk.db"
+        onebuk_db = DB_PATH
         if onebuk_db.exists():
             try:
                 with sqlite3.connect(str(onebuk_db)) as conn:
@@ -1630,7 +1829,12 @@ def get_current_primed_topic(student_id: int = 1):
                 pass
 
     if not topic:
-        topic = "Electric Circuits"
+        try:
+            from backend.core.active_context import active_context_store
+            actx = active_context_store.get_context(student_id)
+            topic = actx.topic_label or actx.topic_id
+        except Exception:
+            topic = "Curriculum"
         ACTIVE_STUDENT_TOPICS[student_id] = topic
 
     data = get_brain_map_data(student_id=student_id, topic=topic)
@@ -1659,7 +1863,7 @@ def get_topic_world_by_id(topic_id: str, student_id: int = 1):
 @app.post("/api/topic/world/save")
 def save_topic_world(req: SaveTopicWorldRequest):
     """Explicitly saves or updates a TopicWorld bundle into persistent storage."""
-    onebuk_db = ROOT_DIR / "OneBuk" / "backend" / "onebuk.db"
+    onebuk_db = DB_PATH
     if onebuk_db.exists():
         try:
             with sqlite3.connect(str(onebuk_db)) as conn:
@@ -1682,7 +1886,7 @@ def save_topic_world(req: SaveTopicWorldRequest):
 @app.post("/api/learner/progress")
 def update_learner_progress(req: LearnerProgressUpdate):
     """Persists learner mastery increments and active learning duration for the topic."""
-    onebuk_db = ROOT_DIR / "OneBuk" / "backend" / "onebuk.db"
+    onebuk_db = DB_PATH
     if onebuk_db.exists():
         try:
             with sqlite3.connect(str(onebuk_db)) as conn:
@@ -1711,12 +1915,18 @@ def update_learner_progress(req: LearnerProgressUpdate):
         except Exception as e:
             logger.warning(f"Learner progress save failed: {e}")
 
-    return {"status": "success", "student_id": req.student_id, "topic_id": req.topic_id}
+    return {
+        "status": "success",
+        "student_id": req.student_id,
+        "topic_id": req.topic_id,
+        "concept_id": req.concept_id,
+        "mastery": new_level if req.concept_id else None
+    }
 
 @app.get("/api/learner/state/{student_id}/{topic_id}")
 def get_learner_topic_state(student_id: int, topic_id: str):
     """Retrieves the student's saved mastery and learning metrics for the specified topic."""
-    onebuk_db = ROOT_DIR / "OneBuk" / "backend" / "onebuk.db"
+    onebuk_db = DB_PATH
     state_data = {
         "student_id": student_id,
         "topic_id": topic_id,
@@ -1855,29 +2065,34 @@ class NodeUpdateRequest(BaseModel):
     difficulty: Optional[int] = None
     estimated_minutes: Optional[int] = None
 
-@app.get("/api/ingest/books")
-def list_ingested_books():
-    """Lists all ingested book sources with their extraction stats and progress."""
-    onebuk_db = ROOT_DIR / "OneBuk" / "backend" / "onebuk.db"
+def _fetch_all_books_from_db():
     books = []
-    if onebuk_db.exists():
+    if DB_PATH.exists():
         try:
-            with sqlite3.connect(str(onebuk_db)) as conn:
+            with sqlite3.connect(str(DB_PATH)) as conn:
                 conn.row_factory = sqlite3.Row
                 cur = conn.cursor()
                 cur.execute("""
                     SELECT b.id, b.filename, b.title, b.author, b.subject, b.total_pages, 
                            b.status, b.uploaded_at, b.completed_at,
                            (SELECT COUNT(*) FROM dynamic_nodes WHERE book_id = b.id) as total_concepts,
+                           (SELECT COUNT(DISTINCT topic) FROM dynamic_nodes WHERE book_id = b.id AND topic IS NOT NULL AND topic != '') as topics_count,
                            (SELECT COUNT(*) FROM dynamic_challenges WHERE book_id = b.id) as total_challenges,
                            (SELECT COUNT(*) FROM dynamic_misconceptions WHERE book_id = b.id) as total_misconceptions,
                            COALESCE(j.progress_pct, 100.0) as progress_pct,
                            COALESCE(j.current_step, 'Completed') as current_step
                     FROM book_sources b
                     LEFT JOIN ingest_jobs j ON b.id = j.book_id
-                    ORDER BY b.uploaded_at DESC
+                    ORDER BY b.id ASC
                 """)
-                books = [dict(r) for r in cur.fetchall()]
+                for r in cur.fetchall():
+                    d = dict(r)
+                    is_uploaded = bool(d.get("status") == "uploaded" or d.get("id") not in (1, 2, 3, 17))
+                    d["is_uploaded"] = is_uploaded
+                    d["source_type"] = "uploaded" if is_uploaded else "curriculum"
+                    top_rows = cur.execute("SELECT DISTINCT topic FROM dynamic_nodes WHERE book_id = ? AND topic IS NOT NULL", (d["id"],)).fetchall()
+                    d["topics"] = [tr[0] for tr in top_rows if tr[0]]
+                    books.append(d)
         except Exception as e:
             logger.warning(f"Failed to fetch books: {e}")
 
@@ -1890,21 +2105,302 @@ def list_ingested_books():
             "subject": "Physics",
             "total_pages": 48,
             "status": "complete",
+            "is_uploaded": False,
+            "source_type": "curriculum",
             "uploaded_at": "Active Core Graph",
             "completed_at": "Active Core Graph",
             "total_concepts": 10,
+            "topics_count": 1,
+            "topics": ["Electric Circuits"],
             "total_challenges": 10,
             "total_misconceptions": 8,
             "progress_pct": 100.0,
             "current_step": "Active in Knowledge Graph"
         }]
 
+    return books
+
+@app.get("/api/books")
+def list_books():
+    """Returns unified catalog of books, clearly distinguishing uploaded books from curriculum library."""
+    books = _fetch_all_books_from_db()
     return {"books": books}
+
+@app.get("/api/ingest/books")
+def list_ingested_books():
+    """Lists all ingested book sources with their extraction stats and progress."""
+    books = _fetch_all_books_from_db()
+    return {"books": books}
+
+@app.get("/api/books/{book_id}/topics")
+def get_book_topics(book_id: str):
+    """Returns actual topics, chapters, and dynamic concepts for the specified book."""
+    import re
+    if not DB_PATH.exists():
+        raise HTTPException(status_code=404, detail="Database not found")
+
+    with sqlite3.connect(str(DB_PATH)) as conn:
+        conn.row_factory = sqlite3.Row
+        cur = conn.cursor()
+
+        # Find book
+        b_row = None
+        if str(book_id).isdigit():
+            b_row = cur.execute("SELECT * FROM book_sources WHERE id = ?", (int(book_id),)).fetchone()
+        else:
+            b_row = cur.execute("SELECT * FROM book_sources WHERE LOWER(filename) LIKE ? OR LOWER(title) LIKE ?",
+                                (f"%{book_id.lower()}%", f"%{book_id.lower()}%")).fetchone()
+
+        if not b_row:
+            raise HTTPException(status_code=404, detail=f"Book '{book_id}' not found")
+
+        book_pk = b_row["id"]
+        book_title = b_row["title"]
+        subject = b_row["subject"] or "General"
+        is_uploaded = bool(b_row["status"] == "uploaded" or book_pk not in (1, 2, 3, 17))
+
+        cur.execute("SELECT * FROM dynamic_nodes WHERE book_id = ? ORDER BY id ASC", (book_pk,))
+        nodes = [dict(r) for r in cur.fetchall()]
+
+        topics_map = {}
+        for n in nodes:
+            t_name = n.get("topic") or "General"
+            if t_name not in topics_map:
+                t_slug = re.sub(r"[^\w]+", "_", t_name.lower()).strip("_")
+                topics_map[t_name] = {
+                    "topic_id": t_slug,
+                    "topic_label": t_name,
+                    "chapter": t_name,
+                    "subject": subject,
+                    "book_id": str(book_pk),
+                    "concepts_count": 0,
+                    "concepts": []
+                }
+            topics_map[t_name]["concepts"].append({
+                "concept_id": n["concept_id"],
+                "label": n["label"],
+                "definition": n.get("definition", ""),
+                "key_formula": n.get("key_formula", ""),
+                "difficulty": n.get("difficulty", 2),
+                "estimated_minutes": n.get("estimated_minutes", 20)
+            })
+            topics_map[t_name]["concepts_count"] += 1
+
+        topics_list = list(topics_map.values())
+        return {
+            "book_id": str(book_pk),
+            "title": book_title,
+            "filename": b_row["filename"],
+            "subject": subject,
+            "author": b_row["author"],
+            "total_pages": b_row["total_pages"],
+            "is_uploaded": is_uploaded,
+            "topics_count": len(topics_list),
+            "topics": topics_list
+        }
+
+@app.post("/api/ingest/upload")
+async def upload_and_ingest_book(
+    file: UploadFile = File(...),
+    subject: str = Form("General"),
+    title: Optional[str] = Form(None)
+):
+    """
+    Ingests an uploaded book (PDF, Markdown, Text):
+    Extracts structure (chapters, topics, concepts, chunks) and indexes them into
+    book_sources, book_chunks, and dynamic_nodes.
+    """
+    import re
+    filename = file.filename or "uploaded_book.pdf"
+    book_title = title or filename.rsplit(".", 1)[0].replace("_", " ").title()
+
+    save_dir = ROOT_DIR / "DATA" / "books"
+    save_dir.mkdir(parents=True, exist_ok=True)
+    file_path = save_dir / filename
+
+    content_bytes = await file.read()
+    with open(file_path, "wb") as f:
+        f.write(content_bytes)
+
+    from backend.core.pdf_extractor import LayoutAwarePDFExtractor
+    extractor = LayoutAwarePDFExtractor()
+    total_pages = 1
+    text_content = ""
+    extracted_sections = []
+
+    if filename.lower().endswith(".pdf"):
+        try:
+            doc_tree = extractor.extract_from_pdf(file_path)
+            total_pages = max(1, doc_tree.total_pages)
+            if not title and doc_tree.title and doc_tree.title.lower() not in ("class 9 science-11-23", "uploaded_book", "untitled"):
+                book_title = doc_tree.title
+
+            full_blocks = []
+            for ch in doc_tree.chapters:
+                for sec in ch.sections:
+                    sec_text = "\n".join(b.content for b in sec.content_blocks if b.content)
+                    if sec_text:
+                        full_blocks.append(f"## {sec.section_number} {sec.title}\n{sec_text}")
+                    if sec.title.lower() != "overview" and len(sec.title.strip()) > 2:
+                        extracted_sections.append({
+                            "sec_num": sec.section_number,
+                            "title": sec.title.strip(),
+                            "chapter": ch.title.strip(),
+                            "text": sec_text[:500]
+                        })
+            text_content = "\n\n".join(full_blocks)
+        except Exception as e:
+            logger.error(f"PDF extraction error for {filename}: {e}")
+            text_content = ""
+    else:
+        try:
+            raw_text = content_bytes.decode("utf-8")
+            doc_tree = extractor.parse_text_or_markdown(raw_text, title=book_title, source_filename=filename)
+            total_pages = max(1, doc_tree.total_pages)
+            full_blocks = []
+            for ch in doc_tree.chapters:
+                for sec in ch.sections:
+                    sec_text = "\n".join(b.content for b in sec.content_blocks if b.content)
+                    if sec_text:
+                        full_blocks.append(f"## {sec.section_number} {sec.title}\n{sec_text}")
+                    clean_sec_title = re.sub(r'^(?:Topic[:.]?\s*|Chapter\s+\d+[:.]?\s*)', '', sec.title).strip()
+                    if clean_sec_title.lower() != "overview" and len(clean_sec_title) > 2:
+                        extracted_sections.append({
+                            "sec_num": sec.section_number,
+                            "title": clean_sec_title,
+                            "chapter": ch.title.strip(),
+                            "text": sec_text[:500]
+                        })
+            text_content = "\n\n".join(full_blocks)
+        except UnicodeDecodeError:
+            text_content = ""
+
+    # Extraction Quality Gate Check
+    quality = extractor.validate_extraction_quality(text_content, total_pages)
+    if not quality["is_valid"]:
+        logger.warning(f"Document extraction quality gate failed for {filename}: {quality['reason']}")
+        with sqlite3.connect(str(DB_PATH)) as conn:
+            cur = conn.cursor()
+            existing = cur.execute("SELECT id FROM book_sources WHERE filename = ? OR title = ?", (filename, book_title)).fetchone()
+            if existing:
+                b_id = existing[0]
+                cur.execute("""
+                    UPDATE book_sources 
+                    SET status = 'review_required', error_message = ?, total_pages = ?, completed_at = CURRENT_TIMESTAMP
+                    WHERE id = ?
+                """, (quality["reason"], total_pages, b_id))
+            else:
+                cur.execute("""
+                    INSERT INTO book_sources (filename, title, author, subject, total_pages, status, error_message, uploaded_at)
+                    VALUES (?, ?, 'User Upload', ?, ?, 'review_required', ?, CURRENT_TIMESTAMP)
+                """, (filename, book_title, subject, total_pages, quality["reason"]))
+                b_id = cur.lastrowid
+            conn.commit()
+
+        return {
+            "status": "review_required",
+            "book_id": b_id,
+            "title": book_title,
+            "filename": filename,
+            "error_message": quality["reason"],
+            "quality_report": quality,
+            "is_uploaded": True
+        }
+
+    # Index into database with deduplication
+    with sqlite3.connect(str(DB_PATH)) as conn:
+        conn.row_factory = sqlite3.Row
+        cur = conn.cursor()
+
+        existing = cur.execute("SELECT id FROM book_sources WHERE filename = ? OR title = ?", (filename, book_title)).fetchone()
+        if existing:
+            book_id = existing["id"]
+            cur.execute("DELETE FROM book_chunks WHERE book_id = ?", (book_id,))
+            cur.execute("DELETE FROM dynamic_nodes WHERE book_id = ?", (book_id,))
+            cur.execute("""
+                UPDATE book_sources 
+                SET title = ?, subject = ?, total_pages = ?, status = 'complete', error_message = NULL, completed_at = CURRENT_TIMESTAMP
+                WHERE id = ?
+            """, (book_title, subject, total_pages, book_id))
+        else:
+            cur.execute("""
+                INSERT INTO book_sources (filename, title, author, subject, total_pages, status, uploaded_at, completed_at)
+                VALUES (?, ?, 'User Upload', ?, ?, 'complete', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+            """, (filename, book_title, subject, total_pages))
+            book_id = cur.lastrowid
+
+        # Chunk content into ~250 word sections
+        words = text_content.split()
+        chunk_size = 250
+        chunks = [" ".join(words[i:i + chunk_size]) for i in range(0, len(words), chunk_size)]
+        if not chunks:
+            chunks = [f"Textbook overview for {book_title}."]
+
+        for idx, chunk_text in enumerate(chunks, 1):
+            pg = min(total_pages, max(1, int((idx / len(chunks)) * total_pages)))
+            cur.execute("""
+                INSERT INTO book_chunks (book_id, chunk_index, content, page_number)
+                VALUES (?, ?, ?, ?)
+            """, (book_id, idx, chunk_text[:800], pg))
+
+        # Dynamic nodes derived directly from verified extracted sections
+        if not extracted_sections:
+            extracted_sections = [{"sec_num": "1.1", "title": book_title, "chapter": book_title, "text": text_content[:400]}]
+
+        concept_idx = 1
+        prefix = re.sub(r"[^A-Z]", "", book_title.upper())[:4] or "UPLD"
+        if "matter" in book_title.lower() or "matter" in filename.lower():
+            prefix = "MATT"
+
+        topics_found = []
+        for sec in extracted_sections:
+            t_title = sec["title"]
+            topics_found.append(t_title)
+            concept_id = f"{prefix}_{concept_idx:02d}"
+
+            sec_def = f"Core conceptual study of {t_title} from {book_title}."
+            if sec.get("text") and len(sec["text"].strip()) > 20:
+                first_sentence = sec["text"].strip().split(". ")[0].strip()
+                if len(first_sentence) > 20:
+                    sec_def = first_sentence + "."
+
+            cur.execute("""
+                INSERT INTO dynamic_nodes (book_id, concept_id, label, topic, definition, key_formula, difficulty, estimated_minutes)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            """, (
+                book_id,
+                concept_id,
+                t_title,
+                book_title,
+                sec_def,
+                "",
+                2,
+                20
+            ))
+            concept_idx += 1
+
+        cur.execute("UPDATE book_sources SET total_chunks = ?, total_concepts = ? WHERE id = ?",
+                    (len(chunks), len(topics_found), book_id))
+        conn.commit()
+
+    return {
+        "status": "success",
+        "book_id": book_id,
+        "title": book_title,
+        "filename": filename,
+        "subject": subject,
+        "total_pages": total_pages,
+        "total_chunks": len(chunks),
+        "chunks_count": len(chunks),
+        "concepts_count": len(topics_found),
+        "topics": topics_found,
+        "is_uploaded": True
+    }
 
 @app.get("/api/curriculum/book/{book_id}/details")
 def get_book_curriculum_details(book_id: int):
     """Returns complete granular tree of nodes, edges, misconceptions, and challenges for a book."""
-    onebuk_db = ROOT_DIR / "OneBuk" / "backend" / "onebuk.db"
+    onebuk_db = DB_PATH
     if not onebuk_db.exists():
         raise HTTPException(status_code=404, detail="Database not found")
 
@@ -1984,7 +2480,7 @@ def get_book_curriculum_details(book_id: int):
 def delete_ingested_book(book_id: int):
     """Full cascading deletion of a book and all associated nodes, edges, chunks, challenges, and cached worlds."""
     from backend.core.topic_world import TopicWorldManager
-    onebuk_db = ROOT_DIR / "OneBuk" / "backend" / "onebuk.db"
+    onebuk_db = DB_PATH
     if not onebuk_db.exists():
         raise HTTPException(status_code=404, detail="Database not found")
 
@@ -2015,7 +2511,7 @@ def delete_ingested_book(book_id: int):
 def delete_curriculum_node(concept_id: str):
     """Surgically deletes a specific concept node and its attached prerequisite edges without touching the rest of the book."""
     from backend.core.topic_world import TopicWorldManager
-    onebuk_db = ROOT_DIR / "OneBuk" / "backend" / "onebuk.db"
+    onebuk_db = DB_PATH
     if not onebuk_db.exists():
         raise HTTPException(status_code=404, detail="Database not found")
 
@@ -2043,7 +2539,7 @@ def delete_curriculum_node(concept_id: str):
 def delete_curriculum_edge(from_id: str, to_id: str):
     """Surgically removes an unwanted prerequisite relation between two concepts."""
     from backend.core.topic_world import TopicWorldManager
-    onebuk_db = ROOT_DIR / "OneBuk" / "backend" / "onebuk.db"
+    onebuk_db = DB_PATH
     if not onebuk_db.exists():
         raise HTTPException(status_code=404, detail="Database not found")
 
@@ -2059,7 +2555,7 @@ def delete_curriculum_edge(from_id: str, to_id: str):
 def delete_curriculum_misconception(misconception_id: str):
     """Surgically removes an unwanted or inaccurate misconception model."""
     from backend.core.topic_world import TopicWorldManager
-    onebuk_db = ROOT_DIR / "OneBuk" / "backend" / "onebuk.db"
+    onebuk_db = DB_PATH
     if not onebuk_db.exists():
         raise HTTPException(status_code=404, detail="Database not found")
 
@@ -2075,7 +2571,7 @@ def delete_curriculum_misconception(misconception_id: str):
 def delete_curriculum_challenge(challenge_id: str):
     """Surgically removes an unwanted practice problem from the challenge pool."""
     from backend.core.topic_world import TopicWorldManager
-    onebuk_db = ROOT_DIR / "OneBuk" / "backend" / "onebuk.db"
+    onebuk_db = DB_PATH
     if not onebuk_db.exists():
         raise HTTPException(status_code=404, detail="Database not found")
 
@@ -2091,7 +2587,7 @@ def delete_curriculum_challenge(challenge_id: str):
 def update_curriculum_node(concept_id: str, req: NodeUpdateRequest):
     """In-place edit of an existing concept node (label, definition, formula, difficulty)."""
     from backend.core.topic_world import TopicWorldManager
-    onebuk_db = ROOT_DIR / "OneBuk" / "backend" / "onebuk.db"
+    onebuk_db = DB_PATH
     if not onebuk_db.exists():
         raise HTTPException(status_code=404, detail="Database not found")
 
@@ -2211,6 +2707,348 @@ def collect_village_resources():
 def dismiss_village_resident(villager_id: int):
     """Retires or dismisses a villager."""
     return village_game.dismiss_villager(villager_id)
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# ACTIVE LEARNING CONTEXT ENDPOINTS
+# ─────────────────────────────────────────────────────────────────────────────
+
+class SwitchTopicRequest(BaseModel):
+    student_id: int = 1
+    book_id: str
+    topic_id: str
+    topic_label: str
+    subject: str = "Physics"
+    default_concept: Optional[str] = None
+    current_concept_id: Optional[str] = None
+    lesson_id: Optional[str] = None
+    knowledge_pack_id: Optional[str] = None
+
+
+@app.get("/api/topic/active")
+def get_active_topic_context(student_id: int = 1):
+    """Returns the single-source-of-truth active learning context for the student."""
+    return active_context_store.get_context(student_id)
+
+
+@app.post("/api/topic/active")
+def set_active_topic_context(req: SwitchTopicRequest):
+    """Atomically switches the active topic and lesson context across the ecosystem."""
+    concept = req.default_concept or req.current_concept_id or req.lesson_id
+    if not concept:
+        tid = req.topic_id.lower()
+        if "magnetism" in tid or tid.startswith("mag"):
+            concept = "MAG_01"
+        elif "optics" in tid or tid.startswith("opt"):
+            concept = "OPT_01"
+        elif "chem" in tid or tid.startswith("chem"):
+            concept = "CHEM_01"
+        elif "matter" in tid or tid.startswith("matt"):
+            concept = "MATT_01"
+        elif "circuit" in tid or tid == "ncert_physics_class10_electricity":
+            concept = "EC_01"
+        else:
+            concept = None  # Let switch_topic dynamically resolve from dynamic_nodes
+
+    ctx = active_context_store.switch_topic(
+        student_id=req.student_id,
+        book_id=req.book_id,
+        topic_id=req.topic_id,
+        topic_label=req.topic_label,
+        subject=req.subject,
+        default_concept=concept,
+        knowledge_pack_id=req.knowledge_pack_id
+    )
+    village_production.analyze_topic_needs(req.book_id, req.topic_id, req.student_id)
+    return ctx
+
+class ActivityCompletionRequest(BaseModel):
+    student_id: int = 1
+    session_id: Optional[str] = None
+    module_id: str
+    concept_id: str
+    topic_id: Optional[str] = None
+    book_id: Optional[str] = None
+    activity_type: str = "SIMULATION"
+    score: Optional[float] = 100.0
+    duration_seconds: Optional[float] = 30.0
+    metrics: Dict[str, Any] = Field(default_factory=dict)
+    learner_reflection: Optional[str] = None
+
+
+@app.post("/api/activity/complete")
+def complete_activity(req: ActivityCompletionRequest):
+    """
+    Closes the learning feedback loop:
+    Activity outcome -> Evidence Engine -> Student Brain update -> Active Context persistence.
+    """
+    gov = get_governor()
+    now_dt = datetime.now()
+    session_id = req.session_id or f"act_{req.module_id}_{req.concept_id}_{int(time.time())}"
+
+    # 1. Update Student Brain mastery via authoritative Bayesian Evidence Engine
+    state_before = gov.brain.get_concept_state(req.student_id, req.concept_id)
+    score_norm = max(0.0, min(100.0, req.score if req.score is not None else 85.0))
+    
+    from backend.core.evidence_engine import LearningEvidence
+    evidence = LearningEvidence(
+        evidence_id=f"evi_act_{uuid.uuid4().hex[:10]}",
+        interaction_id=session_id,
+        student_id=req.student_id,
+        concept_id=req.concept_id,
+        skill_id=f"{req.concept_id}_applied",
+        source="SIMULATION_ACTION" if "sim" in req.module_id else "PRACTICE_CHALLENGE",
+        signal_type="CORRECT_CALCULATION" if score_norm >= 80.0 else "PARTIAL_UNDERSTANDING",
+        observation=f"Completed {req.module_id} with score {score_norm}%",
+        strength=min(1.0, max(0.1, score_norm / 100.0)),
+        confidence=0.9,
+        metadata=req.metrics,
+        timestamp=now_dt.isoformat()
+    )
+    new_state = gov.brain.apply_evidence(evidence, timestamp=now_dt)
+    new_mastery = new_state.get("mastery_score", state_before.get("mastery_score", 0.0))
+
+    # 2. Update Active Context
+    outcome_dict = {
+        "module_id": req.module_id,
+        "concept_id": req.concept_id,
+        "activity_type": req.activity_type,
+        "score": score_norm,
+        "duration_seconds": req.duration_seconds,
+        "metrics": req.metrics,
+        "completed_at": now_dt.isoformat()
+    }
+    active_context_store.update_activity_status(req.student_id, "COMPLETED", outcome=outcome_dict)
+
+    # 3. Store procedural memory in MCP
+    try:
+        from backend.core.memory_control_plane import MemoryType
+        if hasattr(gov, "mcp") and gov.mcp:
+            gov.mcp.remember(
+                student_id=req.student_id,
+                memory_type=MemoryType.PROCEDURAL_LAB.value,
+                content=f"Completed {req.module_id} activity on {req.concept_id} with score {score_norm}%.",
+                key_tag="activity_outcome",
+                session_id=session_id,
+                metadata=outcome_dict
+            )
+    except Exception as e:
+        logger.warning(f"Activity outcome MCP memory error: {e}")
+
+    return {
+        "status": "COMPLETED",
+        "student_id": req.student_id,
+        "concept_id": req.concept_id,
+        "module_id": req.module_id,
+        "previous_mastery": state_before.get("mastery_score", 0.0),
+        "new_mastery": new_mastery,
+        "outcome": outcome_dict
+    }
+
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# VILLAGE PRODUCTION & CAPABILITY REGISTRY ENDPOINTS
+# ─────────────────────────────────────────────────────────────────────────────
+
+@app.get("/api/village/capabilities")
+def list_village_capabilities():
+    """Lists registered capabilities of all 23 OneBuk OS applications."""
+    return {"capabilities": village_capabilities.list_all_capabilities()}
+
+
+@app.get("/api/village/activities")
+def list_village_activities(
+    topic_id: str = Query(..., description="Active topic ID"),
+    activity_type: Optional[str] = None,
+    status: Optional[str] = None
+):
+    """Queries activities registered in the Village Activity Registry."""
+    activities = activity_registry.get_activities_for_topic(topic_id, activity_type, status)
+    return {"topic_id": topic_id, "activities": [a.dict() for a in activities]}
+
+
+@app.get("/api/village/activities/{activity_id}")
+def get_village_activity(activity_id: str):
+    """Gets details and payload for a specific activity."""
+    act = activity_registry.get_activity(activity_id)
+    if not act:
+        raise HTTPException(status_code=404, detail="Activity not found")
+    return act.dict()
+
+
+class ActivityProductionRequest(BaseModel):
+    book_id: str = "science"
+    topic_id: str
+    concept_id: Optional[str] = None
+    target_concept: Optional[str] = None
+    activity_type: str = "SIMULATION"
+    priority: Any = 1
+
+
+@app.post("/api/village/request")
+def request_activity_production(req: ActivityProductionRequest):
+    """Requests Village to produce an activity for a topic/concept."""
+    concept = req.concept_id or req.target_concept
+    if not concept:
+        try:
+            ctx = active_context_store.get_context(1)
+            concept = ctx.current_concept_id if ctx and ctx.current_concept_id else "EC_01"
+        except Exception:
+            concept = "EC_01"
+    priority = req.priority
+    if isinstance(priority, str):
+        if priority.upper().startswith("P"):
+            try:
+                priority = int(priority[1:])
+            except Exception:
+                priority = 1
+        else:
+            try:
+                priority = int(priority)
+            except Exception:
+                priority = 1
+    elif not isinstance(priority, int):
+        priority = 1
+
+    job_id = village_production.request_activity(
+        book_id=req.book_id,
+        topic_id=req.topic_id,
+        concept_id=concept,
+        activity_type=req.activity_type,
+        priority=priority
+    )
+    status_info = village_production.get_job_status(job_id)
+    return {
+        "job_id": job_id,
+        "status": status_info.get("status") if status_info else "PENDING",
+        "activity_type": req.activity_type,
+        "topic_id": req.topic_id
+    }
+
+
+@app.get("/api/village/jobs/{job_id}")
+def get_village_job_status(job_id: str):
+    """Checks the status of an ongoing Village production job."""
+    info = village_production.get_job_status(job_id)
+    if not info:
+        raise HTTPException(status_code=404, detail="Job not found")
+    return info
+
+
+@app.get("/api/village/topic_needs")
+def get_village_topic_needs(book_id: str = "science", topic_id: str = Query(...), student_id: int = 1):
+    """Analyzes what activities exist vs what are missing for the topic."""
+    return village_production.analyze_topic_needs(book_id, topic_id, student_id)
+
+
+@app.get("/api/village/active-jobs")
+def get_village_active_jobs():
+    """Returns all in-progress Village production jobs for the navbar status indicator."""
+    try:
+        active = village_production.get_active_jobs()
+        return {"active_jobs": active, "count": len(active)}
+    except Exception:
+        return {"active_jobs": [], "count": 0}
+
+
+@app.post("/api/village/jobs/{job_id}/cancel")
+def cancel_village_job(job_id: str):
+    """Cancels a running Village production job."""
+    try:
+        result = village_production.cancel_job(job_id)
+        return {"status": "cancelled" if result else "not_found", "job_id": job_id}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.post("/api/village/jobs/{job_id}/prioritize")
+def prioritize_village_job(job_id: str):
+    """Elevates a Village production job priority to P0."""
+    try:
+        result = village_production.prioritize_job(job_id)
+        return {"status": "prioritized" if result else "not_found", "job_id": job_id}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.post("/api/village/jobs/{job_id}/pause")
+def pause_village_job(job_id: str):
+    """Pauses a Village production job."""
+    try:
+        result = village_production.pause_job(job_id)
+        return {"status": "paused" if result else "not_found", "job_id": job_id}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.post("/api/village/jobs/{job_id}/resume")
+def resume_village_job(job_id: str):
+    """Resumes a paused Village production job."""
+    try:
+        result = village_production.resume_job(job_id)
+        return {"status": "resumed" if result else "not_found", "job_id": job_id}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.get("/api/village/completed")
+def get_village_completed():
+    """Returns completed Village jobs and generated activities."""
+    try:
+        return village_production.get_completed_projects()
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# DYNAMIC QUIZ ENDPOINTS (QUEUE DRAINAGE & NON-REPEATING DELIVERY)
+# ─────────────────────────────────────────────────────────────────────────────
+
+@app.get("/api/quiz/next")
+def get_next_dynamic_quiz_question(
+    topic_id: str = Query(...),
+    concept_id: Optional[str] = None,
+    student_id: int = 1
+):
+    """Retrieves next unattempted question for student, automatically rotating and generating."""
+    return dynamic_quiz_engine.get_next_question(student_id, topic_id, concept_id)
+
+
+class QuizAnswerSubmission(BaseModel):
+    student_id: int = 1
+    activity_id: Optional[str] = None
+    question_id: Optional[str] = None
+    topic_id: str
+    concept_id: Optional[str] = None
+    selected_option: Any
+    is_correct: bool
+    time_spent_seconds: Optional[float] = None
+    response_time_seconds: Optional[float] = None
+
+
+@app.post("/api/quiz/answer")
+def submit_dynamic_quiz_answer(req: QuizAnswerSubmission):
+    """Records answer, updates brain, drains question from queue, returns next question."""
+    act_id = req.activity_id or req.question_id or "act_quiz_default"
+    duration = req.time_spent_seconds if req.time_spent_seconds is not None else (req.response_time_seconds or 10.0)
+    concept = req.concept_id
+    if not concept:
+        try:
+            ctx = active_context_store.get_context(1)
+            concept = ctx.current_concept_id if ctx and ctx.current_concept_id else "EC_01"
+        except Exception:
+            concept = "EC_01"
+
+    return dynamic_quiz_engine.record_answer(
+        student_id=req.student_id,
+        activity_id=act_id,
+        topic_id=req.topic_id,
+        concept_id=concept,
+        selected_option=req.selected_option,
+        is_correct=req.is_correct,
+        time_spent_seconds=duration
+    )
 
 
 # ─────────────────────────────────────────────────────────────────────────────

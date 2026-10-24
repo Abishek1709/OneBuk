@@ -55,10 +55,19 @@ const SimulationPage = () => {
         setLoading(true);
         const res = await axios.get(`/api/simulation/${conceptId}`);
         setSchema(res.data);
-        if (res.data.engine_type === 'stimulation') {
+        const eng = res.data.engine_type || res.data.simulation_type;
+        if (eng === 'chemistry' || eng === 'particle_kinetics') {
+          setActiveTab('chemistry');
+        } else if (eng === 'optics' || eng === 'ray_optics') {
+          setActiveTab('optics');
+        } else if (eng === 'magnetism' || eng === 'lorentz') {
+          setActiveTab('magnetism');
+        } else if (eng === 'stimulation') {
           setActiveTab('stimulation');
-        } else if (res.data.simulation_type === 'circuit' || isCircuitConcept) {
+        } else if (eng === 'circuit' || isCircuitConcept) {
           setActiveTab('circuit');
+        } else {
+          setActiveTab('physics');
         }
         
         // Initialize default variables
