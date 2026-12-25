@@ -1,3 +1,4 @@
+from pydantic import ConfigDict
 try:
     from pydantic_settings import BaseSettings
 except ImportError:
@@ -53,7 +54,6 @@ class Settings(BaseSettings):
     # Static files (production)
     STATIC_DIR: str = str(BASE_DIR / "static")
 
-    class Config:
-        env_file = ".env"
+    model_config = ConfigDict(env_file=".env")
 
 settings = Settings()

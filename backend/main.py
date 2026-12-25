@@ -164,8 +164,23 @@ DIAGNOSTIC_QUESTIONS = [
 async def lifespan(app: FastAPI):
     get_governor()
     get_coach_service()
-    yield
+    try:
+        from backend.core.agent_village import village, VillageEvent
+        def on_act_completed(evt: VillageEvent):
+            logger.info(f"[Village Bus Subscriber] Student {evt.payload.get('student_id')} completed {evt.payload.get('module_id')} -> Mastery Delta: {evt.payload.get('delta_mastery')}")
+        village.subscribe("ACTIVITY_COMPLETED", on_act_completed)
 
+        def on_prod_completed(evt: VillageEvent):
+            logger.info(f"[Village Bus Subscriber] Production ready: {evt.payload.get('activity_id')} ({evt.payload.get('activity_type')}) for concept {evt.payload.get('concept_id')}")
+        village.subscribe("PRODUCTION_JOB_COMPLETED", on_prod_completed)
+
+        def on_turn_completed(evt: VillageEvent):
+            logger.info(f"[Village Bus Subscriber] Turn completed: Student {evt.payload.get('student_id')} for {evt.payload.get('concept_id')} in {evt.payload.get('total_turn_ms')}ms")
+        village.subscribe("TURN_COMPLETED", on_turn_completed)
+        logger.info("[Village Bus] Subscribers successfully registered.")
+    except Exception as e:
+        logger.warning(f"Failed to register village subscribers: {e}")
+    yield
 
 app = FastAPI(
     title="OneBuk / IAECLS Cognitive API Gateway",
@@ -3799,24 +3814,6 @@ def serve_spa_root():
 # SPA catch-all moved to the end of main.py
 
 
-@app.on_event("startup")
-def setup_village_subscribers():
-    try:
-        from backend.core.agent_village import village, VillageEvent
-        def on_act_completed(evt: VillageEvent):
-            logger.info(f"[Village Bus Subscriber] Student {evt.payload.get('student_id')} completed {evt.payload.get('module_id')} -> Mastery Delta: {evt.payload.get('delta_mastery')}")
-        village.subscribe("ACTIVITY_COMPLETED", on_act_completed)
-
-        def on_prod_completed(evt: VillageEvent):
-            logger.info(f"[Village Bus Subscriber] Production ready: {evt.payload.get('activity_id')} ({evt.payload.get('activity_type')}) for concept {evt.payload.get('concept_id')}")
-        village.subscribe("PRODUCTION_JOB_COMPLETED", on_prod_completed)
-
-        def on_turn_completed(evt: VillageEvent):
-            logger.info(f"[Village Bus Subscriber] Turn completed: Student {evt.payload.get('student_id')} for {evt.payload.get('concept_id')} in {evt.payload.get('total_turn_ms')}ms")
-        village.subscribe("TURN_COMPLETED", on_turn_completed)
-        logger.info("[Village Bus] Subscribers successfully registered.")
-    except Exception as e:
-        logger.warning(f"Failed to register village subscribers: {e}")
 
 @app.get("/api/learner/twin/{student_id}")
 def get_student_cognitive_twin(student_id: int):
