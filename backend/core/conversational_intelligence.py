@@ -1553,8 +1553,11 @@ class ConversationalIntelligenceEngine:
                 if analogy and analogy.strip().lower() not in last_assistant_resp:
                     final_text = f"Looking at this from a different perspective: {analogy}"
                 else:
-                    turn_num = len(ctx.recent_turns) + 1
-                    final_text = f"To further explore {interp.concept_id} (step {turn_num}): notice how the physical properties directly determine its behavior."
+                    concept_label = getattr(interp, "concept_name", None) or interp.concept_id
+                    if "quiz" in (interp.raw_utterance or "").lower() or "test" in (interp.raw_utterance or "").lower():
+                        final_text = f"Quick check on {concept_label}: in your own words, what key relationship governs {concept_label}, and what happens when one variable changes?"
+                    else:
+                        final_text = f"{final_text} — Let's check your understanding of {concept_label}: how would you explain this principle with a real-world example?"
             is_valid = True
 
         # Update Persistent Conversational State (survives rolling window)

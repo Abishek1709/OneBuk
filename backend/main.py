@@ -1957,7 +1957,35 @@ def chat_with_digital_brain(req: BrainChatRequest):
     agents_used = ["student_brain"]
     lines = []
 
-    if any(k in msg_lower for k in ["next", "recommend", "study", "learn next", "path", "goal"]):
+    if any(k in msg_lower for k in ["simulate", "forecast", "4-week", "study plan", "how long"]):
+        agents_used.extend(["knowledge_graph"])
+        try:
+            from backend.core.twin_sandbox import TwinSandbox
+            target_cids = [n["id"] for n in (fragile + learning + unstarted)[:4]] or [concept_id]
+            sim = TwinSandbox(DB_PATH).simulate_study_plan(
+                student_id=req.student_id,
+                target_concepts=target_cids,
+                hours_per_week=5.0,
+                duration_weeks=4
+            )
+            proj = sim.get("projected_outcomes", sim.get("concepts", []))
+            if isinstance(proj, list) and proj:
+                summary_items = []
+                for item in proj[:4]:
+                    cid = item.get("concept_id", "?")
+                    pm = item.get("projected_mastery", item.get("final_mastery"))
+                    if pm is not None:
+                        pct = round(pm * 100) if pm <= 1.0 else round(pm)
+                        summary_items.append(f"{cid} -> {pct}%")
+                if summary_items:
+                    lines.append(f"4-week Twin Sandbox simulation (5 hrs/week, read-only): {', '.join(summary_items)}.")
+                else:
+                    lines.append(f"4-week Twin Sandbox simulation completed for {', '.join(target_cids)}.")
+            else:
+                lines.append(f"4-week Twin Sandbox simulation completed for {', '.join(target_cids)}. Real mastery records were not modified.")
+        except Exception as e:
+            lines.append(f"Sandbox simulation could not run: {e}")
+    elif any(k in msg_lower for k in ["next", "recommend", "study", "learn next", "path", "goal"]):
         agents_used.append("knowledge_graph")
         if whats_next:
             top_next = ", ".join([f"{w.get('name', w.get('id'))} ({w.get('id')})" for w in whats_next[:3]])

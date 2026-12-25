@@ -783,27 +783,62 @@ class VillageCouncilRegistry:
         ped_safety = curator.evaluate_pedagogical_safety(user_message, concept_id, is_test_active=is_test)
 
         activity_card = None
-        # Step 5: For experimental / activity / simulation requests, invoke Simulation Engineer & Factory Overseer
-        if intent in ["SIMULATION_REQUEST", "ACTIVITY_REQUEST", "CONFUSION"]:
+        grounded_citations = []
+        # Step 5: Intent-driven multi-app routing through Village Council & Factory Overseer
+        intent_upper = (intent or "").upper()
+        if intent_upper in ["SIMULATION_REQUEST", "ACTIVITY_REQUEST", "CONFUSION", "TEST_REQUEST", "PRACTICE_REQUEST"]:
             factory: FactoryOverseer = self.agents["hardware_bridge"]
-            sim_eng: SimulationEngineer = self.agents["simulation"]
             self.transition_task(task.task_id, VillageTaskState.TASK_ACCEPTED)
 
-            # Check if simulation exists or needs production
+            if intent_upper in ["TEST_REQUEST", "PRACTICE_REQUEST"]:
+                act_type = "CHALLENGE" if intent_upper == "TEST_REQUEST" else "QUIZ"
+                facility = "arena"
+                route = f"/arena/battle/{concept_id}"
+                default_title = f"Adaptive {'Test' if intent_upper == 'TEST_REQUEST' else 'Practice'}: {concept_id}"
+                default_desc = "Demonstrate your mastery in a targeted challenge."
+            else:
+                act_type = "SIMULATION"
+                facility = "simulation"
+                route = f"/simulate/{concept_id}"
+                default_title = f"Interactive Experiment: {concept_id}"
+                default_desc = "Perform hands-on exploration to verify the concept."
+
             act_res = factory.ensure_activity_ready(
                 book_id=str(book_id or "1"),
                 topic_id=topic_id or "ncert_physics_class10_electricity",
                 concept_id=concept_id,
-                activity_type="SIMULATION"
+                activity_type=act_type
             )
 
             activity_card = {
                 "activity_id": act_res.get("activity_id") or act_res.get("job_id"),
-                "facility": "simulation",
-                "route": f"/simulate/{concept_id}",
+                "activity_type": act_type,
+                "facility": facility,
+                "route": route,
                 "status": act_res.get("status", "READY"),
-                "title": act_res.get("title", f"Interactive Experiment: {concept_id}"),
-                "description": act_res.get("description", "Perform hands-on circuit exploration.")
+                "title": act_res.get("title", default_title),
+                "description": act_res.get("description", default_desc)
+            }
+            self.transition_task(task.task_id, VillageTaskState.ACTIVITY_REGISTERED, output_ref=activity_card)
+            task.status = VillageTaskState.ACTIVITY_REGISTERED
+        elif intent_upper == "MISCONCEPTION":
+            scribe: ChiefScribe = self.agents["documentation"]
+            self.transition_task(task.task_id, VillageTaskState.TASK_ACCEPTED)
+            grounded_citations = scribe.retrieve_grounded_material(
+                book_id=str(book_id or "1"),
+                topic_id=topic_id or "ncert_physics_class10_electricity",
+                query=user_message,
+                top_k=2
+            )
+            activity_card = {
+                "activity_id": f"remediate_{concept_id}",
+                "activity_type": "REMEDIATION",
+                "facility": "learn",
+                "route": f"/learn/{concept_id}",
+                "status": "READY",
+                "title": f"Concept Clarification: {concept_id}",
+                "description": gap_info.get("recommended_focus", "Review the textbook principle and test your understanding."),
+                "citations_count": len(grounded_citations)
             }
             self.transition_task(task.task_id, VillageTaskState.ACTIVITY_REGISTERED, output_ref=activity_card)
             task.status = VillageTaskState.ACTIVITY_REGISTERED
@@ -820,6 +855,7 @@ class VillageCouncilRegistry:
             "activity_card": activity_card,
             "pedagogical_safety": ped_safety,
             "gap_info": gap_info,
+            "grounded_citations": grounded_citations,
             "duration_ms": round(ms, 2)
         }
 

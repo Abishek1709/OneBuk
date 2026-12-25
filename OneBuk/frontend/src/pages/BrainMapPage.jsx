@@ -37,6 +37,7 @@ const QUICK_PROMPTS = [
   'Summarize my brain state',
   'What should I learn next?',
   'Any fragile concepts?',
+  'Simulate 4-week study plan',
   'How is my BKT score calculated?'
 ];
 
