@@ -24,7 +24,8 @@ const FormulaExplorer = () => {
 
     const fetchFormulas = async () => {
       try {
-        const res = await api.get('/api/formulas/book/1');
+        const currentBookId = activeContext?.bookId || 1;
+        const res = await api.get(`/api/formulas/book/${currentBookId}`);
         if (res.data.status === 'success' && res.data.formulas?.length > 0) {
           setFormulas(res.data.formulas);
         } else {

@@ -15,7 +15,8 @@ decay_predictor = DecayPredictor()
 async def get_today_rescue(db = Depends(get_db), student = Depends(get_current_student)):
     """Retrieves concepts needing rescue today."""
     try:
-        rescue_list = await decay_predictor.get_rescue_list(db, student["id"])
+        s_id = student['id'] if isinstance(student, dict) else int(student)
+        rescue_list = await decay_predictor.get_rescue_list(db, s_id)
         return {"status": "success", "rescue_list": rescue_list}
     except Exception as e:
         logger.error(f"Error fetching rescue list: {e}")
@@ -25,7 +26,8 @@ async def get_today_rescue(db = Depends(get_db), student = Depends(get_current_s
 async def get_forecast(days: int = 14, db = Depends(get_db), student = Depends(get_current_student)):
     """Retrieves 14-day decay forecast for all student concepts."""
     try:
-        forecast = await decay_predictor.get_student_decay_forecast(db, student["id"], days_ahead=days)
+        s_id = student['id'] if isinstance(student, dict) else int(student)
+        forecast = await decay_predictor.get_student_decay_forecast(db, s_id, days_ahead=days)
         return {"status": "success", "forecast": forecast}
     except Exception as e:
         logger.error(f"Error fetching forecast: {e}")

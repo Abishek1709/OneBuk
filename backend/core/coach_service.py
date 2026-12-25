@@ -381,6 +381,12 @@ class CoachService:
                     f"the thermal energy in the filament? What must happen if that heat exceeds the material's melting limit?"
                 )
 
+        # Misconception Counterexample Dispatch
+        if directive and (directive.strategy == "SOCRATIC_COUNTEREXAMPLE" or "MISCONCEPTION" in getattr(directive, "strategy", "")):
+            counter = self.deterministic_provider.COUNTEREXAMPLES.get(target)
+            if counter:
+                return f"Wait, let's test that idea with a physical observation! {counter}"
+
         # 0. Conversational Intelligence Goal Dispatches
         if interp:
             from backend.core.conversational_intelligence import ConversationalGoal, RepresentationMode
@@ -821,6 +827,12 @@ class CoachService:
                     return (
                         'In a series circuit, there is only one continuous path for charge to flow. '
                         'Because charge is strictly conserved and electrons cannot accumulate or disappear, the rate of electron flow (current) must be identical through every component in the loop.'
+                    )
+                elif 'current' in clean_ans or c_str == 'EC_01' or 'electric current' in clean_ans:
+                    return (
+                        'Electric current is defined as the rate of flow of electric charges across any cross-section of a conductor: I = Q / t. '
+                        'In a metallic conductor, this flow consists of electrons drifting under the influence of an electric potential difference (voltage). '
+                        'The SI unit of electric current is the Ampere (A), where 1 Ampere equals 1 Coulomb of charge flowing per second (1 A = 1 C/s).'
                     )
                 elif 'how many electrons' in clean_ans or 'electrons make up' in clean_ans:
                     return 'One Coulomb of electric charge is mathematically equivalent to the total charge of approximately 6.24 x 10^18 electrons (Q = n · e, where elementary charge e = 1.6 x 10^-19 C).'

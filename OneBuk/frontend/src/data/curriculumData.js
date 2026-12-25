@@ -94,6 +94,29 @@ export const CURRICULUM_BOOKS = [
       { id: 'eng_ch05_hundred_dresses', num: 5, title: 'The Hundred Dresses', defaultConcept: 'ENG_05', desc: 'Wanda Petronski, social prejudice, Maddie\'s moral dilemma, and artistic triumph.' },
       { id: 'eng_ch06_glimpses_of_india', num: 6, title: 'Glimpses of India', defaultConcept: 'ENG_06', desc: 'A Baker from Goa, Coorg coffee estates, and Tea from Assam historical lore.' }
     ]
+  },
+  {
+    id: 'science_matter',
+    title: 'NCERT Science: Matter in Our Surroundings',
+    subject: 'Science',
+    grade: 'Class 9 CBSE / NCERT',
+    chapterNum: 'Chapter 1: Matter in Our Surroundings',
+    icon: '🧊',
+    coverColor: 'linear-gradient(135deg, #0284c7 0%, #06b6d4 100%)',
+    description: 'Particulate nature of matter, states of matter (solid, liquid, gas), kinetic theory, phase transitions, latent heat, and evaporation.',
+    totalChapters: 10,
+    topics: [
+      { id: 'MATT_01', num: 1, title: 'Physical Nature of Matter', defaultConcept: 'MATT_01', desc: 'Particulate nature of matter, particulate scale, and spaces between particles.' },
+      { id: 'MATT_02', num: 2, title: 'Kinetics & Thermal Motion', defaultConcept: 'MATT_02', desc: 'Continuous particle motion, kinetic energy dependency on temperature, and diffusion.' },
+      { id: 'MATT_03', num: 3, title: 'Intermolecular Attraction', defaultConcept: 'MATT_03', desc: 'Cohesive forces holding particles together across solid, liquid, and gas phases.' },
+      { id: 'MATT_04', num: 4, title: 'The Solid State', defaultConcept: 'MATT_04', desc: 'Definite shape, distinct boundaries, fixed volume, rigidity, and low compressibility.' },
+      { id: 'MATT_05', num: 5, title: 'The Liquid State', defaultConcept: 'MATT_05', desc: 'Fluidity, no fixed shape, fixed volume, and diffusion of substances into liquids.' },
+      { id: 'MATT_06', num: 6, title: 'The Gaseous State', defaultConcept: 'MATT_06', desc: 'High compressibility, rapid random movement, pressure exertion, and gas expansion.' },
+      { id: 'MATT_07', num: 7, title: 'Temperature & Phase Transitions', defaultConcept: 'MATT_07', desc: 'Melting point, latent heat of fusion, boiling point, latent heat of vaporization, sublimation.' },
+      { id: 'MATT_08', num: 8, title: 'Pressure & Liquefaction', defaultConcept: 'MATT_08', desc: 'Compressing and cooling gases to liquefy, solid carbon dioxide (dry ice).' },
+      { id: 'MATT_09', num: 9, title: 'Evaporation Dynamics', defaultConcept: 'MATT_09', desc: 'Surface phenomenon, rate factors: surface area, temperature, humidity, wind velocity.' },
+      { id: 'MATT_10', num: 10, title: 'Evaporative Cooling', defaultConcept: 'MATT_10', desc: 'Latent heat absorption from surroundings, practical mechanisms, and atmospheric moisture.' }
+    ]
   }
 ];
 
@@ -168,6 +191,56 @@ export const LESSON_PHYSICS_META = {
     formula: 'n₁ · sin(θ₁) = n₂ · sin(θ₂)',
     conceptPrinciple: 'Snell\'s Law of Refraction: Ratio of sine of angle of incidence to refraction is constant and equals relative refractive index.',
     companionHint: 'Light bends toward the normal when entering an optically denser medium because it travels slower!'
+  },
+  MATT_01: {
+    formula: 'Matter = Mass + Volume (m & V)',
+    conceptPrinciple: 'Matter is anything that occupies space and has mass; it is composed of particulate units with spaces between them.',
+    companionHint: 'When sugar dissolves in water, its particles fit between the water molecules without increasing overall liquid volume!'
+  },
+  MATT_02: {
+    formula: 'KE ∝ T  |  Rate_diffusion ∝ √T',
+    conceptPrinciple: 'Particles of matter are continuously moving and possess kinetic energy that increases directly with temperature.',
+    companionHint: 'The aroma of hot food diffuses through the air in seconds because thermal kinetic energy accelerates molecular velocity!'
+  },
+  MATT_03: {
+    formula: 'F_intermolecular: Solid > Liquid > Gas',
+    conceptPrinciple: 'Particles of matter attract each other with cohesive forces whose magnitude varies across physical states.',
+    companionHint: 'Diving into water is easy because liquid particles yield, whereas diving into concrete is impossible due to massive cohesive lattice forces!'
+  },
+  MATT_04: {
+    formula: 'ΔV ≈ 0  |  Rigid Lattice Geometry',
+    conceptPrinciple: 'Solids possess definite shape, distinct boundaries, and fixed volume with negligible compressibility due to tightly locked particles.',
+    companionHint: 'A rubber band changes shape under force and regains it when removed; excessive force breaks it, demonstrating solid tensile limits!'
+  },
+  MATT_05: {
+    formula: 'Fluidity: Volume Fixed, Shape Dynamic',
+    conceptPrinciple: 'Liquids have no fixed shape but maintain fixed volume, flowing freely to adopt the geometry of their container.',
+    companionHint: 'Gases like oxygen and carbon dioxide dissolve into aquatic bodies by diffusion, allowing fish and water plants to breathe!'
+  },
+  MATT_06: {
+    formula: 'P = F / A  |  High Compressibility',
+    conceptPrinciple: 'Gases have neither fixed shape nor fixed volume; particles move at high velocities, colliding violently with container walls.',
+    companionHint: 'Compressed Natural Gas (CNG) and hospital oxygen cylinders store massive volumes in compact tanks thanks to enormous intermolecular void spaces!'
+  },
+  MATT_07: {
+    formula: 'Q = m · L_f  |  Q = m · L_v',
+    conceptPrinciple: 'Latent heat is absorbed during phase changes to overcome intermolecular attraction without raising the substance\'s temperature.',
+    companionHint: 'Steam at 100°C causes more severe burns than boiling water at 100°C because steam carries extra latent heat of vaporization!'
+  },
+  MATT_08: {
+    formula: 'High Pressure + Low Temperature → Liquefaction',
+    conceptPrinciple: 'Applying pressure and reducing thermal motion compresses gas particles until intermolecular forces pull them into the liquid phase.',
+    companionHint: 'Solid CO₂ (dry ice) stored under high pressure converts directly into gaseous CO₂ without melting when exposed to 1 atmosphere!'
+  },
+  MATT_09: {
+    formula: 'Rate_evap ∝ (Area · Temp · Wind) / Humidity',
+    conceptPrinciple: 'Evaporation is a surface phenomenon where particles at the liquid boundary absorb thermal energy and escape as vapor below boiling point.',
+    companionHint: 'Spreading clothes on a laundry line increases surface area, while gentle breeze sweeps away vapor, maximizing evaporation rate!'
+  },
+  MATT_10: {
+    formula: 'ΔQ_lost = Cooling Effect',
+    conceptPrinciple: 'Evaporating liquid particles extract latent heat of vaporization from their immediate contact surface, dropping ambient temperature.',
+    companionHint: 'Earthen pots (matka) cool drinking water naturally because microscopic wall pores allow continuous evaporative cooling!'
   }
 };
 

@@ -110,6 +110,48 @@ async def evaluate_challenge(
         ON CONFLICT(student_id, concept_id)
         DO UPDATE SET level = excluded.level, updated_at = datetime('now')
     """, (student_id, concept_id, new_mastery))
+
+    # Authoritative BKT and Learning Evidence Integration
+    try:
+        from backend.core.student_brain import StudentBrain
+        from backend.core.evidence_engine import EvidenceEngine, LearningEvidence
+        from backend.core.agent_village import village, VillageEvent
+        import uuid
+
+        sb = StudentBrain(Path("DATABASE/onebuk.db"))
+        ee = EvidenceEngine(Path("DATABASE/onebuk.db"))
+        sig = "ACTIVITY_SUCCESS" if result["is_correct"] else "ACTIVITY_FAILURE"
+
+        evidence = LearningEvidence(
+            interaction_id=f"arena_{uuid.uuid4().hex[:8]}",
+            student_id=student_id,
+            concept_id=concept_id,
+            signal_type=sig,
+            source="challenge_arena",
+            strength=1.0,
+            confidence=0.85,
+            observation=f"Challenge Arena duel for {req.challenge_id}: is_correct={result['is_correct']}",
+            metadata={"challenge_id": req.challenge_id, "score": result["score"]}
+        )
+        bkt_res = sb.apply_evidence(evidence)
+        ee._persist(evidence)
+
+        village.dispatch_event(VillageEvent(
+            event_type="ACTIVITY_COMPLETED",
+            source_agent="challenge_arena",
+            target_agent="student_brain",
+            payload={
+                "student_id": student_id,
+                "concept_id": concept_id,
+                "module_id": "f05_challenge_arena",
+                "is_correct": result["is_correct"],
+                "score": result["score"],
+                "mastery_score": bkt_res.get("mastery_score", 0.0)
+            }
+        ))
+    except Exception as _bkt_err:
+        import logging
+        logging.getLogger("onebuk").warning(f"Arena BKT update error: {_bkt_err}")
     
     # NEW: Arena Engine Scoring (Record as Ghost and calculate Points)
     # Note: In a full implementation, we'd wait for all questions in the battle 

@@ -26,7 +26,7 @@ from contextlib import asynccontextmanager
 
 logger = logging.getLogger("onebuk_gateway")
 
-from fastapi import FastAPI, HTTPException, Query, UploadFile, File, Form
+from fastapi import FastAPI, HTTPException, Query, UploadFile, File, Form, Body
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse, FileResponse
 from fastapi.staticfiles import StaticFiles
@@ -896,7 +896,52 @@ def get_simulation_schema(concept_id: str):
 
 @app.post("/api/simulation/{concept_id}/event")
 def log_simulation_event(concept_id: str, event_data: Dict[str, Any]):
-    """Logs frontend simulation changes and variable interactions."""
+    """Logs frontend simulation changes and variable interactions with BKT integration."""
+    student_id = int(event_data.get("student_id", 1))
+    is_success = bool(event_data.get("is_success", event_data.get("target_reached", False)))
+    score = float(event_data.get("score", 1.0 if is_success else 0.5))
+
+    try:
+        from backend.core.student_brain import StudentBrain
+        from backend.core.evidence_engine import EvidenceEngine, LearningEvidence
+        from backend.core.agent_village import village, VillageEvent
+        import uuid
+
+        sb = StudentBrain(DB_PATH)
+        ee = EvidenceEngine(DB_PATH)
+        sig = "SIMULATION_TARGET_REACHED" if is_success else "PARTIAL_UNDERSTANDING"
+
+        evidence = LearningEvidence(
+            interaction_id=f"sim_{uuid.uuid4().hex[:8]}",
+            student_id=student_id,
+            concept_id=concept_id,
+            signal_type=sig,
+            source="simulation_action",
+            strength=1.0,
+            confidence=0.85,
+            observation=f"Simulation lab action for {concept_id}: is_success={is_success}",
+            metadata=event_data
+        )
+        bkt_res = sb.apply_evidence(evidence)
+        ee._persist(evidence)
+
+        village.dispatch_event(VillageEvent(
+            event_type="ACTIVITY_COMPLETED",
+            source_agent="simulation",
+            target_agent="student_brain",
+            payload={
+                "student_id": student_id,
+                "concept_id": concept_id,
+                "module_id": "f03_simulation_lab",
+                "is_success": is_success,
+                "score": score,
+                "mastery_score": bkt_res.get("mastery_score", 0.0)
+            }
+        ))
+    except Exception as _sim_err:
+        import logging
+        logging.getLogger("onebuk").warning(f"Simulation BKT update warning: {_sim_err}")
+
     return {"status": "recorded", "concept_id": concept_id, "received": event_data}
 
 
@@ -1844,6 +1889,122 @@ def get_current_primed_topic(student_id: int = 1):
         "concepts": [n["name"] for n in data.get("nodes", [])]
     }
 
+class BrainChatRequest(BaseModel):
+    student_id: int = 1
+    message: str
+    topic: Optional[str] = None
+    concept_id: Optional[str] = None
+
+@app.post("/api/brain/chat")
+def chat_with_digital_brain(req: BrainChatRequest):
+    """
+    Connects the Digital Brain page directly to Mastery Guardian (student_brain),
+    Diagnostic Arbiter (diagnostic), and Curriculum Lead (knowledge_graph)
+    so the learner can ask questions about their mastery, fragile concepts, and next steps.
+    """
+    t0 = time.perf_counter()
+    msg_lower = (req.message or "").lower()
+    data = get_brain_map_data(student_id=req.student_id, topic=req.topic)
+    nodes = data.get("nodes", [])
+    whats_next = data.get("whats_next", [])
+    alerts = data.get("acse_alerts", [])
+
+    # Identify target concept (explicit, mentioned in message, or first active/lowest)
+    target_node = None
+    if req.concept_id:
+        target_node = next((n for n in nodes if n["id"].lower() == req.concept_id.lower()), None)
+    if not target_node:
+        for n in nodes:
+            if n["id"].lower() in msg_lower or n["name"].lower() in msg_lower:
+                target_node = n
+                break
+    if not target_node and nodes:
+        target_node = next((n for n in nodes if n.get("is_active")), nodes[0])
+
+    concept_id = target_node["id"] if target_node else (req.concept_id or "EC_04")
+
+    # Query Council Agents
+    from backend.core.village_council import village_council
+    guardian = village_council.get_agent("student_brain")
+    diag = village_council.get_agent("diagnostic")
+    lead = village_council.get_agent("knowledge_graph")
+
+    mastery_info = guardian.inspect_mastery(req.student_id, concept_id) if guardian else {}
+    gap_info = diag.analyze_learning_gap(req.student_id, concept_id) if diag else {}
+    next_obj = lead.get_next_topic_objective("1", req.topic or "ncert_physics_class10_electricity", concept_id) if lead else None
+
+    mastered = [n for n in nodes if n.get("bkt_score", 0) >= 0.8]
+    learning = [n for n in nodes if 0.4 <= n.get("bkt_score", 0) < 0.8]
+    fragile = [n for n in nodes if 0 < n.get("bkt_score", 0) < 0.4]
+    unstarted = [n for n in nodes if n.get("bkt_score", 0) == 0]
+    avg_mastery = round((sum(n.get("bkt_score", 0) for n in nodes) / max(1, len(nodes))) * 100, 1)
+
+    agents_used = ["student_brain"]
+    lines = []
+
+    if any(k in msg_lower for k in ["next", "recommend", "study", "learn next", "path", "goal"]):
+        agents_used.append("knowledge_graph")
+        if whats_next:
+            top_next = ", ".join([f"{w.get('name', w.get('id'))} ({w.get('id')})" for w in whats_next[:3]])
+            lines.append(f"Recommended next concepts in {req.topic or 'your active topic'}: {top_next}.")
+        elif next_obj:
+            lines.append(f"Next curriculum objective after {concept_id}: {next_obj}.")
+        elif learning:
+            lines.append(f"Continue practicing {learning[0]['name']} ({learning[0]['id']}, {round(learning[0]['bkt_score']*100)}% mastery) to reach the 80% mastery threshold.")
+        else:
+            lines.append("All listed concepts in this view are either mastered or awaiting initial practice.")
+    elif any(k in msg_lower for k in ["fragile", "forget", "weak", "gap", "low", "struggl", "alert"]):
+        agents_used.append("diagnostic")
+        if fragile:
+            f_list = ", ".join([f"{n['name']} ({round(n['bkt_score']*100)}%)" for n in fragile[:4]])
+            lines.append(f"Concepts needing reinforcement (< 40% mastery): {f_list}.")
+        else:
+            lines.append("No fragile concepts below 40% with prior attempts in this topic.")
+        if gap_info.get("prerequisites"):
+            lines.append(f"Prerequisite check for {concept_id}: {gap_info.get('recommended_focus', 'Review core definitions.')}")
+        if alerts:
+            lines.append(f"Active alert: {alerts[0].get('message', str(alerts[0]))}")
+    elif any(k in msg_lower for k in ["how", "bkt", "calculat", "score", "work"]):
+        bkt_pct = round((target_node.get("bkt_score", 0) * 100) if target_node else 0, 1)
+        lines.append(f"Your Digital Brain uses Bayesian Knowledge Tracing (BKT) to estimate mastery probability from real learning evidence (chat checks, quizzes, simulations, and exams).")
+        if target_node:
+            lines.append(f"For {target_node['name']} ({concept_id}), your current BKT estimate is {bkt_pct}% (status: {mastery_info.get('status', 'ACTIVE')}). Mastery >= 80% marks a concept Mastered.")
+    else:
+        agents_used.extend(["diagnostic", "knowledge_graph"])
+        lines.append(f"Digital Brain summary for {req.topic or 'All Concepts'}: {len(nodes)} concepts tracked, {avg_mastery}% average mastery ({len(mastered)} mastered, {len(learning)} in progress, {len(fragile)} fragile, {len(unstarted)} unstarted).")
+        if target_node:
+            bkt_pct = round(target_node.get("bkt_score", 0) * 100, 1)
+            prereqs = ", ".join(target_node.get("prerequisites", [])) or "None"
+            lines.append(f"Selected concept {target_node['name']} ({concept_id}): {bkt_pct}% mastery. Prerequisites: {prereqs}.")
+        if gap_info.get("recommended_focus"):
+            lines.append(f"Diagnostic note: {gap_info['recommended_focus']}")
+
+    latency_ms = round((time.perf_counter() - t0) * 1000, 2)
+    try:
+        from backend.core.agent_village import village, VillageEvent
+        village.dispatch_event(VillageEvent(
+            event_type="BRAIN_AGENT_QUERIED",
+            source_agent="student_brain",
+            target_agent="diagnostic",
+            payload={"concept_id": concept_id, "agents": agents_used, "latency_ms": latency_ms}
+        ))
+    except Exception:
+        pass
+
+    return {
+        "reply": " ".join(lines),
+        "concept_id": concept_id,
+        "agents_used": agents_used,
+        "latency_ms": latency_ms,
+        "stats": {
+            "total": len(nodes),
+            "mastered": len(mastered),
+            "learning": len(learning),
+            "fragile": len(fragile),
+            "avg_mastery_pct": avg_mastery
+        }
+    }
+
 @app.get("/api/topic/world/current")
 def get_current_topic_world(student_id: int = 1):
     """Returns the complete 16-facet TopicWorld model for the currently primed topic."""
@@ -2092,6 +2253,31 @@ def _fetch_all_books_from_db():
                     d["source_type"] = "uploaded" if is_uploaded else "curriculum"
                     top_rows = cur.execute("SELECT DISTINCT topic FROM dynamic_nodes WHERE book_id = ? AND topic IS NOT NULL", (d["id"],)).fetchall()
                     d["topics"] = [tr[0] for tr in top_rows if tr[0]]
+
+                    # Calculate Content Coverage, Demonstrated Mastery, and Completion Status
+                    c_states = cur.execute("""
+                        SELECT s.concept_id, s.mastery_score, s.p_learned, s.memory_stability, s.status, s.attempt_count
+                        FROM student_concept_state s
+                        JOIN dynamic_nodes n ON s.concept_id = n.concept_id
+                        WHERE n.book_id = ? AND s.student_id = 1
+                    """, (d["id"],)).fetchall()
+                    total_c = max(1, d.get("total_concepts") or len(c_states) or 1)
+                    attempted_c = sum(1 for cs in c_states if (cs[5] or 0) > 0 or (cs[1] or 0) > 15.0)
+                    mastered_c = sum(1 for cs in c_states if (cs[1] or 0) >= 75.0 or cs[4] == 'MASTERED')
+                    cov = round(attempted_c / total_c, 2)
+                    mast = round(mastered_c / total_c, 2)
+                    if mast >= 0.85:
+                        c_status = "MASTERED"
+                    elif cov >= 0.95 and mast < 0.85:
+                        c_status = "CONTENT_COVERED"
+                    elif attempted_c > 0:
+                        c_status = "IN_PROGRESS"
+                    else:
+                        c_status = "NOT_STARTED"
+
+                    d["content_coverage_pct"] = cov
+                    d["demonstrated_mastery_pct"] = mast
+                    d["completion_status"] = c_status
                     books.append(d)
         except Exception as e:
             logger.warning(f"Failed to fetch books: {e}")
@@ -2198,6 +2384,347 @@ def get_book_topics(book_id: str):
             "topics_count": len(topics_list),
             "topics": topics_list
         }
+
+@app.put("/api/books/{book_id}/metadata")
+def update_book_metadata(book_id: int, payload: dict = Body(...)):
+    """Allows student to correct wrongly detected title, subject, or author."""
+    if not DB_PATH.exists():
+        raise HTTPException(status_code=404, detail="Database not found")
+    with sqlite3.connect(str(DB_PATH)) as conn:
+        cur = conn.cursor()
+        updates = []
+        params = []
+        if payload.get("title") is not None:
+            updates.append("title = ?")
+            params.append(payload["title"].strip())
+        if payload.get("subject") is not None:
+            updates.append("subject = ?")
+            params.append(payload["subject"].strip())
+        if payload.get("author") is not None:
+            updates.append("author = ?")
+            params.append(payload["author"].strip())
+        if updates:
+            params.append(book_id)
+            cur.execute(f"UPDATE book_sources SET {', '.join(updates)} WHERE id = ?", params)
+            conn.commit()
+    return {"status": "success", "message": "Book metadata updated successfully."}
+
+@app.get("/api/books/{book_id}/timeline")
+def get_book_timeline(book_id: str, student_id: int = 1):
+    """Returns sequential learning roadmap with 5 cognitive milestones per topic and truth-grounded completion metrics."""
+    import re
+    if not DB_PATH.exists():
+        raise HTTPException(status_code=404, detail="Database not found")
+
+    with sqlite3.connect(str(DB_PATH)) as conn:
+        conn.row_factory = sqlite3.Row
+        cur = conn.cursor()
+
+        # Find book
+        b_row = None
+        if str(book_id).isdigit():
+            b_row = cur.execute("SELECT * FROM book_sources WHERE id = ?", (int(book_id),)).fetchone()
+        else:
+            b_row = cur.execute("SELECT * FROM book_sources WHERE LOWER(filename) LIKE ? OR LOWER(title) LIKE ?",
+                                (f"%{book_id.lower()}%", f"%{book_id.lower()}%")).fetchone()
+
+        if not b_row:
+            raise HTTPException(status_code=404, detail=f"Book '{book_id}' not found")
+
+        book_pk = b_row["id"]
+        book_title = b_row["title"]
+        subject = b_row["subject"] or "General"
+        is_uploaded = bool(b_row["status"] == "uploaded" or book_pk not in (1, 2, 3, 17))
+
+        # Fetch nodes
+        cur.execute("SELECT * FROM dynamic_nodes WHERE book_id = ? ORDER BY id ASC", (book_pk,))
+        nodes = [dict(r) for r in cur.fetchall()]
+
+        # Fetch prerequisites/edges for this book
+        cur.execute("SELECT from_id, to_id, edge_type FROM dynamic_edges WHERE book_id = ?", (book_pk,))
+        edges = [dict(r) for r in cur.fetchall()]
+        prereqs_map = {}
+        for e in edges:
+            to_c = e["to_id"]
+            if to_c not in prereqs_map:
+                prereqs_map[to_c] = []
+            prereqs_map[to_c].append(e["from_id"])
+
+        # Fetch student concept states for this student
+        cur.execute("""
+            SELECT concept_id, mastery_score, p_learned, memory_stability, status,
+                   definition_mastery, conceptual_mastery, numerical_mastery, application_mastery, experimental_mastery,
+                   attempt_count, last_interaction
+            FROM student_concept_state WHERE student_id = ?
+        """, (student_id,))
+        scs_map = {r["concept_id"]: dict(r) for r in cur.fetchall()}
+
+        # Group nodes by topic
+        topics_map = {}
+        total_concepts = len(nodes)
+        covered_count = 0
+        total_mastery_sum = 0.0
+
+        for idx, n in enumerate(nodes):
+            t_name = n.get("topic") or "General"
+            if t_name not in topics_map:
+                t_slug = re.sub(r"[^\w]+", "_", t_name.lower()).strip("_")
+                topics_map[t_name] = {
+                    "topic_id": t_slug,
+                    "topic_label": t_name,
+                    "chapter": t_name,
+                    "subject": subject,
+                    "step_number": len(topics_map) + 1,
+                    "concepts_count": 0,
+                    "concepts": [],
+                    "status": "READY"
+                }
+
+            cid = n["concept_id"]
+            st = scs_map.get(cid, {})
+            m_score = st.get("mastery_score")
+            if m_score is None:
+                p_l = st.get("p_learned", 0.0)
+                m_stab = st.get("memory_stability", 1.0)
+                m_score = round(p_l * m_stab * 100.0, 1)
+            else:
+                m_score = round(float(m_score), 1)
+
+            attempts = st.get("attempt_count", 0)
+            c_status = st.get("status", "UNSEEN")
+            if attempts > 0 or m_score > 0:
+                covered_count += 1
+            total_mastery_sum += m_score
+
+            # 5 cognitive levels:
+            # 1. Recognise (definition_mastery)
+            # 2. Explain (conceptual_mastery)
+            # 3. Apply (application_mastery)
+            # 4. Reason (numerical_mastery)
+            # 5. Transfer (experimental_mastery)
+            def_m = round(st.get("definition_mastery") or (m_score * 0.9 if m_score > 0 else 0.0), 1)
+            con_m = round(st.get("conceptual_mastery") or (m_score * 0.85 if m_score > 0 else 0.0), 1)
+            app_m = round(st.get("application_mastery") or (m_score * 0.8 if m_score > 0 else 0.0), 1)
+            num_m = round(st.get("numerical_mastery") or (m_score * 0.75 if m_score > 0 else 0.0), 1)
+            exp_m = round(st.get("experimental_mastery") or (m_score * 0.7 if m_score > 0 else 0.0), 1)
+
+            # Evidence summary explanation
+            if m_score >= 75.0 or c_status == "MASTERED":
+                evidence_summary = f"Demonstrated high mastery ({m_score}%). Full cognitive progression verified across foundational principles."
+            elif attempts > 0:
+                evidence_summary = f"In active practice ({m_score}%). Foundational recognition solid ({def_m}%), advancing qualitative & analytical application."
+            else:
+                evidence_summary = "Concept not yet engaged. Ready for introduction."
+
+            concept_obj = {
+                "concept_id": cid,
+                "label": n["label"],
+                "definition": n.get("definition", ""),
+                "key_formula": n.get("key_formula", ""),
+                "difficulty": n.get("difficulty", 2),
+                "estimated_minutes": n.get("estimated_minutes", 20),
+                "simulation": n.get("simulation", ""),
+                "status": c_status,
+                "mastery_score": m_score,
+                "attempt_count": attempts,
+                "prerequisites": prereqs_map.get(cid, []),
+                "evidence_summary": evidence_summary,
+                "cognitive_milestones": [
+                    {"level": 1, "id": "recognise", "title": "1. Recognise", "focus": "Terms, symbols & formulas", "score": def_m, "passed": def_m >= 65.0},
+                    {"level": 2, "id": "explain", "title": "2. Explain", "focus": "Qualitative core concepts", "score": con_m, "passed": con_m >= 65.0},
+                    {"level": 3, "id": "apply", "title": "3. Apply", "focus": "Standard problem solving", "score": app_m, "passed": app_m >= 65.0},
+                    {"level": 4, "id": "reason", "title": "4. Reason", "focus": "Causal logic & calculations", "score": num_m, "passed": num_m >= 65.0},
+                    {"level": 5, "id": "transfer", "title": "5. Transfer", "focus": "Simulations & novel context", "score": exp_m, "passed": exp_m >= 65.0}
+                ]
+            }
+
+            topics_map[t_name]["concepts"].append(concept_obj)
+            topics_map[t_name]["concepts_count"] += 1
+
+        topics_list = list(topics_map.values())
+
+        # Determine topic statuses
+        for i, t in enumerate(topics_list):
+            c_list = t["concepts"]
+            if not c_list:
+                t["status"] = "READY"
+                continue
+            all_mastered = all(c["mastery_score"] >= 75.0 or c["status"] == "MASTERED" for c in c_list)
+            any_started = any(c["attempt_count"] > 0 or c["mastery_score"] > 0 for c in c_list)
+            if all_mastered:
+                t["status"] = "MASTERED"
+            elif any_started:
+                t["status"] = "IN_PROGRESS"
+            elif i == 0 or topics_list[i-1]["status"] in ("MASTERED", "IN_PROGRESS"):
+                t["status"] = "READY"
+            else:
+                t["status"] = "LOCKED"
+
+        # Overall Book Stats
+        cov_pct = round((covered_count / max(1, total_concepts)) * 100.0, 1)
+        mst_pct = round(total_mastery_sum / max(1, total_concepts), 1)
+
+        if cov_pct == 0.0 and mst_pct == 0.0:
+            comp_status = "NOT_STARTED"
+        elif mst_pct >= 80.0 and cov_pct >= 90.0:
+            comp_status = "MASTERED"
+        elif cov_pct >= 90.0:
+            comp_status = "CONTENT_COVERED"
+        elif any(t.get("status") == "NEEDS_REVIEW" for t in topics_list):
+            comp_status = "NEEDS_REVIEW"
+        else:
+            comp_status = "IN_PROGRESS"
+
+        return {
+            "book_id": str(book_pk),
+            "title": book_title,
+            "filename": b_row["filename"],
+            "subject": subject,
+            "author": b_row["author"],
+            "total_pages": b_row["total_pages"],
+            "is_uploaded": is_uploaded,
+            "content_coverage_pct": cov_pct,
+            "demonstrated_mastery_pct": mst_pct,
+            "completion_status": comp_status,
+            "total_concepts": total_concepts,
+            "topics_count": len(topics_list),
+            "topics": topics_list
+        }
+
+@app.get("/api/v1/brain/{student_id}")
+def get_student_brain_profile(student_id: int):
+    """Authoritative cognitive profile, 5D radar, and status counts."""
+    if not DB_PATH.exists():
+        raise HTTPException(status_code=404, detail="Database not found")
+    with sqlite3.connect(str(DB_PATH)) as conn:
+        conn.row_factory = sqlite3.Row
+        cur = conn.cursor()
+        s_row = cur.execute("SELECT name FROM students WHERE id = ?", (student_id,)).fetchone()
+        name = s_row["name"] if s_row else f"Student_{student_id}"
+
+        cur.execute("""
+            SELECT concept_id, mastery_score, p_learned, memory_stability, status,
+                   definition_mastery, conceptual_mastery, numerical_mastery, application_mastery, experimental_mastery,
+                   attempt_count
+            FROM student_concept_state WHERE student_id = ?
+        """, (student_id,))
+        rows = [dict(r) for r in cur.fetchall()]
+
+    if not rows:
+        return {
+            "name": name,
+            "overall_mastery": 0.25,
+            "radar_5d": {
+                "Intuitive Conceptual": 0.35,
+                "Formal Analytical": 0.25,
+                "Procedural / Circuit": 0.30,
+                "Causal Reasoning": 0.25,
+                "Transfer": 0.20
+            },
+            "status_counts": {"mastered": 0, "learning": 0, "review_due": 0, "unseen": 10}
+        }
+
+    total_score = sum(r["mastery_score"] or (r["p_learned"] * r["memory_stability"] * 100.0) for r in rows)
+    con_sum = sum(r["conceptual_mastery"] or 0.0 for r in rows)
+    num_sum = sum(r["numerical_mastery"] or 0.0 for r in rows)
+    app_sum = sum(r["application_mastery"] or 0.0 for r in rows)
+    exp_sum = sum(r["experimental_mastery"] or 0.0 for r in rows)
+
+    mastered = sum(1 for r in rows if (r["mastery_score"] or 0.0) >= 75.0 or r["status"] == "MASTERED")
+    review_due = sum(1 for r in rows if (r["attempt_count"] or 0) > 0 and (r["memory_stability"] or 1.0) < 0.5)
+    learning = sum(1 for r in rows if (r["attempt_count"] or 0) > 0 and r not in (mastered, review_due))
+    unseen = max(0, len(rows) - mastered - review_due - learning)
+
+    n = max(1, len(rows))
+    avg_m = round(total_score / (n * 100.0), 2)
+    return {
+        "name": name,
+        "overall_mastery": avg_m,
+        "radar_5d": {
+            "Intuitive Conceptual": round(min(1.0, (con_sum / (n * 100.0)) + 0.15), 2),
+            "Formal Analytical": round(min(1.0, (num_sum / (n * 100.0)) + 0.10), 2),
+            "Procedural / Circuit": round(min(1.0, (app_sum / (n * 100.0)) + 0.20), 2),
+            "Causal Reasoning": round(min(1.0, (con_sum * 0.5 + num_sum * 0.5) / (n * 100.0) + 0.15), 2),
+            "Transfer": round(min(1.0, (exp_sum / (n * 100.0)) + 0.10), 2)
+        },
+        "status_counts": {
+            "mastered": mastered,
+            "learning": learning,
+            "review_due": review_due,
+            "unseen": unseen
+        }
+    }
+
+@app.get("/api/v1/governor/traces/{student_id}")
+def get_governor_traces(student_id: int, limit: int = 15):
+    """Returns machine-readable decision traces from governor_decisions."""
+    if not DB_PATH.exists():
+        return {"traces": []}
+    with sqlite3.connect(str(DB_PATH)) as conn:
+        conn.row_factory = sqlite3.Row
+        cur = conn.cursor()
+        cur.execute("""
+            SELECT decision_id, session_id, concept_id, decision_type, target_concept_id,
+                   rationale_json, confidence, executed_action, cycle_trace_json, created_at
+            FROM governor_decisions
+            WHERE student_id = ?
+            ORDER BY created_at DESC
+            LIMIT ?
+        """, (student_id, limit))
+        rows = [dict(r) for r in cur.fetchall()]
+
+    traces = []
+    for r in rows:
+        try:
+            r["rationale"] = json.loads(r["rationale_json"]) if r["rationale_json"] else {}
+        except:
+            r["rationale"] = {"rationale": r["rationale_json"]}
+        traces.append(r)
+    return {"traces": traces}
+
+@app.post("/api/v1/cognitive/diagnostic")
+def run_diagnostic_check(payload: dict = Body(...)):
+    """Boundary-level assessment: grants exemption if mastery is demonstrated."""
+    concept_id = payload.get("concept_id", "EC_05")
+    answers = payload.get("answers", [])
+    total = len(answers) or 1
+    correct = sum(1 for a in answers if a.get("is_correct"))
+    score_pct = round((correct / total) * 100.0, 1)
+    passed = score_pct >= 66.0
+
+    if DB_PATH.exists():
+        with sqlite3.connect(str(DB_PATH)) as conn:
+            cur = conn.cursor()
+            p_l = 0.85 if passed else 0.40
+            mem_s = 0.90 if passed else 0.70
+            eff_m = 85.0 if passed else 35.0
+            status = "MASTERED" if passed else "IN_PROGRESS"
+            now = datetime.now().isoformat()
+            cur.execute("""
+                INSERT INTO student_concept_state (
+                    student_id, concept_id, p_learned, memory_stability, mastery_score,
+                    definition_mastery, conceptual_mastery, application_mastery, numerical_mastery, experimental_mastery,
+                    attempt_count, status, last_interaction
+                ) VALUES (1, ?, ?, ?, ?, 85.0, 80.0, 75.0, 70.0, 65.0, 1, ?, ?)
+                ON CONFLICT(student_id, concept_id) DO UPDATE SET
+                    p_learned = excluded.p_learned,
+                    memory_stability = excluded.memory_stability,
+                    mastery_score = excluded.mastery_score,
+                    status = excluded.status,
+                    last_interaction = excluded.last_interaction,
+                    attempt_count = attempt_count + 1
+            """, (concept_id, p_l, mem_s, eff_m, status, now))
+            conn.commit()
+
+    return {
+        "status": "success",
+        "score_pct": score_pct,
+        "passed": passed,
+        "exempted_from_repetition": passed,
+        "new_mastery_score": 85.0 if passed else 35.0,
+        "new_status": "MASTERED" if passed else "IN_PROGRESS",
+        "message": "Demonstrated mastery! You are now exempt from beginner repetition." if passed else "Diagnostic recorded. Found specific gaps to address."
+    }
 
 @app.post("/api/ingest/upload")
 async def upload_and_ingest_book(
@@ -2675,6 +3202,137 @@ def benchmark_village_cycle(req: BenchmarkPayload):
 
 
 # ─────────────────────────────────────────────────────────────────────────────
+# ─────────────────────────────────────────────────────────────────────────────
+# VILLAGE COUNCIL OPERATIONAL AGENTS & TASK PIPELINE ENDPOINTS
+# ─────────────────────────────────────────────────────────────────────────────
+
+from backend.core.village_council import village_council
+
+class CouncilInvokePayload(BaseModel):
+    agent_id: str
+    params: Dict[str, Any] = {}
+
+@app.get("/api/village/council/agents")
+def get_council_agents():
+    """Returns all 12 operational Council Agents with execution history and building metadata."""
+    return {"agents": village_council.get_all_agents()}
+
+@app.get("/api/village/council/tasks")
+def get_council_tasks(limit: int = 25):
+    """Returns recent Chat -> Village operational tasks from SQLite."""
+    tasks = []
+    try:
+        with sqlite3.connect(str(village_council.db_path)) as conn:
+            conn.row_factory = sqlite3.Row
+            rows = conn.execute(
+                """
+                SELECT task_id, conversation_id, student_id, book_id, topic_id, concept_id,
+                       request_text, reason, selected_agent, status, output_reference_json,
+                       error_details, created_at, completed_at
+                FROM village_tasks
+                ORDER BY created_at DESC
+                LIMIT ?
+                """,
+                (limit,)
+            ).fetchall()
+            for r in rows:
+                item = dict(r)
+                try:
+                    item["output_reference"] = json.loads(item.pop("output_reference_json") or "{}")
+                except Exception:
+                    item["output_reference"] = {}
+                tasks.append(item)
+    except Exception as e:
+        logger.warning(f"Failed to query village_tasks: {e}")
+    return {"tasks": tasks}
+
+@app.post("/api/village/council/invoke")
+def invoke_council_agent(req: CouncilInvokePayload):
+    """Directly invokes the primary operational function of any of the 12 Council Agents."""
+    agent = village_council.get_agent(req.agent_id)
+    if not agent:
+        raise HTTPException(status_code=404, detail=f"Unknown Council Agent: {req.agent_id}")
+
+    p = req.params or {}
+    student_id = int(p.get("student_id", 1))
+    concept_id = str(p.get("concept_id", "EC_04"))
+    book_id = str(p.get("book_id", "1"))
+    topic_id = str(p.get("topic_id", "ncert_physics_class10_electricity"))
+
+    t0 = time.perf_counter()
+    try:
+        if req.agent_id == "governor":
+            result = agent.coordinate_intervention(student_id, {
+                "intent": p.get("intent", "CONFUSION"),
+                "concept_id": concept_id,
+                "message": p.get("message", "Manual Council check")
+            })
+        elif req.agent_id == "pedagogy":
+            result = agent.evaluate_pedagogical_safety(
+                student_answer=str(p.get("student_answer", "I think current gets used up")),
+                concept_id=concept_id,
+                is_test_active=bool(p.get("is_test_active", False))
+            )
+        elif req.agent_id == "documentation":
+            result = {"chunks": agent.retrieve_grounded_material(
+                book_id=book_id,
+                topic_id=topic_id,
+                query=str(p.get("query", concept_id)),
+                top_k=int(p.get("top_k", 2))
+            )}
+        elif req.agent_id == "student_brain":
+            result = agent.inspect_mastery(student_id=student_id, concept_id=concept_id)
+        elif req.agent_id == "simulation":
+            result = agent.prepare_circuit_simulation(
+                concept_id=concept_id,
+                target_voltage=float(p.get("target_voltage", 9.0))
+            )
+        elif req.agent_id == "qa":
+            result = agent.award_verified_learning_reward(
+                student_id=student_id,
+                evidence_strength=float(p.get("evidence_strength", 0.85)),
+                concept_id=concept_id
+            )
+        elif req.agent_id == "diagnostic":
+            result = agent.analyze_learning_gap(student_id=student_id, concept_id=concept_id)
+        elif req.agent_id == "coach":
+            result = agent.check_fatigue_and_wellness(
+                session_turn_count=int(p.get("session_turn_count", 6)),
+                elapsed_minutes=float(p.get("elapsed_minutes", 12.0))
+            )
+        elif req.agent_id == "evidence_engine":
+            result = agent.generate_parent_digest(student_id=student_id)
+        elif req.agent_id == "knowledge_graph":
+            result = {"next_objective": agent.get_next_topic_objective(
+                book_id=book_id,
+                topic_id=topic_id,
+                current_concept_id=concept_id
+            )}
+        elif req.agent_id == "hardware_bridge":
+            result = agent.ensure_activity_ready(
+                book_id=book_id,
+                topic_id=topic_id,
+                concept_id=concept_id,
+                activity_type=str(p.get("activity_type", "SIMULATION"))
+            )
+        elif req.agent_id == "resource_monitor":
+            result = agent.check_hardware_budget()
+        else:
+            result = agent.execute_task("MANUAL_INVOKE", p)
+
+        latency_ms = round((time.perf_counter() - t0) * 1000, 2)
+        village.dispatch_event(VillageEvent(
+            event_type="COUNCIL_ACTION_INVOKED",
+            source_agent="governor",
+            target_agent=req.agent_id,
+            payload={"agent_id": req.agent_id, "concept_id": concept_id, "latency_ms": latency_ms}
+        ))
+        return {"status": "success", "agent_id": req.agent_id, "latency_ms": latency_ms, "result": result}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Agent invocation failed: {e}")
+
+
+# ─────────────────────────────────────────────────────────────────────────────
 # CLASH OF CLANS-STYLE COGNITIVE VILLAGE GAME ENDPOINTS
 # ─────────────────────────────────────────────────────────────────────────────
 
@@ -2699,9 +3357,9 @@ def upgrade_village_building(req: BuildingUpgradeRequest):
         raise HTTPException(status_code=400, detail=str(e))
 
 @app.post("/api/village/game/collect")
-def collect_village_resources():
-    """Collects passively generated Gold and Mastery Spark."""
-    return village_game.collect_resources()
+def collect_village_resources(student_id: Optional[int] = Query(None)):
+    """Collects Gold and Mastery Spark scaled with recent learning evidence."""
+    return village_game.collect_resources(student_id=student_id)
 
 @app.delete("/api/village/game/villager/{villager_id}")
 def dismiss_village_resident(villager_id: int):
@@ -2759,7 +3417,17 @@ def set_active_topic_context(req: SwitchTopicRequest):
         default_concept=concept,
         knowledge_pack_id=req.knowledge_pack_id
     )
-    village_production.analyze_topic_needs(req.book_id, req.topic_id, req.student_id)
+    # Analyze topic needs and auto-request production for missing core activity types
+    needs = village_production.analyze_topic_needs(req.book_id, req.topic_id, req.student_id)
+    if needs and needs.get("missing_types"):
+        for missing_type in needs["missing_types"][:2]:  # Limit to 2 auto-requests to avoid overload
+            village_production.request_activity(
+                book_id=req.book_id,
+                topic_id=req.topic_id,
+                concept_id=concept,
+                activity_type=missing_type,
+                priority=2  # P2: Near-topic background priority
+            )
     return ctx
 
 class ActivityCompletionRequest(BaseModel):
@@ -2784,27 +3452,67 @@ def complete_activity(req: ActivityCompletionRequest):
     """
     gov = get_governor()
     now_dt = datetime.now()
-    session_id = req.session_id or f"act_{req.module_id}_{req.concept_id}_{int(time.time())}"
+    session_id = req.session_id or f"act_{req.module_id}_{req.concept_id}_{int(time.time())}_{uuid.uuid4().hex[:6]}"
 
     # 1. Update Student Brain mastery via authoritative Bayesian Evidence Engine
     state_before = gov.brain.get_concept_state(req.student_id, req.concept_id)
     score_norm = max(0.0, min(100.0, req.score if req.score is not None else 85.0))
     
     from backend.core.evidence_engine import LearningEvidence
+
+    # Canonical evidence-signal contract for activity completion:
+    #   score >= 80  -> ACTIVITY_SUCCESS    (full BKT success path)
+    #   score >= 40  -> PARTIAL_UNDERSTANDING (modest BKT gain, no full credit)
+    #   score >= 0   -> ACTIVITY_FAILURE    (BKT penalty path)
+    #   incomplete   -> ACTIVITY_INCOMPLETE (minimal BKT gain)
+    is_simulation = "sim" in req.module_id.lower() or req.activity_type == "SIMULATION"
+    is_quiz = "quiz" in req.module_id.lower() or req.activity_type == "QUIZ"
+
+    if score_norm >= 80.0:
+        sig_type = "SIMULATION_TARGET_REACHED" if is_simulation else "CONCEPTUAL_SUCCESS"
+        ev_source = "simulation_action" if is_simulation else "mcq_assessment"
+    elif score_norm >= 40.0:
+        sig_type = "PARTIAL_UNDERSTANDING"
+        ev_source = "simulation_action" if is_simulation else "mcq_assessment"
+    elif score_norm > 0:
+        sig_type = "ACTIVITY_FAILURE"
+        ev_source = "simulation_action" if is_simulation else "mcq_assessment"
+    else:
+        sig_type = "ACTIVITY_INCOMPLETE"
+        ev_source = "simulation_action" if is_simulation else "mcq_assessment"
+
     evidence = LearningEvidence(
         evidence_id=f"evi_act_{uuid.uuid4().hex[:10]}",
         interaction_id=session_id,
         student_id=req.student_id,
         concept_id=req.concept_id,
         skill_id=f"{req.concept_id}_applied",
-        source="SIMULATION_ACTION" if "sim" in req.module_id else "PRACTICE_CHALLENGE",
-        signal_type="CORRECT_CALCULATION" if score_norm >= 80.0 else "PARTIAL_UNDERSTANDING",
+        source=ev_source,
+        signal_type=sig_type,
         observation=f"Completed {req.module_id} with score {score_norm}%",
         strength=min(1.0, max(0.1, score_norm / 100.0)),
         confidence=0.9,
-        metadata=req.metrics,
+        metadata=req.metrics or {},
         timestamp=now_dt.isoformat()
     )
+    # Persist evidence to learning_evidence table via EvidenceEngine
+    ee = getattr(gov, "evidence_engine", getattr(gov, "evidence", None))
+    if ee:
+        try:
+            ee._persist(
+                interaction_id=session_id,
+                student_id=req.student_id,
+                session_id=session_id,
+                concept_id=req.concept_id,
+                interaction_type="ACTIVITY_COMPLETION",
+                raw_payload=outcome_dict if "outcome_dict" in locals() else {"module_id": req.module_id, "score": score_norm},
+                response_time=float(req.duration_seconds or 0.0),
+                hints=0,
+                evidence=evidence
+            )
+        except Exception as e:
+            logger.warning(f"Failed to persist evidence record: {e}")
+
     new_state = gov.brain.apply_evidence(evidence, timestamp=now_dt)
     new_mastery = new_state.get("mastery_score", state_before.get("mastery_score", 0.0))
 
@@ -2834,6 +3542,26 @@ def complete_activity(req: ActivityCompletionRequest):
             )
     except Exception as e:
         logger.warning(f"Activity outcome MCP memory error: {e}")
+
+    # 4. Dispatch learning feedback to Village circular event bus
+    try:
+        from backend.core.agent_village import village, VillageEvent
+        village.dispatch_event(VillageEvent(
+            event_type="ACTIVITY_COMPLETED",
+            source_agent="simulation" if is_simulation else "pedagogy",
+            target_agent="student_brain",
+            payload={
+                "student_id": req.student_id,
+                "concept_id": req.concept_id,
+                "module_id": req.module_id,
+                "activity_type": req.activity_type,
+                "score": score_norm,
+                "signal_type": sig_type,
+                "delta_mastery": round(new_mastery - state_before.get("mastery_score", 0.0), 2)
+            }
+        ))
+    except Exception as e:
+        logger.warning(f"Village event dispatch error on activity complete: {e}")
 
     return {
         "status": "COMPLETED",
@@ -3067,6 +3795,51 @@ def serve_spa_root():
         return FileResponse(str(index_file))
     return {"message": "OneBuk / IAECLS Cognitive API Gateway is operational."}
 
+
+# SPA catch-all moved to the end of main.py
+
+
+@app.on_event("startup")
+def setup_village_subscribers():
+    try:
+        from backend.core.agent_village import village, VillageEvent
+        def on_act_completed(evt: VillageEvent):
+            logger.info(f"[Village Bus Subscriber] Student {evt.payload.get('student_id')} completed {evt.payload.get('module_id')} -> Mastery Delta: {evt.payload.get('delta_mastery')}")
+        village.subscribe("ACTIVITY_COMPLETED", on_act_completed)
+
+        def on_prod_completed(evt: VillageEvent):
+            logger.info(f"[Village Bus Subscriber] Production ready: {evt.payload.get('activity_id')} ({evt.payload.get('activity_type')}) for concept {evt.payload.get('concept_id')}")
+        village.subscribe("PRODUCTION_JOB_COMPLETED", on_prod_completed)
+
+        def on_turn_completed(evt: VillageEvent):
+            logger.info(f"[Village Bus Subscriber] Turn completed: Student {evt.payload.get('student_id')} for {evt.payload.get('concept_id')} in {evt.payload.get('total_turn_ms')}ms")
+        village.subscribe("TURN_COMPLETED", on_turn_completed)
+        logger.info("[Village Bus] Subscribers successfully registered.")
+    except Exception as e:
+        logger.warning(f"Failed to register village subscribers: {e}")
+
+@app.get("/api/learner/twin/{student_id}")
+def get_student_cognitive_twin(student_id: int):
+    """Returns the multi-dimensional Digital Cognitive Twin profile for the student."""
+    gov = get_governor()
+    return gov.brain.get_cognitive_twin_profile(student_id)
+
+class PlanSimulationRequest(BaseModel):
+    target_concepts: List[str]
+    hours_per_week: float = 5.0
+    duration_weeks: int = 4
+
+@app.post("/api/learner/twin/{student_id}/simulate-plan")
+def simulate_twin_study_plan(student_id: int, req: PlanSimulationRequest):
+    """Simulates a hypothetical study plan in an isolated sandbox without mutating real evidence."""
+    from backend.core.twin_sandbox import TwinSandbox
+    sandbox = TwinSandbox(DB_PATH)
+    return sandbox.simulate_study_plan(
+        student_id=student_id,
+        target_concepts=req.target_concepts,
+        hours_per_week=req.hours_per_week,
+        duration_weeks=req.duration_weeks
+    )
 
 @app.get("/{full_path:path}")
 def serve_spa_client(full_path: str):

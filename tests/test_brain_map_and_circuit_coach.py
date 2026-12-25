@@ -55,7 +55,7 @@ def test_brain_map_topic_filter_all(client):
     assert len(data["nodes"]) > 20
     assert "available_chapters" in data
     assert "Optics" in data["available_chapters"]
-    assert "Electric Circuits" in data["available_chapters"]
+    assert "Electric Current & Circuits" in data["available_chapters"] or "Electric Circuits" in data["available_chapters"]
 
 def test_circuit_state_aware_coach(client):
     """Verifies that the Socratic Coach is aware of live circuit parameters and answers intelligently."""

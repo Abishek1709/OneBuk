@@ -5,6 +5,7 @@ import { BrambleModel } from './BrambleModel';
 import { BrambleBrainFSM, PetState } from './BrambleBrainFSM';
 import { brambleAudio } from './BrambleAudio';
 import { wellnessService } from './BrambleWellnessService';
+import MiniDragonSprite from './MiniDragonSprite';
 import {
   Heart,
   Droplets,
@@ -24,7 +25,7 @@ import {
   Award
 } from 'lucide-react';
 
-export const DesktopPetOverlay = () => {
+const FullDesktopPetOverlay = () => {
   const mountRef = useRef(null);
   const fsmRef = useRef(null);
   const modelRef = useRef(null);
@@ -638,8 +639,7 @@ export const DesktopPetOverlay = () => {
             {/* Header with Mute & Title */}
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '6px', borderBottom: '1px solid rgba(51, 65, 85, 0.6)' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 700, color: '#34d399' }}>
-                <span>🐲</span>
-                <span>Bramble AI Companion</span>
+                <span>Bramble Companion</span>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                 <a
@@ -858,28 +858,28 @@ export const DesktopPetOverlay = () => {
           </div>
         )}
 
-        {/* Minimized Dock Button */}
+        {/* Clean OS Dock Button */}
         <button
           onClick={() => setDockOpen(!dockOpen)}
           style={{
             display: 'flex',
             alignItems: 'center',
-            gap: '6px',
-            background: 'linear-gradient(135deg, #059669 0%, #0f766e 100%)',
-            border: '1px solid rgba(52, 211, 153, 0.5)',
-            color: '#ffffff',
-            padding: '7px 12px',
-            borderRadius: '16px',
-            boxShadow: '0 8px 24px rgba(0, 0, 0, 0.5)',
+            gap: '7px',
+            background: '#FAF9F5',
+            border: '1px solid #CCC6BA',
+            color: '#22252A',
+            padding: '7px 13px',
+            borderRadius: '8px',
+            boxShadow: '0 4px 12px rgba(34, 37, 42, 0.12)',
             fontSize: '12px',
-            fontWeight: 700,
+            fontWeight: 600,
             cursor: 'pointer',
-            transition: 'transform 0.15s ease'
+            transition: 'all 0.15s ease'
           }}
         >
-          <span style={{ fontSize: '14px' }}>🐲</span>
+          <span style={{ width: '8px', height: '8px', borderRadius: '99px', background: '#3B6E5C' }} />
           <span>Bramble</span>
-          {dockOpen ? <ChevronDown size={14} /> : <ChevronUp size={14} />}
+          {dockOpen ? <ChevronDown size={14} color="#5C626B" /> : <ChevronUp size={14} color="#5C626B" />}
         </button>
       </div>
         </>
@@ -887,3 +887,29 @@ export const DesktopPetOverlay = () => {
     </>
   );
 };
+
+export const DesktopPetOverlay = () => {
+  const [lumiMode, setLumiMode] = useState(() => {
+    return localStorage.getItem('onebuk_lumi_mode') || 'active';
+  });
+
+  useEffect(() => {
+    const handleLumiMode = (e) => {
+      if (e.detail) {
+        setLumiMode(e.detail);
+        localStorage.setItem('onebuk_lumi_mode', e.detail);
+      }
+    };
+    window.addEventListener('onebuk:lumi:mode', handleLumiMode);
+    return () => window.removeEventListener('onebuk:lumi:mode', handleLumiMode);
+  }, []);
+
+
+
+  if (lumiMode === 'off') {
+    return null;
+  }
+
+  return <FullDesktopPetOverlay />;
+};
+

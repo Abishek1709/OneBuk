@@ -45,13 +45,83 @@ class VillageProductionEngine:
     Continuous background production and orchestration engine.
     Ensures missing experiences for the active topic are dynamically created, validated,
     and deposited in the ActivityRegistry without overloading the Pi 4.
+    
+    Jobs are persisted in SQLite so they survive restarts.
+    A bounded worker thread pool (max 1 concurrent) prevents unbounded thread creation.
     """
+
+    MAX_CONCURRENT_WORKERS = 1  # Bounded for Pi 4
 
     def __init__(self, ollama_url: str = "http://127.0.0.1:11434", model_name: str = "gemma3:1b"):
         self.ollama_url = ollama_url
         self.model_name = model_name
         self.jobs: Dict[str, ProductionJob] = {}
         self.is_conversing: bool = False  # Set to True during live Socratic Coach streaming to yield CPU
+        self._active_workers: int = 0
+        self._worker_lock = threading.Lock()
+        self._init_jobs_table()
+        self._recover_stale_jobs()
+
+    def _init_jobs_table(self):
+        """Create SQLite table for persistent job tracking."""
+        db_path = Path(__file__).resolve().parent.parent.parent / "DATABASE" / "onebuk.db"
+        db_path.parent.mkdir(parents=True, exist_ok=True)
+        import sqlite3
+        conn = sqlite3.connect(str(db_path))
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS village_production_jobs (
+                job_id TEXT PRIMARY KEY,
+                book_id TEXT NOT NULL,
+                topic_id TEXT NOT NULL,
+                concept_id TEXT NOT NULL,
+                activity_type TEXT NOT NULL,
+                priority INTEGER DEFAULT 1,
+                status TEXT DEFAULT 'PENDING',
+                error_msg TEXT,
+                generation_method TEXT,
+                created_at REAL,
+                updated_at REAL
+            )
+        """)
+        conn.commit()
+        conn.close()
+
+    def _persist_job(self, job: ProductionJob, generation_method: str = None):
+        """Write job state to SQLite."""
+        db_path = Path(__file__).resolve().parent.parent.parent / "DATABASE" / "onebuk.db"
+        import sqlite3
+        conn = sqlite3.connect(str(db_path))
+        conn.execute("""
+            INSERT OR REPLACE INTO village_production_jobs
+            (job_id, book_id, topic_id, concept_id, activity_type, priority, status, error_msg, generation_method, created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """, (job.job_id, job.book_id, job.topic_id, job.concept_id, job.activity_type,
+              job.priority, job.status, job.error_msg, generation_method, job.created_at, __import__('time').time()))
+        conn.commit()
+        conn.close()
+
+    def _recover_stale_jobs(self):
+        """On startup, mark any GENERATING/VALIDATING jobs as FAILED (stale)."""
+        db_path = Path(__file__).resolve().parent.parent.parent / "DATABASE" / "onebuk.db"
+        import sqlite3
+        try:
+            conn = sqlite3.connect(str(db_path))
+            conn.execute("""
+                UPDATE village_production_jobs
+                SET status = 'FAILED', error_msg = 'Stale: server restarted during generation'
+                WHERE status IN ('GENERATING', 'VALIDATING', 'PENDING')
+            """)
+            # Also fix stale activity_registry entries
+            conn.execute("""
+                UPDATE activity_registry
+                SET status = 'FAILED'
+                WHERE status IN ('GENERATING', 'VALIDATING')
+            """)
+            conn.commit()
+            conn.close()
+            logger.info("Recovered stale production jobs on startup")
+        except Exception as e:
+            logger.warning(f"Stale job recovery notice: {e}")
 
     def set_conversing_state(self, active: bool):
         """Yield background generation when student is actively chatting in Learn."""
@@ -79,12 +149,34 @@ class VillageProductionEngine:
             status="PENDING"
         )
         self.jobs[job_id] = job
+        self._persist_job(job)
         logger.info(f"Enqueued Village production job: {job_id} (Priority {priority})")
 
-        # Process in background thread so POST returns immediately
-        thread = threading.Thread(target=self._process_job, args=(job,), daemon=True)
-        thread.start()
+        # Process in bounded background thread so POST returns immediately
+        with self._worker_lock:
+            if self._active_workers < self.MAX_CONCURRENT_WORKERS:
+                self._active_workers += 1
+                thread = threading.Thread(target=self._bounded_process_job, args=(job,), daemon=True)
+                thread.start()
+            else:
+                logger.info(f"Worker limit reached; job {job_id} queued for later processing")
         return job_id
+
+    def _bounded_process_job(self, job: ProductionJob):
+        """Wrapper that processes a job and sequentially drains any pending jobs in the queue."""
+        try:
+            self._process_job(job)
+        finally:
+            next_job = None
+            with self._worker_lock:
+                for j in self.jobs.values():
+                    if j.status == "PENDING" and j.job_id != job.job_id:
+                        next_job = j
+                        break
+                if not next_job:
+                    self._active_workers = max(0, self._active_workers - 1)
+            if next_job:
+                self._bounded_process_job(next_job)
 
     def get_active_jobs(self) -> List[Dict[str, Any]]:
         """Returns all in-progress Village production jobs for the navbar status indicator."""
@@ -237,6 +329,7 @@ class VillageProductionEngine:
             return
 
         job.status = "GENERATING"
+        self._persist_job(job)
         act_id = f"act_{job.activity_type.lower()}_{uuid.uuid4().hex[:8]}"
 
         try:
@@ -260,6 +353,7 @@ class VillageProductionEngine:
 
             # Validation Gate
             job.status = "VALIDATING"
+            self._persist_job(job)
             activity_registry.update_status(act_id, "VALIDATING")
 
             is_valid, validation_err = self._validate_activity(job.activity_type, payload)
@@ -271,12 +365,25 @@ class VillageProductionEngine:
             # Mark READY
             activity_registry.update_status(act_id, "READY", payload=payload)
             job.status = "COMPLETED"
+            gen_method = "GEMMA_GENERATED" if payload.get("_source") != "deterministic" else "DETERMINISTIC_FALLBACK"
+            self._persist_job(job, generation_method=gen_method)
+            try:
+                from backend.core.agent_village import village, VillageEvent
+                village.dispatch_event(VillageEvent(
+                    event_type="PRODUCTION_JOB_COMPLETED",
+                    source_agent="simulation" if job.activity_type == "SIMULATION" else "pedagogy",
+                    target_agent="governor",
+                    payload={"job_id": job.job_id, "activity_id": act_id, "concept_id": job.concept_id, "activity_type": job.activity_type, "generation_method": gen_method}
+                ))
+            except Exception as e:
+                logger.warning(f"Village event dispatch error: {e}")
             logger.info(f"Village production successfully completed: {act_id} for {job.topic_id}")
 
         except Exception as e:
             logger.error(f"Error processing Village production job {job.job_id}: {e}", exc_info=True)
             job.status = "FAILED"
             job.error_msg = str(e)
+            self._persist_job(job)
             activity_registry.update_status(act_id, "FAILED")
 
     def _generate_activity_payload(self, job: ProductionJob) -> Dict[str, Any]:
@@ -326,8 +433,20 @@ class VillageProductionEngine:
         return True, None
 
     def _build_generation_prompt(self, job: ProductionJob) -> str:
+        textbook_context = ""
+        try:
+            from backend.core.book_retriever import BookDatabaseRetriever
+            retriever = BookDatabaseRetriever(book_id=job.book_id or "39", topic_id=job.topic_id)
+            chunks = retriever.retrieve(query=f"{job.concept_id} activity explanation", top_k=2, active_concept_id=job.concept_id)
+            if chunks:
+                textbook_context = "\n".join(f"Textbook Excerpt ({c.citation}):\n{c.content[:400]}" for c in chunks)
+        except Exception:
+            pass
+
+        context_clause = f"\nTEXTBOOK CURRICULUM CONTEXT:\n{textbook_context}\n" if textbook_context else ""
+
         return f"""You are OneBuk's Activity Production Engine.
-Generate an educational {job.activity_type} for Class 10 students learning {job.topic_id} (Concept: {job.concept_id}).
+Generate an educational {job.activity_type} for Class 10 students learning {job.topic_id} (Concept: {job.concept_id}).{context_clause}
 Respond ONLY with valid JSON (no markdown formatting, no commentary).
 Format:
 {{
@@ -340,11 +459,11 @@ Format:
     {{"text": "Option 1", "is_correct": false, "hint": "Explanation why"}},
     {{"text": "Option 2", "is_correct": true, "hint": "Why this is correct"}}
   ],
-  "engine_type": "circuit/optics/lorentz (if SIMULATION)",
-  "prompt": "Instructions for the student"
+  "engine_type": "circuit/optics/lorentz/matter (if SIMULATION)",
+  "prompt": "Instructions for the student",
+  "textbook_citation": "Class textbook reference"
 }}"""
-
-    def _call_ollama(self, prompt: str, timeout: int = 30) -> str:
+    def _call_ollama(self, prompt: str, timeout: int = 10) -> str:
         try:
             req = urllib.request.Request(
                 f"{self.ollama_url}/api/generate",
@@ -379,6 +498,11 @@ Format:
         return None
 
     def _generate_deterministic_fallback(self, job: ProductionJob) -> Dict[str, Any]:
+        res = self._build_deterministic_payload(job)
+        res["_source"] = "deterministic"
+        return res
+
+    def _build_deterministic_payload(self, job: ProductionJob) -> Dict[str, Any]:
         """Provides instant, verified educational activities when local LLM is busy or unavailable."""
         c = job.concept_id.upper()
         t = job.topic_id.lower()

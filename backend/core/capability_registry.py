@@ -181,7 +181,7 @@ class VillageCapabilityRegistry:
             ModuleCapability(
                 module_id="f17_formula_forge",
                 name="Formula Forge",
-                supported_subjects=["Science", "Physics", "Mathematics"],
+                supported_subjects=["Science", "Physics", "Chemistry", "Mathematics"],
                 supported_activity_types=["FORMULA_DRILL", "EQUATION_BALANCING"],
                 topic_scope="TOPIC_BOUND",
                 execution_route="/formula",

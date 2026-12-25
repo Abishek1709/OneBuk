@@ -8,6 +8,7 @@ retrieval scope, and learner state reference across service and API boundaries.
 
 import json
 import sqlite3
+from enum import Enum
 from pathlib import Path
 from typing import Dict, Any, Optional, List
 from datetime import datetime, timezone
@@ -15,6 +16,20 @@ from pydantic import BaseModel, Field, model_validator
 
 ROOT_DIR = Path(__file__).resolve().parent.parent.parent
 DB_PATH = ROOT_DIR / "DATABASE" / "onebuk.db"
+
+
+class ConversationLifecycleStage(str, Enum):
+    """Authoritative state lifecycle transitions across teaching turns."""
+    READY = "READY"
+    INTENT_RESOLVED = "INTENT_RESOLVED"
+    LEARNING_NEED_RESOLVED = "LEARNING_NEED_RESOLVED"
+    TEACHING_PLAN_SELECTED = "TEACHING_PLAN_SELECTED"
+    CONTENT_GROUNDED = "CONTENT_GROUNDED"
+    RESPONSE_VALIDATED = "RESPONSE_VALIDATED"
+    RESPONSE_RENDERED = "RESPONSE_RENDERED"
+    WAITING_FOR_STUDENT = "WAITING_FOR_STUDENT"
+    RESPONSE_EVALUATED = "RESPONSE_EVALUATED"
+    NEXT_STEP_SELECTED = "NEXT_STEP_SELECTED"
 
 
 class ActiveLearningContext(BaseModel):
@@ -42,11 +57,76 @@ class ActiveLearningContext(BaseModel):
     current_task_id: Optional[str] = None
     current_activity_id: Optional[str] = None
     learning_goal: Optional[str] = "CURRICULUM_MASTERY"
+    lifecycle_stage: str = ConversationLifecycleStage.READY.value
     teaching_state: Dict[str, Any] = Field(default_factory=dict)
     suggested_activity: Optional[Dict[str, Any]] = None
     activity_state: str = "IDLE"
     last_completed_activity: Optional[Dict[str, Any]] = None
     updated_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+
+    def transition_lifecycle(self, stage: ConversationLifecycleStage | str) -> None:
+        """Transitions the conversation lifecycle state."""
+        val = stage.value if isinstance(stage, ConversationLifecycleStage) else str(stage)
+        self.lifecycle_stage = val
+        self.teaching_state["lifecycle_stage"] = val
+        self.updated_at = datetime.now(timezone.utc).isoformat()
+
+    def set_pending_check(self, question: str, concept_id: str, objective: str = "") -> None:
+        """Sets a pending understanding-check question."""
+        self.teaching_state["pending_check_question"] = question
+        self.teaching_state["pending_check_concept"] = concept_id
+        self.teaching_state["pending_check_objective"] = objective
+        self.teaching_state["check_answered"] = False
+        self.transition_lifecycle(ConversationLifecycleStage.WAITING_FOR_STUDENT)
+
+    def clear_pending_check(self) -> None:
+        """Clears the pending check question once answered or dismissed."""
+        self.teaching_state.pop("pending_check_question", None)
+        self.teaching_state.pop("pending_check_concept", None)
+        self.teaching_state.pop("pending_check_objective", None)
+        self.teaching_state["check_answered"] = True
+
+    def record_explanation(self, concept_id: str, strategy: str, analogy: Optional[str] = None) -> None:
+        """Records the explanation and tracks recently used analogies to prevent repeats."""
+        self.teaching_state["last_concept_explained"] = concept_id
+        self.teaching_state["last_teaching_strategy"] = strategy
+        if analogy:
+            analogies = self.teaching_state.get("recently_used_analogies", [])
+            if analogy not in analogies:
+                analogies.append(analogy)
+            self.teaching_state["recently_used_analogies"] = analogies[-5:]
+
+    def get_ordered_objectives(self) -> List[Dict[str, Any]]:
+        """Returns ordered curriculum objectives for the active topic."""
+        return self.teaching_state.get("ordered_objectives", [])
+
+    def set_ordered_objectives(self, objectives: List[Dict[str, Any]]) -> None:
+        """Sets the ordered curriculum objectives."""
+        self.teaching_state["ordered_objectives"] = objectives
+
+    def advance_objective(self) -> Optional[str]:
+        """Advances to the next ordered objective in the active chapter/topic."""
+        objectives = self.get_ordered_objectives()
+        if not objectives:
+            return None
+        current_cid = self.concept_id
+        found_current = False
+        next_cid = None
+        for obj in objectives:
+            cid = obj.get("concept_id")
+            if found_current:
+                next_cid = cid
+                break
+            if cid == current_cid:
+                found_current = True
+        if next_cid:
+            self.concept_id = next_cid
+            self.current_concept_id = next_cid
+            self.lesson_id = next_cid
+            self.teaching_state["current_concept_id"] = next_cid
+            self.transition_lifecycle(ConversationLifecycleStage.NEXT_STEP_SELECTED)
+            return next_cid
+        return None
 
     @model_validator(mode="before")
     @classmethod
@@ -122,6 +202,14 @@ class ActiveContextStore:
                     activity_state TEXT DEFAULT 'IDLE',
                     last_completed_activity_json TEXT,
                     updated_at TEXT NOT NULL
+                );
+            """)
+            conn.execute("""
+                CREATE TABLE IF NOT EXISTS suspended_learning_contexts (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    student_id INTEGER NOT NULL,
+                    context_json TEXT NOT NULL,
+                    suspended_at TEXT NOT NULL
                 );
             """)
             # Auto-migrate columns if old schema exists
@@ -213,6 +301,7 @@ class ActiveContextStore:
                     current_task_id=d.get("current_task_id"),
                     current_activity_id=d.get("current_activity_id"),
                     learning_goal=d.get("learning_goal") or "CURRICULUM_MASTERY",
+                    lifecycle_stage=teaching_state.get("lifecycle_stage", ConversationLifecycleStage.READY.value),
                     teaching_state=teaching_state,
                     suggested_activity=suggested_activity,
                     activity_state=d.get("activity_state") or "IDLE",
@@ -404,6 +493,85 @@ class ActiveContextStore:
             last_completed_activity=None
         )
         return self.save_context(new_ctx)
+
+    def activate_context(
+        self,
+        student_id: int,
+        book_id: str,
+        topic_id: str,
+        concept_id: Optional[str] = None,
+        chapter_id: Optional[str] = None,
+        topic_label: Optional[str] = None,
+        subject: Optional[str] = None
+    ) -> ActiveLearningContext:
+        """Explicit lifecycle method: Activates a new context for the learner."""
+        ctx = self.switch_topic(
+            student_id=student_id,
+            book_id=book_id,
+            topic_id=topic_id,
+            topic_label=topic_label,
+            subject=subject,
+            chapter_id=chapter_id,
+            default_concept=concept_id
+        )
+        ctx.activity_state = "ACTIVE"
+        return self.save_context(ctx)
+
+    def update_context(
+        self,
+        student_id: int,
+        **kwargs: Any
+    ) -> ActiveLearningContext:
+        """Explicit lifecycle method: Selectively updates fields on the active context."""
+        ctx = self.get_context(student_id)
+        for key, val in kwargs.items():
+            if hasattr(ctx, key) and val is not None:
+                setattr(ctx, key, val)
+        return self.save_context(ctx)
+
+    def suspend_context(self, student_id: int) -> bool:
+        """Explicit lifecycle method: Suspends the active context, snapshotting it to DB."""
+        ctx = self.get_context(student_id)
+        ctx_json = ctx.json()
+        now_str = datetime.now(timezone.utc).isoformat()
+        try:
+            with self._get_conn() as conn:
+                conn.execute(
+                    "INSERT INTO suspended_learning_contexts (student_id, context_json, suspended_at) VALUES (?, ?, ?)",
+                    (student_id, ctx_json, now_str)
+                )
+            ctx.activity_state = "SUSPENDED"
+            self.save_context(ctx)
+            return True
+        except Exception as e:
+            print(f"⚠️ suspend_context error: {e}")
+            return False
+
+    def restore_context(self, student_id: int) -> Optional[ActiveLearningContext]:
+        """Explicit lifecycle method: Restores the most recently suspended context."""
+        try:
+            with self._get_conn() as conn:
+                row = conn.execute(
+                    "SELECT context_json FROM suspended_learning_contexts WHERE student_id = ? ORDER BY id DESC LIMIT 1",
+                    (student_id,)
+                ).fetchone()
+                if row and row["context_json"]:
+                    data = json.loads(row["context_json"])
+                    ctx = ActiveLearningContext(**data)
+                    ctx.activity_state = "ACTIVE"
+                    return self.save_context(ctx)
+        except Exception as e:
+            print(f"⚠️ restore_context error: {e}")
+        return None
+
+    def clear_invalid_context(self, student_id: int) -> ActiveLearningContext:
+        """Explicit lifecycle method: Clears corrupted context and restores valid baseline."""
+        try:
+            with self._get_conn() as conn:
+                conn.execute("DELETE FROM active_learning_contexts WHERE student_id = ?", (student_id,))
+        except Exception:
+            pass
+        return self.get_context(student_id)
 
 
 active_context_store = ActiveContextStore()

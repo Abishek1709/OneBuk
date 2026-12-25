@@ -37,24 +37,29 @@ export default function LessonEnvironmentPage() {
   const { activeContext, switchTopic } = useTopic();
 
   // Resolve bookId and lessonId from URL or fallback to activeContext
-  const rawBookId = params.bookId || activeContext?.bookId || 'science';
   const rawLessonId = params.lessonId || params.conceptId || activeContext?.activeConceptId || 'EC_05';
+  const rawBookId = params.bookId || (rawLessonId.startsWith('MATT') ? 'science_matter' : activeContext?.bookId) || 'science';
 
   // Identify domain from active context or ID prefixes
+  const isTargetMatter = rawLessonId.startsWith('MATT') || String(rawBookId) === 'science_matter';
   const isTargetMath = rawLessonId.startsWith('QUAD') || rawLessonId.startsWith('MATH') || activeContext?.subject === 'Mathematics' || String(rawBookId) === '2';
   const isTargetHistory = rawLessonId.startsWith('FR') || rawLessonId.startsWith('SST') || activeContext?.subject === 'Social Science' || activeContext?.subject === 'History' || String(rawBookId) === '3';
 
   // Dynamic book fallback based on target domain
-  const defaultBook = isTargetMath 
+  const defaultBook = isTargetMatter
+    ? (CURRICULUM_BOOKS.find(b => b.id === 'science_matter') || CURRICULUM_BOOKS[0])
+    : isTargetMath 
     ? { id: '2', title: 'NCERT Class 10 Mathematics', subject: 'Mathematics', chapterNum: 'Geometry & Quadrilaterals' }
     : isTargetHistory
     ? { id: '3', title: 'NCERT Class 10 Social Science - History', subject: 'Social Science', chapterNum: 'The French Revolution' }
     : CURRICULUM_BOOKS[0];
 
-  // Match book across curriculum
-  const activeBook = CURRICULUM_BOOKS.find(b => 
+  // Match book across curriculum: check if any book contains this lesson first
+  const activeBook = (rawLessonId && CURRICULUM_BOOKS.find(b => 
+    b.topics && b.topics.some(t => t.defaultConcept === rawLessonId || t.id === rawLessonId)
+  )) || CURRICULUM_BOOKS.find(b => 
     b.id === rawBookId || 
-    (b.topics && b.topics.some(t => t.id === rawBookId || t.defaultConcept === rawLessonId || t.id === rawLessonId))
+    (b.topics && b.topics.some(t => t.id === rawBookId))
   ) || defaultBook;
 
   // Match lesson within book or dynamically synthesize for Math / History / Uploaded
@@ -164,7 +169,7 @@ export default function LessonEnvironmentPage() {
   const isMath = targetConceptId.startsWith('QUAD') || targetConceptId.startsWith('MATH') || (activeBook.subject || '').toLowerCase().includes('math');
   const isHistory = targetConceptId.startsWith('FR') || targetConceptId.startsWith('SST') || (activeBook.subject || '').toLowerCase().includes('hist') || (activeBook.subject || '').toLowerCase().includes('social');
 
-  const lessonMeta = isMatter ? {
+  const lessonMeta = (LESSON_PHYSICS_META[targetConceptId] || LESSON_PHYSICS_META[activeLesson.id]) ? (LESSON_PHYSICS_META[targetConceptId] || LESSON_PHYSICS_META[activeLesson.id]) : isMatter ? {
     formula: 'KE = 3/2 k_B T  |  States: Solid → Liquid → Gas',
     conceptPrinciple: activeLesson.desc || 'Matter is composed of discrete particles in perpetual motion. Temperature directly measures average particle kinetic energy and dictates state transitions.',
     companionHint: `Let's investigate the kinetic particle model of matter with ${activeLesson.title}! Observe how temperature dictates particle velocity and phase changes.`
@@ -206,7 +211,15 @@ export default function LessonEnvironmentPage() {
   };
 
   // Practice Question for this lesson (strictly topic-bound, zero cross-topic leakage)
-  const practiceQuestion = isMath ? {
+  const practiceQuestion = isMatter ? {
+    question: `When a crystal of potassium permanganate or a drop of ink is placed in water, color spreads throughout without stirring. Which principle does this demonstrate?`,
+    options: [
+      { text: "Particles of matter are continuously moving and diffuse into spaces between liquid particles", isCorrect: true, explanation: "Correct! The spontaneous intermixing of particles of two different types of matter is called diffusion, driven by continuous thermal kinetic energy." },
+      { text: "Particles of matter are completely static at room temperature", isCorrect: false, explanation: "Incorrect. Particles of matter possess continuous kinetic energy and random motion that increases with temperature." },
+      { text: "Liquid particles have zero space between them", isCorrect: false, explanation: "Incorrect. Liquid particles have intermolecular spaces allowing solute particles to fit between them." },
+      { text: "Diffusion only occurs when an external electrical current is applied", isCorrect: false, explanation: "Incorrect. Diffusion is an intrinsic thermal kinetic phenomenon, requiring no external electricity." }
+    ]
+  } : isMath ? {
     question: `In any convex quadrilateral ABCD, what is the sum of all four interior angles (∠A + ∠B + ∠C + ∠D)?`,
     options: [
       { text: "360° (or 4 right angles)", isCorrect: true, explanation: "Correct! By drawing a diagonal, the quadrilateral is divided into two triangles, each having an angle sum of 180°: 180° + 180° = 360°." },
@@ -256,385 +269,221 @@ export default function LessonEnvironmentPage() {
     ]
   };
 
+  const OS = {
+    bg: '#F4F2EC',
+    sidebar: '#EAE7DF',
+    card: '#FAF9F5',
+    border: '#DDD8CE',
+    text: '#22252A',
+    muted: '#5C626B',
+    subtle: '#828891',
+    accent: '#3B6E5C',
+    accentText: '#FAF9F5'
+  };
+
   return (
     <div style={{
       display: 'flex',
       flexDirection: 'column',
-      height: 'calc(100vh - 60px)',
-      background: 'var(--ob-bg-main, #0a0d14)',
-      color: 'var(--ob-text-primary, #ffffff)',
-      overflow: 'hidden'
+      height: 'calc(100vh - 56px)',
+      background: OS.bg,
+      color: OS.text,
+      overflow: 'hidden',
+      fontFamily: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
     }}>
-      {/* ── 1. Top Breadcrumb & Lesson Navigation Ribbon ── */}
-      <div style={{
-        height: '52px',
-        background: 'var(--ob-bg-surface-elevated, #101522)',
-        borderBottom: '1px solid var(--ob-border-subtle, rgba(255,255,255,0.08))',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        padding: '0 1.25rem',
-        flexShrink: 0
-      }}>
-        {/* Breadcrumbs */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.82rem' }}>
-          <Link to="/" style={{ color: 'var(--ob-text-muted, #8B96AB)', textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '4px' }}>
-            <ArrowLeft size={15} />
-            <span>Home</span>
-          </Link>
-          <span style={{ color: 'rgba(255,255,255,0.2)' }}>/</span>
-          <span style={{ color: 'var(--ob-text-secondary, #8B96AB)' }}>{activeBook.title.split('—')[1] || activeBook.title}</span>
-          <span style={{ color: 'rgba(255,255,255,0.2)' }}>/</span>
-          <span style={{ color: 'var(--ob-accent-primary, #4C7DFF)', fontWeight: 700 }}>
-            Lesson {activeLesson.num}: {activeLesson.title}
-          </span>
-        </div>
-
-        {/* Lesson Stepper Controls */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-          <button
-            disabled={!prevLesson}
-            onClick={() => goToLesson(prevLesson)}
-            title={prevLesson ? `Previous: ${prevLesson.title}` : 'First lesson in chapter'}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '4px',
-              padding: '5px 10px',
-              borderRadius: '6px',
-              border: '1px solid var(--ob-border-subtle, rgba(255,255,255,0.1))',
-              background: 'rgba(255,255,255,0.03)',
-              color: prevLesson ? '#fff' : 'rgba(255,255,255,0.25)',
-              fontSize: '0.75rem',
-              cursor: prevLesson ? 'pointer' : 'default',
-              fontWeight: 600
-            }}
-          >
-            <ChevronLeft size={14} />
-            <span>Prev</span>
-          </button>
-
-          <span style={{
-            fontSize: '0.75rem',
-            color: 'var(--ob-text-muted, #8B96AB)',
-            padding: '0 4px',
-            fontVariantNumeric: 'tabular-nums'
-          }}>
-            {lessonIndex + 1} / {lessons.length}
-          </span>
-
-          <button
-            disabled={!nextLesson}
-            onClick={() => goToLesson(nextLesson)}
-            title={nextLesson ? `Next: ${nextLesson.title}` : 'Last lesson in chapter'}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '4px',
-              padding: '5px 10px',
-              borderRadius: '6px',
-              border: '1px solid var(--ob-border-subtle, rgba(255,255,255,0.1))',
-              background: 'rgba(255,255,255,0.03)',
-              color: nextLesson ? '#fff' : 'rgba(255,255,255,0.25)',
-              fontSize: '0.75rem',
-              cursor: nextLesson ? 'pointer' : 'default',
-              fontWeight: 600
-            }}
-          >
-            <span>Next</span>
-            <ChevronRight size={14} />
-          </button>
-        </div>
-      </div>
-
-      {/* ── 2. Contextual Activity Tab Switcher ── */}
+      {/* SINGLE UNIFIED LEARN OS BAR */}
       <div style={{
         height: '46px',
-        background: 'rgba(255,255,255,0.02)',
-        borderBottom: '1px solid var(--ob-border-subtle, rgba(255,255,255,0.06))',
+        background: OS.sidebar,
+        borderBottom: `1px solid ${OS.border}`,
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
-        padding: '0 1.25rem',
-        flexShrink: 0
+        padding: '0 18px',
+        flexShrink: 0,
+        gap: '12px'
       }}>
-        {/* Activity Tabs */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+        {/* Left: Breadcrumb */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12px', minWidth: 0 }}>
+          <Link to="/" style={{ color: OS.muted, textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '4px', fontWeight: 600 }}>
+            <ArrowLeft size={14} />
+            <span>Home</span>
+          </Link>
+          <span style={{ color: OS.subtle }}>/</span>
+          <span style={{ color: OS.muted, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '180px' }}>
+            {activeBook.title.split('—')[1] || activeBook.title}
+          </span>
+          <span style={{ color: OS.subtle }}>/</span>
+          <span style={{ color: OS.text, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+            {activeLesson.num}. {activeLesson.title}
+          </span>
+        </div>
+
+        {/* Center: 3 Clean Mode Tabs + Brain Link */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '4px', background: OS.bg, padding: '3px', borderRadius: '8px', border: `1px solid ${OS.border}` }}>
           {[
-            { id: 'coach', label: '💬 Socratic Coach', icon: MessageSquare },
-            { id: 'sim', label: isMatter ? '🧊 Particle Kinetics Lab' : isOptics ? '🌊 Ray Optics Lab' : isCircuits ? '⚡ Simulation Lab' : isMagnetism ? '🧲 Lorentz Lab' : isChemistry ? '🧪 Chemistry Lab' : '🛠️ Interactive Lab', icon: Cpu },
-            { id: 'brain', label: '🧠 Brain Map', icon: Network },
-            { id: 'practice', label: '⚔️ Practice & Challenge', icon: Swords },
-            { id: 'progress', label: '📈 Lesson Progress', icon: TrendingUp }
-          ].map(tab => {
-            const isActive = activeTab === tab.id;
+            { id: 'coach', label: 'Coach' },
+            { id: 'sim', label: 'Lab' },
+            { id: 'practice', label: 'Practice' }
+          ].map((tab) => {
+            const isActive = activeTab === tab.id || (activeTab === 'progress' && tab.id === 'practice');
             return (
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
                 style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  padding: '6px 14px',
-                  borderRadius: '8px',
-                  fontSize: '0.8rem',
-                  fontWeight: isActive ? 700 : 500,
-                  color: isActive ? '#ffffff' : 'var(--ob-text-muted, #8B96AB)',
-                  background: isActive ? 'rgba(76, 125, 255, 0.2)' : 'transparent',
-                  border: isActive ? '1px solid rgba(76, 125, 255, 0.45)' : '1px solid transparent',
-                  cursor: 'pointer',
-                  transition: 'all 0.15s ease'
+                  padding: '4px 12px',
+                  borderRadius: '6px',
+                  fontSize: '12px',
+                  fontWeight: isActive ? 600 : 500,
+                  color: isActive ? OS.accentText : OS.muted,
+                  background: isActive ? OS.accent : 'transparent',
+                  border: 'none',
+                  cursor: 'pointer'
                 }}
               >
-                <span>{tab.label}</span>
+                {tab.label}
               </button>
             );
           })}
+          <Link
+            to="/brain"
+            style={{
+              padding: '4px 10px',
+              borderRadius: '6px',
+              fontSize: '12px',
+              fontWeight: 500,
+              color: OS.muted,
+              textDecoration: 'none'
+            }}
+          >
+            Brain ↗
+          </Link>
         </div>
 
-        {/* Lesson Objective Pill */}
-        <div style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: '6px',
-          fontSize: '0.74rem',
-          color: 'var(--ob-status-mastered, #2ECC71)',
-          background: 'rgba(46, 204, 113, 0.1)',
-          border: '1px solid rgba(46, 204, 113, 0.25)',
-          padding: '4px 10px',
-          borderRadius: '20px'
-        }}>
-          <Sparkles size={13} />
-          <span>Active Focus: {activeLesson.title}</span>
+        {/* Right: Lesson Stepper */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
+          <button
+            disabled={!prevLesson}
+            onClick={() => goToLesson(prevLesson)}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '3px',
+              padding: '4px 9px',
+              borderRadius: '6px',
+              border: `1px solid ${OS.border}`,
+              background: OS.card,
+              color: prevLesson ? OS.text : OS.subtle,
+              fontSize: '12px',
+              cursor: prevLesson ? 'pointer' : 'default',
+              fontWeight: 500
+            }}
+          >
+            <ChevronLeft size={13} />
+            <span>Prev</span>
+          </button>
+          <span style={{ fontSize: '12px', color: OS.muted, fontVariantNumeric: 'tabular-nums', padding: '0 4px' }}>
+            {lessonIndex + 1}/{lessons.length}
+          </span>
+          <button
+            disabled={!nextLesson}
+            onClick={() => goToLesson(nextLesson)}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '3px',
+              padding: '4px 9px',
+              borderRadius: '6px',
+              border: `1px solid ${OS.border}`,
+              background: OS.card,
+              color: nextLesson ? OS.text : OS.subtle,
+              fontSize: '12px',
+              cursor: nextLesson ? 'pointer' : 'default',
+              fontWeight: 500
+            }}
+          >
+            <span>Next</span>
+            <ChevronRight size={13} />
+          </button>
         </div>
       </div>
 
-      {/* ── 3. Central Dynamic Activity Canvas ── */}
+      {/* MAIN WORKSPACE */}
       <div style={{ flex: 1, minHeight: 0, overflow: 'hidden', position: 'relative' }}>
-        {/* Tab 1: Socratic Coach with Dedicated Companion Stage */}
+        {/* MODE 1: COACH */}
         {activeTab === 'coach' && (
           <div style={{
             display: 'grid',
-            gridTemplateColumns: 'minmax(330px, 370px) 1fr',
+            gridTemplateColumns: '285px 1fr',
             height: '100%',
             overflow: 'hidden'
           }}>
-            {/* Left Companion & Cognitive Foundation Stage */}
+            {/* Clean Oat Lesson Rail */}
             <aside style={{
-              borderRight: '1px solid var(--ob-border-subtle, rgba(255,255,255,0.08))',
-              background: 'var(--ob-bg-surface, #0f1420)',
-              padding: '1.25rem',
+              borderRight: `1px solid ${OS.border}`,
+              background: OS.sidebar,
+              padding: '16px',
               overflowY: 'auto',
               display: 'flex',
               flexDirection: 'column',
-              gap: '1.1rem'
+              gap: '12px'
             }}>
-              {/* Card 1: 3D Companion Avatar & Voice Guidance Card */}
-              <div
-                className="ob-liquid-glass-subtle"
-                style={{
-                  padding: '1.2rem',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  gap: '0.75rem',
-                  textAlign: 'center',
-                  borderRadius: '16px',
-                  background: 'radial-gradient(circle at 50% 25%, rgba(76, 125, 255, 0.15) 0%, rgba(15, 20, 32, 0.9) 100%)',
-                  border: '1px solid rgba(76, 125, 255, 0.28)',
-                  boxShadow: '0 8px 32px rgba(0, 0, 0, 0.3)'
-                }}
-              >
-                <VoltMascot
-                  character={companionChar}
-                  variant="3d"
-                  size="md"
-                  state="explaining"
-                  speechBubble={`I'm ${companionName}! ${lessonMeta.companionHint}`}
-                />
-                
-                <div style={{ marginTop: '0.1rem' }}>
-                  <div style={{ fontSize: '0.95rem', fontWeight: 800, color: '#f8fafc', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}>
-                    <span>{companionName}</span>
-                    <span className="ob-badge" style={{ background: 'rgba(56, 189, 248, 0.15)', color: '#38bdf8', fontSize: '0.68rem', padding: '1px 7px' }}>
-                      {companionRole}
-                    </span>
-                  </div>
-                  <div style={{ fontSize: '0.74rem', color: 'var(--ob-text-secondary, #94a3b8)', marginTop: '2px', lineHeight: 1.4 }}>
-                    Your dedicated AI physics companion & guide.
-                  </div>
+              <div style={{ background: OS.card, border: `1px solid ${OS.border}`, borderRadius: '8px', padding: '12px 14px' }}>
+                <div style={{ fontSize: '11px', fontWeight: 600, color: OS.subtle, textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '6px' }}>
+                  Concept Focus · {activeBook.chapterNum}
                 </div>
-
-                {/* 1-Click Companion Switcher */}
-                <div style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(4, 1fr)',
-                  gap: '4px',
-                  marginTop: '0.3rem',
-                  background: 'rgba(0,0,0,0.3)',
-                  padding: '4px',
-                  borderRadius: '12px',
-                  width: '100%'
-                }}>
-                  {[
-                    { id: 'dragon', label: '🐉 Lumi' },
-                    { id: 'peter_pan', label: '🧚 Pip' },
-                    { id: 'lego', label: '🧱 Brickley' },
-                    { id: 'robot', label: '🤖 Volt' }
-                  ].map(c => {
-                    const isSelected = companionChar === c.id;
-                    return (
-                      <button
-                        key={c.id}
-                        onClick={() => switchCompanion(c.id)}
-                        style={{
-                          padding: '5px 4px',
-                          borderRadius: '8px',
-                          fontSize: '0.68rem',
-                          fontWeight: isSelected ? 800 : 600,
-                          color: isSelected ? '#ffffff' : '#94a3b8',
-                          background: isSelected ? 'rgba(76, 125, 255, 0.35)' : 'transparent',
-                          border: isSelected ? '1px solid rgba(76, 125, 255, 0.6)' : '1px solid transparent',
-                          cursor: 'pointer',
-                          whiteSpace: 'nowrap',
-                          transition: 'all 0.15s ease'
-                        }}
-                      >
-                        {c.label}
-                      </button>
-                    );
-                  })}
+                <div style={{ fontSize: '14px', fontWeight: 700, color: OS.text, marginBottom: '6px' }}>
+                  {activeLesson.title}
                 </div>
-              </div>
-
-              {/* Card 2: Protégé Effect — Explain It Back Mode */}
-              <div
-                className="ob-card"
-                style={{
-                  padding: '1.15rem',
-                  background: 'linear-gradient(135deg, rgba(76, 125, 255, 0.12) 0%, rgba(19, 26, 40, 0.9) 100%)',
-                  border: '1px solid rgba(76, 125, 255, 0.35)',
-                  borderRadius: '14px',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '0.65rem'
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <span style={{ fontSize: '1.2rem' }}>🎓</span>
-                  <div>
-                    <div style={{ fontSize: '0.68rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.8px', color: 'var(--ob-accent-primary, #4C7DFF)' }}>
-                      Protégé Learning Mode
-                    </div>
-                    <div style={{ fontSize: '0.86rem', fontWeight: 700, color: 'var(--ob-text-primary, #ffffff)' }}>
-                      Explain It Back to Me
-                    </div>
-                  </div>
-                </div>
-                <p style={{ fontSize: '0.75rem', color: 'var(--ob-text-secondary, #94a3b8)', margin: 0, lineHeight: 1.45 }}>
-                  Teaching is the fastest path to mastery. Explain how this concept works in your own words — {companionName} will listen, verify your reasoning, and highlight any missing intuition!
-                </p>
-                <button
-                  onClick={() => {
-                    const inputEl = document.querySelector('input[placeholder*="Ask"], textarea');
-                    const text = `I'd like to explain ${activeLesson.title} back to you in my own words: `;
-                    if (inputEl) {
-                      inputEl.value = text;
-                      inputEl.focus();
-                      inputEl.setSelectionRange(text.length, text.length);
-                      const ev = new Event('input', { bubbles: true });
-                      inputEl.dispatchEvent(ev);
-                    }
-                  }}
-                  className="ob-btn-primary"
-                  style={{
-                    padding: '8px 12px',
-                    fontSize: '0.78rem',
-                    minHeight: 'auto',
-                    width: '100%',
-                    borderRadius: '8px',
-                    cursor: 'pointer',
-                    fontWeight: 700
-                  }}
-                >
-                  Teach {companionName} →
-                </button>
-              </div>
-
-              {/* Card 3: Authoritative Physics Principle Card */}
-              <div
-                className="ob-liquid-glass-subtle"
-                style={{
-                  padding: '1.1rem',
-                  borderRadius: '14px',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '0.45rem',
-                  background: 'rgba(255, 255, 255, 0.02)',
-                  border: '1px solid rgba(255, 255, 255, 0.08)'
-                }}
-              >
-                <div style={{ fontSize: '0.68rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.8px', color: 'var(--ob-text-muted, #8B96AB)' }}>
-                  Authoritative Definition • {activeBook.chapterNum}
-                </div>
-                <p style={{ fontSize: '0.82rem', color: 'var(--ob-text-primary, #ffffff)', lineHeight: 1.5, margin: 0 }}>
+                <p style={{ fontSize: '13px', color: OS.muted, lineHeight: 1.5, margin: 0 }}>
                   {lessonMeta.conceptPrinciple}
                 </p>
               </div>
 
-              {/* Card 4: Canonical Mathematical Relationship */}
               {lessonMeta.formula && (
-                <div
-                  className="ob-liquid-glass-subtle"
-                  style={{
-                    padding: '1rem',
-                    border: '1px solid rgba(56, 189, 248, 0.25)',
-                    borderRadius: '14px',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '0.45rem',
-                    background: 'rgba(56, 189, 248, 0.04)'
-                  }}
-                >
-                  <div style={{ fontSize: '0.68rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.8px', color: '#38bdf8' }}>
-                    Canonical Relationship
+                <div style={{ background: OS.card, border: `1px solid ${OS.border}`, borderRadius: '8px', padding: '12px 14px' }}>
+                  <div style={{ fontSize: '11px', fontWeight: 600, color: OS.subtle, textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '4px' }}>
+                    Key Formula
                   </div>
-                  <div
-                    className="ob-dot-matrix ob-dot-matrix-glow"
-                    style={{
-                      fontSize: '1rem',
-                      color: '#38bdf8',
-                      letterSpacing: '1px',
-                      fontFamily: 'monospace'
-                    }}
-                  >
+                  <div style={{ fontSize: '15px', fontWeight: 700, color: OS.accent, fontFamily: 'monospace' }}>
                     {lessonMeta.formula}
                   </div>
                 </div>
               )}
 
-              {/* Card 5: Tactile Telemetry Row */}
-              <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginTop: 'auto', paddingTop: '0.5rem' }}>
-                <TactilePillWidget
-                  variant="magenta"
-                  label="Strain"
-                  value="28%"
-                  showGrip={true}
-                  tooltip="Mental effort load on this lesson (28%). A lower score means the concept is becoming intuitive."
-                />
-                <TactilePillWidget
-                  variant="amber"
-                  label="Streak"
-                  value="14D"
-                  tooltip="14 consecutive active study days. Keeps long-term retention high!"
-                />
-                <TactilePillWidget
-                  variant="cyan"
-                  label="Align"
-                  value="100%"
-                  tooltip="Cognitive balance (100%): Seamlessly connecting qualitative principles, formulas, and circuits."
-                />
+              <div style={{ background: OS.card, border: `1px solid ${OS.border}`, borderRadius: '8px', padding: '12px 14px' }}>
+                <div style={{ fontSize: '13px', fontWeight: 600, color: OS.text, marginBottom: '4px' }}>
+                  Explain It Back
+                </div>
+                <p style={{ fontSize: '12px', color: OS.muted, lineHeight: 1.45, margin: '0 0 10px 0' }}>
+                  Teach the concept in your own words to test understanding.
+                </p>
+                <button
+                  onClick={() => {
+                    const inputEl = document.querySelector('input[placeholder*="Ask"], textarea');
+                    const text = `I'd like to explain ${activeLesson.title} back in my own words: `;
+                    if (inputEl) {
+                      inputEl.value = text;
+                      inputEl.focus();
+                      inputEl.setSelectionRange(text.length, text.length);
+                      inputEl.dispatchEvent(new Event('input', { bubbles: true }));
+                    }
+                  }}
+                  style={{
+                    width: '100%',
+                    padding: '7px 10px',
+                    borderRadius: '6px',
+                    border: 'none',
+                    background: OS.accent,
+                    color: OS.accentText,
+                    fontSize: '12px',
+                    fontWeight: 600,
+                    cursor: 'pointer'
+                  }}
+                >
+                  Start Explanation →
+                </button>
               </div>
             </aside>
 
@@ -643,7 +492,8 @@ export default function LessonEnvironmentPage() {
               display: 'flex',
               flexDirection: 'column',
               height: '100%',
-              overflow: 'hidden'
+              overflow: 'hidden',
+              background: '#0F172A'
             }}>
               <ChatInterface
                 sessionId={sessionId}
@@ -655,40 +505,32 @@ export default function LessonEnvironmentPage() {
           </div>
         )}
 
-        {/* Tab 2: Simulation Lab (Inherits active concept) */}
+        {/* MODE 2: LAB */}
         {activeTab === 'sim' && (
-          <div style={{ height: '100%', overflowY: 'auto', padding: '1.25rem' }}>
-            <div style={{ marginBottom: '1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div style={{ height: '100%', overflowY: 'auto', padding: '18px 22px', background: OS.bg, color: OS.text }}>
+            <div style={{ marginBottom: '14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <div>
-                <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800 }}>
-                  {isOptics
-                    ? 'Interactive Ray Optics Simulation Bench'
-                    : isMagnetism
-                    ? 'Interactive Electromagnetic Field & Lorentz Force Simulator'
-                    : isChemistry
-                    ? 'Interactive Reaction Kinetics Bench'
-                    : isCircuits
-                    ? 'Interactive Circuit Laboratory'
-                    : `${activeLesson.title} Activity`}
+                <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: OS.text }}>
+                  {isOptics ? 'Ray Optics Lab' : isMagnetism ? 'Electromagnetic Field Lab' : isChemistry ? 'Reaction Kinetics Lab' : isCircuits ? 'Circuit Laboratory' : `${activeLesson.title} Lab`}
                 </h3>
-                <p style={{ margin: '4px 0 0 0', fontSize: '0.82rem', color: 'var(--ob-text-muted)' }}>
-                  Grounded in authoritative physics laws. Changes made here provide empirical evidence directly to your Socratic dialogue.
+                <p style={{ margin: '2px 0 0 0', fontSize: '12px', color: OS.muted }}>
+                  Interactive simulation grounded in textbook physics.
                 </p>
               </div>
               <button
                 onClick={() => setActiveTab('coach')}
                 style={{
-                  background: 'rgba(76, 125, 255, 0.15)',
-                  border: '1px solid rgba(76, 125, 255, 0.35)',
-                  color: 'var(--ob-accent-primary)',
+                  background: OS.card,
+                  border: `1px solid ${OS.border}`,
+                  color: OS.text,
                   padding: '6px 12px',
-                  borderRadius: '8px',
+                  borderRadius: '6px',
                   cursor: 'pointer',
-                  fontSize: '0.8rem',
-                  fontWeight: 700
+                  fontSize: '12px',
+                  fontWeight: 600
                 }}
               >
-                ← Return to Coach Chat
+                ← Back to Coach
               </button>
             </div>
 

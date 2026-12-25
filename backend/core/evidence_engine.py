@@ -460,14 +460,14 @@ class EvidenceEngine:
 
             # 1. Insert interaction
             conn.execute("""
-                INSERT INTO learning_interactions 
+                INSERT OR REPLACE INTO learning_interactions 
                 (interaction_id, student_id, session_id, concept_id, interaction_type, raw_payload, response_time_seconds, hints_requested)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             """, (interaction_id, student_id, session_id, concept_id, interaction_type, json.dumps(raw_payload), response_time, hints))
 
             # 2. Insert evidence
             conn.execute("""
-                INSERT INTO learning_evidence
+                INSERT OR REPLACE INTO learning_evidence
                 (evidence_id, interaction_id, student_id, concept_id, skill_id, source, signal_type, observation, strength, confidence, metadata_json)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """, (
@@ -486,8 +486,12 @@ class EvidenceEngine:
             conn.commit()
             conn.close()
         except Exception as e:
-            # Fallback for testing environments
-            print(f"⚠️ Evidence persistence warning: {e}")
+            try:
+                conn.rollback()
+                conn.close()
+            except Exception:
+                pass
+            print(f"Evidence persistence warning: {e}")
 
     def evaluate_conversational_turn(
         self,

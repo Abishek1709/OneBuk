@@ -134,14 +134,23 @@ class MemoryControlPlane:
             results = []
             tokens = [t.lower() for t in re.findall(r"\w+", query) if len(t) > 2]
 
+            is_circuit_active = bool(concept_id and (str(concept_id).startswith("EC") or "circuit" in str(concept_id).lower()))
+
             for r in rows:
                 key_tag = r["key_tag"] or ""
+                mem_type = r["memory_type"]
+                content = r["content"]
+                content_lower = content.lower()
+
+                # Domain Isolation: Never allow procedural circuit memories to leak into non-circuit lessons
+                if concept_id is not None and not is_circuit_active and (mem_type == MemoryType.PROCEDURAL_LAB.value or "circuit" in key_tag.lower()):
+                    continue
+                if concept_id is not None and not is_circuit_active and any(w in content_lower for w in ["ammeter", "voltmeter", "multimeter", "overcurrent", "filament burned out", "battery voltage"]):
+                    continue
+
                 # Domain tag scoping
                 if tag_filter and key_tag not in tag_filter:
                     continue
-
-                content = r["content"]
-                content_lower = content.lower()
                 score = r["importance"]
 
                 # Keyword match bonus

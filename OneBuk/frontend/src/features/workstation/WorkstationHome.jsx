@@ -577,6 +577,52 @@ export default function WorkstationHome() {
                       <p style={{ fontSize: '0.84rem', color: '#94a3b8', margin: '4px 0 0 0', lineHeight: 1.45 }}>
                         Authoritative document ingested with {book.total_concepts || 0} extracted concepts and navigable topics.
                       </p>
+
+                      <div style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '6px',
+                        marginTop: '8px',
+                        flexWrap: 'wrap'
+                      }}>
+                        <span style={{
+                          fontSize: '0.72rem',
+                          fontWeight: 700,
+                          background: 'rgba(56, 189, 248, 0.12)',
+                          color: '#38bdf8',
+                          padding: '2px 7px',
+                          borderRadius: '6px'
+                        }}>
+                          Cov: {book.content_coverage_pct ?? 0}%
+                        </span>
+                        <span style={{
+                          fontSize: '0.72rem',
+                          fontWeight: 700,
+                          background: 'rgba(16, 185, 129, 0.12)',
+                          color: '#34d399',
+                          padding: '2px 7px',
+                          borderRadius: '6px'
+                        }}>
+                          Mst: {book.demonstrated_mastery_pct ?? 0}%
+                        </span>
+                        <span style={{
+                          fontSize: '0.68rem',
+                          fontWeight: 800,
+                          textTransform: 'uppercase',
+                          padding: '2px 7px',
+                          borderRadius: '6px',
+                          background: book.completion_status === 'MASTERED' ? 'rgba(16, 185, 129, 0.2)' :
+                            book.completion_status === 'CONTENT_COVERED' ? 'rgba(168, 85, 247, 0.2)' :
+                            book.completion_status === 'IN_PROGRESS' ? 'rgba(56, 189, 248, 0.2)' :
+                            book.completion_status === 'NEEDS_REVIEW' ? 'rgba(245, 158, 11, 0.2)' : 'rgba(100, 116, 139, 0.2)',
+                          color: book.completion_status === 'MASTERED' ? '#34d399' :
+                            book.completion_status === 'CONTENT_COVERED' ? '#c084fc' :
+                            book.completion_status === 'IN_PROGRESS' ? '#38bdf8' :
+                            book.completion_status === 'NEEDS_REVIEW' ? '#fbbf24' : '#94a3b8'
+                        }}>
+                          {book.completion_status ? book.completion_status.replace('_', ' ') : 'IN PROGRESS'}
+                        </span>
+                      </div>
                     </div>
 
                     <div style={{
@@ -706,6 +752,52 @@ export default function WorkstationHome() {
                     <p style={{ fontSize: '0.84rem', color: '#94a3b8', margin: '4px 0 0 0', lineHeight: 1.45 }}>
                       {book.description || `Authoritative NCERT textbook for ${book.subject}. Ingested and structured into learning concepts.`}
                     </p>
+
+                    <div style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                      marginTop: '8px',
+                      flexWrap: 'wrap'
+                    }}>
+                      <span style={{
+                        fontSize: '0.72rem',
+                        fontWeight: 700,
+                        background: 'rgba(56, 189, 248, 0.12)',
+                        color: '#38bdf8',
+                        padding: '2px 7px',
+                        borderRadius: '6px'
+                      }}>
+                        Cov: {book.content_coverage_pct ?? 0}%
+                      </span>
+                      <span style={{
+                        fontSize: '0.72rem',
+                        fontWeight: 700,
+                        background: 'rgba(16, 185, 129, 0.12)',
+                        color: '#34d399',
+                        padding: '2px 7px',
+                        borderRadius: '6px'
+                      }}>
+                        Mst: {book.demonstrated_mastery_pct ?? 0}%
+                      </span>
+                      <span style={{
+                        fontSize: '0.68rem',
+                        fontWeight: 800,
+                        textTransform: 'uppercase',
+                        padding: '2px 7px',
+                        borderRadius: '6px',
+                        background: book.completion_status === 'MASTERED' ? 'rgba(16, 185, 129, 0.2)' :
+                          book.completion_status === 'CONTENT_COVERED' ? 'rgba(168, 85, 247, 0.2)' :
+                          book.completion_status === 'IN_PROGRESS' ? 'rgba(56, 189, 248, 0.2)' :
+                          book.completion_status === 'NEEDS_REVIEW' ? 'rgba(245, 158, 11, 0.2)' : 'rgba(100, 116, 139, 0.2)',
+                        color: book.completion_status === 'MASTERED' ? '#34d399' :
+                          book.completion_status === 'CONTENT_COVERED' ? '#c084fc' :
+                          book.completion_status === 'IN_PROGRESS' ? '#38bdf8' :
+                          book.completion_status === 'NEEDS_REVIEW' ? '#fbbf24' : '#94a3b8'
+                      }}>
+                        {book.completion_status ? book.completion_status.replace('_', ' ') : 'IN PROGRESS'}
+                      </span>
+                    </div>
                   </div>
 
                   <div style={{

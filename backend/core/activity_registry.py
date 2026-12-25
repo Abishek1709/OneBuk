@@ -150,6 +150,11 @@ class ActivityRegistry:
 
     def find_ready_activity(self, topic_id: str, concept_id: Optional[str] = None,
                             activity_type: Optional[str] = None) -> Optional[ActivityRecord]:
+        """Find a READY activity matching the topic and optionally a specific concept.
+        
+        When concept_id is provided, returns ONLY an activity that covers that concept.
+        Never silently returns an unrelated activity from the same topic.
+        """
         activities = self.get_activities_for_topic(topic_id, activity_type=activity_type, status="READY")
         if not activities:
             return None
@@ -157,6 +162,8 @@ class ActivityRegistry:
             for act in activities:
                 if concept_id in act.concept_ids:
                     return act
+            # No activity covers this specific concept — return None, not an unrelated one
+            return None
         return activities[0]
 
     def register_specification(self, spec: Any) -> str:

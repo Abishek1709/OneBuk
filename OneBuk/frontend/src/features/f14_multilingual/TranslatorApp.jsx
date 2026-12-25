@@ -27,7 +27,8 @@ export default function TranslatorApp() {
   const fetchGlossary = async (langCode) => {
     setLoading(true);
     try {
-      const res = await axios.get(`/api/translate/glossary/EC_05?lang=${langCode}`);
+      const targetCid = activeContext?.activeConceptId || activeContext?.lessonId || 'EC_01';
+      const res = await axios.get(`/api/translate/glossary/${targetCid}?lang=${langCode}`);
       if (res.data?.status === 'success') {
         setGlossary(res.data);
       }

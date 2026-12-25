@@ -283,7 +283,7 @@ class StudentBrain:
         strength = evidence.strength
         conf = evidence.confidence
 
-        if sig in ("CONCEPTUAL_SUCCESS", "SIMULATION_TARGET_REACHED", "HINT_ASSISTED_SUCCESS", "HARDWARE_CONTINUITY_VERIFIED"):
+        if sig in ("CONCEPTUAL_SUCCESS", "SIMULATION_TARGET_REACHED", "HINT_ASSISTED_SUCCESS", "HARDWARE_CONTINUITY_VERIFIED", "ACTIVITY_SUCCESS", "CORRECT_CALCULATION"):
             # SUCCESS PATH
             mistake_streak = 0
             
@@ -322,6 +322,27 @@ class StudentBrain:
             elif evidence.source == "socratic_dialogue":
                 con_mastery = min(100.0, con_mastery + 15.0 * strength)
                 def_mastery = min(100.0, def_mastery + 10.0 * strength)
+
+        elif sig in ("PARTIAL_UNDERSTANDING", "ACTIVITY_INCOMPLETE"):
+            # Partial attempt - minor BKT gain, no full success credit
+            mistake_streak = 0
+            p_learned = min(0.99, p_learned + 0.03 * strength)
+            memory_stability = min(1.00, memory_stability + 0.03 * strength)
+            confidence_interval = max(0.05, confidence_interval * 0.95)
+            # Modest dimension updates
+            if evidence.source in ("SIMULATION_ACTION", "simulation_action"):
+                exp_mastery = min(100.0, exp_mastery + 8.0 * strength)
+            elif evidence.source in ("mcq_assessment", "PRACTICE_CHALLENGE"):
+                con_mastery = min(100.0, con_mastery + 5.0 * strength)
+
+        elif sig == "ACTIVITY_FAILURE":
+            # Activity completed but student demonstrated incorrect understanding
+            mistake_streak += 1
+            num = p_learned * p_slip
+            den = num + (1.0 - p_learned) * (1.0 - p_guess)
+            posterior = num / den if den > 0 else p_learned
+            p_learned = max(0.01, min(0.99, posterior))
+            con_mastery = max(0.0, con_mastery - 10.0 * strength)
 
         elif sig == "ROTE_RECALL_CONFIRMED":
             # High definition recall, but no conceptual gain
@@ -593,3 +614,89 @@ class StudentBrain:
         conn.commit()
 
         return self.get_concept_state(student_id, concept_id)
+
+    def get_cognitive_twin_profile(self, student_id: int) -> Dict[str, Any]:
+        """
+        Synthesizes the multi-dimensional Digital Cognitive Twin profile for the student:
+        1. Knowledge State (mastered, learning, unlearned, overall mastery average)
+        2. Memory Stability Dynamics (Ebbinghaus decay, due reviews)
+        3. Problem Solving Strategies & Independence (independence ratio, error recovery)
+        4. Micro-Skills Proficiency
+        5. Epistemic Confidence & Uncertainty
+        """
+        cursor = self._get_connection().cursor()
+
+        # 1. Knowledge State
+        cursor.execute("""
+            SELECT concept_id, p_learned, memory_stability, mastery_score, status, last_interaction
+            FROM student_concept_state
+            WHERE student_id = ?
+        """, (student_id,))
+        rows = cursor.fetchall()
+
+        total_concepts = len(rows)
+        mastered_count = sum(1 for r in rows if float(r["p_learned"]) >= 0.85)
+        in_progress_count = sum(1 for r in rows if 0.40 <= float(r["p_learned"]) < 0.85)
+        unlearned_count = sum(1 for r in rows if float(r["p_learned"]) < 0.40)
+        avg_mastery = round(sum(float(r["mastery_score"]) for r in rows) / total_concepts, 1) if total_concepts else 0.0
+        avg_stability = round(sum(float(r["memory_stability"]) for r in rows) / total_concepts, 3) if total_concepts else 0.80
+
+        # 2. Due Reviews
+        due_reviews = self.get_due_reviews(student_id)
+
+        # 3. Strategy & Independence from Evidence Store
+        cursor.execute("""
+            SELECT signal_type, COUNT(*) as cnt
+            FROM learning_evidence
+            WHERE student_id = ?
+            GROUP BY signal_type
+        """, (student_id,))
+        sig_counts = {r["signal_type"]: r["cnt"] for r in cursor.fetchall()}
+
+        successes = sig_counts.get("ACTIVITY_SUCCESS", 0) + sig_counts.get("CONCEPTUAL_SUCCESS", 0) + sig_counts.get("CORRECT_CALCULATION", 0)
+        assisted = sig_counts.get("HINT_ASSISTED_SUCCESS", 0)
+        failures = sig_counts.get("ACTIVITY_FAILURE", 0) + sig_counts.get("SYSTEMATIC_MISCONCEPTION", 0)
+
+        total_attempts = successes + assisted + failures
+        independence_ratio = round(successes / (successes + assisted), 2) if (successes + assisted) > 0 else 0.85
+        error_resilience = round(successes / (successes + failures), 2) if (successes + failures) > 0 else 0.75
+
+        # 4. Micro Skills
+        cursor.execute("""
+            SELECT skill_id, score
+            FROM student_micro_skill_state
+            WHERE student_id = ?
+        """, (student_id,))
+        skills = {r["skill_id"]: round(float(r["score"]), 2) for r in cursor.fetchall()}
+
+        # 5. Uncertainty metric (shrinks with more evidence)
+        evidence_count = total_attempts
+        uncertainty = round(max(0.05, 1.0 / (1.0 + 0.1 * evidence_count)), 3)
+
+        return {
+            "student_id": student_id,
+            "profile_version": "2.0.0-COGNITIVE-TWIN",
+            "knowledge_state": {
+                "total_concepts_tracked": total_concepts,
+                "mastered": mastered_count,
+                "in_progress": in_progress_count,
+                "unlearned": unlearned_count,
+                "average_mastery_score": avg_mastery
+            },
+            "memory_dynamics": {
+                "average_stability": avg_stability,
+                "reviews_due_count": len(due_reviews),
+                "retention_index": "HIGH" if avg_stability >= 0.70 else "MODERATE"
+            },
+            "learning_strategies": {
+                "independence_ratio": independence_ratio,
+                "error_resilience_rate": error_resilience,
+                "preferred_learning_mode": "EXPERIMENTAL_DEDUCTIVE" if independence_ratio > 0.80 else "GUIDED_SOCRATIC"
+            },
+            "micro_skills": skills or {"calculation": 0.75, "rote_recall": 0.80, "formula_application": 0.70},
+            "epistemic_bounds": {
+                "evidence_records_evaluated": evidence_count,
+                "model_uncertainty": uncertainty,
+                "confidence_interval": [round(avg_mastery * (1.0 - uncertainty), 1), round(min(100.0, avg_mastery * (1.0 + uncertainty)), 1)]
+            }
+        }

@@ -7,7 +7,7 @@ import './writing.css';
 const WritingDesk = () => {
   const { conceptId } = useParams();
   const { activeContext } = useTopic();
-  const activeConceptId = conceptId || activeContext?.currentConceptId || 'EC_05';
+  const activeConceptId = conceptId || activeContext?.activeConceptId || activeContext?.currentConceptId || activeContext?.lessonId || 'EC_01';
   const [modelAnswer, setModelAnswer] = useState(null);
   const [showModel, setShowModel] = useState(false);
   const [studentAnswer, setStudentAnswer] = useState('');

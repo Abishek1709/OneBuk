@@ -6,6 +6,7 @@ import LivingAiOrb from './LivingAiOrb';
 import TactilePillWidget from './TactilePillWidget';
 import { useTopic } from '../context/TopicContext';
 import { useNavigate } from 'react-router-dom';
+import AdaptiveResponseRenderer from './AdaptiveResponseRenderer';
 
 // ─────────────────────────────────────────────
 //  Nova Persona Config — driven by student mood
@@ -261,6 +262,8 @@ const ChatInterface = ({ sessionId, conceptId = 'EC_01', signals = {}, mood = ''
                   next[next.length - 1] = {
                     ...next[next.length - 1],
                     stage1: stage1Grounding,
+                    intent_category: data.intent_category,
+                    output_pattern: data.output_pattern,
                   };
                   return next;
                 });
@@ -283,6 +286,7 @@ const ChatInterface = ({ sessionId, conceptId = 'EC_01', signals = {}, mood = ''
                     next[next.length - 1] = {
                       ...next[next.length - 1],
                       content: assistantContent,
+                      turn_contract: data.turn_contract || null,
                       telemetry: data.telemetry
                     };
                     return next;
@@ -349,18 +353,7 @@ const ChatInterface = ({ sessionId, conceptId = 'EC_01', signals = {}, mood = ''
       >
         {/* Companion Avatar & Identity */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <div
-            onClick={() => {
-              const chars = ['dragon', 'lego', 'peter_pan', 'robot'];
-              const nextIdx = (chars.indexOf(companionChar) + 1) % chars.length;
-              const nextChar = chars[nextIdx];
-              localStorage.setItem('companion_character', nextChar);
-              setCompanionChar(nextChar);
-              window.dispatchEvent(new CustomEvent('companion_changed', { detail: nextChar }));
-            }}
-            title="Click to switch companion character"
-            style={{ cursor: 'pointer', display: 'flex', alignItems: 'center' }}
-          >
+          <div style={{ display: "flex", alignItems: "center" }}>
             <VoltMascot
               character={companionChar}
               variant="3d"
@@ -527,7 +520,7 @@ const ChatInterface = ({ sessionId, conceptId = 'EC_01', signals = {}, mood = ''
               )}
 
               {/* ── Stage 1 Grounding: Immediate Pedagogical Grounding Card (< 30ms) ── */}
-              {!isUser && msg.stage1 && (
+              {!isUser && msg.stage1 && !msg.turn_contract && (
                 <div
                   style={{
                     background: 'rgba(56, 189, 248, 0.08)',
@@ -629,7 +622,7 @@ const ChatInterface = ({ sessionId, conceptId = 'EC_01', signals = {}, mood = ''
                   {/* Contextual Activity Recommendation Card (Student-Approved) */}
                   {(() => {
                     const act = msg.stage1?.cross_system_action || msg.cross_system_action;
-                    if (!act || dismissedActions[idx]) return null;
+                    if (!act || dismissedActions[i]) return null;
                     if (act.action === 'UNSUPPORTED_CAPABILITY' || act.action_type === 'UNSUPPORTED_CAPABILITY') {
                       return (
                         <div style={{
@@ -698,7 +691,7 @@ const ChatInterface = ({ sessionId, conceptId = 'EC_01', signals = {}, mood = ''
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '8px', marginTop: '10px' }}>
                           <button
                             onClick={() => {
-                              setDismissedActions(prev => ({ ...prev, [idx]: true }));
+                              setDismissedActions(prev => ({ ...prev, [i]: true }));
                             }}
                             style={{
                               background: 'transparent',
@@ -748,6 +741,20 @@ const ChatInterface = ({ sessionId, conceptId = 'EC_01', signals = {}, mood = ''
               )}
 
               {(() => {
+                if (!isUser && msg.turn_contract) {
+                  return (
+                    <AdaptiveResponseRenderer
+                      contract={msg.turn_contract}
+                      isStreaming={isAssistantStreaming}
+                      rawText={text}
+                      onActionClick={onActionClick}
+                      onAnswerSubmit={(ans) => {
+                        setInput(ans);
+                      }}
+                    />
+                  );
+                }
+
                 let displayText = text;
                 const anchor = msg.stage1?.mental_model_anchor;
                 if (anchor && displayText.startsWith(anchor)) {
@@ -756,7 +763,7 @@ const ChatInterface = ({ sessionId, conceptId = 'EC_01', signals = {}, mood = ''
                 return <div style={{ whiteSpace: 'pre-wrap' }}>{displayText}</div>;
               })()}
 
-              {citations.length > 0 && (
+              {!msg.turn_contract && citations.length > 0 && (
                 <div style={{ marginTop: '0.85rem', borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: '0.65rem' }}>
                   <div
                     style={{

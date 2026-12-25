@@ -38,6 +38,8 @@ from features.f14_multilingual.routes import router as translate_router
 from features.f21_update_engine.routes import router as system_router
 from features.f22_mindful_pause.routes import router as pause_router
 from features.f23_class_radio.routes import router as radio_router
+from routes.books import router as books_router
+from routes.cognitive import router as cognitive_router
 
 logging.basicConfig(
     level=logging.INFO,
@@ -124,6 +126,8 @@ app.include_router(translate_router)
 app.include_router(system_router)
 app.include_router(pause_router)
 app.include_router(radio_router)
+app.include_router(books_router)
+app.include_router(cognitive_router)
 
 
 @app.get("/api/health")

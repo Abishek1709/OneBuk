@@ -47,14 +47,29 @@ export default function WorkstationNavbar() {
     return () => window.removeEventListener('companion_changed', handleCharChange);
   }, []);
 
-  const companionEmoji = companionChar === 'lego' ? '🧱' : companionChar === 'peter_pan' ? '🧚' : companionChar === 'robot' ? '🤖' : '🐲';
-  const companionShort = companionChar === 'lego' ? 'Brickley' : companionChar === 'peter_pan' ? 'Pip' : companionChar === 'robot' ? 'Volt' : 'Lumi';
+  const [lumiMode, setLumiMode] = useState(() => {
+    return localStorage.getItem('onebuk_lumi_mode') || 'active';
+  });
+  const [showLumiMenu, setShowLumiMenu] = useState(false);
+
+  useEffect(() => {
+    const handleLumiMode = (e) => {
+      if (e.detail) setLumiMode(e.detail);
+    };
+    window.addEventListener('onebuk:lumi:mode', handleLumiMode);
+    return () => window.removeEventListener('onebuk:lumi:mode', handleLumiMode);
+  }, []);
+
+  const changeLumiMode = (mode) => {
+    setLumiMode(mode);
+    localStorage.setItem('onebuk_lumi_mode', mode);
+    window.dispatchEvent(new CustomEvent('onebuk:lumi:mode', { detail: mode }));
+    setShowLumiMenu(false);
+  };
 
   const cycleMascotMode = () => {
-    const next = mascotMode === 'contextual' ? 'always' : 'contextual';
-    setMascotMode(next);
-    localStorage.setItem('onebuk_mascot_mode', next);
-    window.dispatchEvent(new CustomEvent('onebuk:mascot:mode', { detail: next }));
+    const next = lumiMode === 'active' ? 'mini' : 'active';
+    changeLumiMode(next);
   };
 
   useEffect(() => {
@@ -222,27 +237,137 @@ export default function WorkstationNavbar() {
           )}
 
           {/* Active Companion Status Badge & Switcher */}
-          <button
-            onClick={cycleMascotMode}
-            title={`Companion: ${companionShort} (${mascotMode === 'always' ? 'Always Active' : 'Contextual Active in Lessons & Labs'}). Click to toggle persistence.`}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-              padding: '5px 12px',
-              background: 'rgba(76, 125, 255, 0.12)',
-              border: '1px solid rgba(76, 125, 255, 0.35)',
-              borderRadius: 'var(--ob-radius-full)',
-              color: '#38bdf8',
-              cursor: 'pointer',
-              fontSize: '0.76rem',
-              fontWeight: 700,
-              transition: 'all 0.2s ease'
-            }}
-          >
-            <span>{companionEmoji}</span>
-            <span>{companionShort}: Active</span>
-          </button>
+          <div style={{ position: 'relative' }}>
+            <button
+              onClick={() => {
+                if (lumiMode === 'mini') {
+                  changeLumiMode('active');
+                } else {
+                  changeLumiMode('mini');
+                }
+              }}
+              onContextMenu={(e) => {
+                e.preventDefault();
+                setShowLumiMenu(!showLumiMenu);
+              }}
+              title={
+                lumiMode === 'active'
+                  ? 'Lumi: Active. Click to minimize into roaming mini dragon (Right-click for options).'
+                  : lumiMode === 'mini'
+                  ? 'Lumi: Mini Mode (Roaming). Click to restore full companion!'
+                  : 'Lumi: Off. Click to activate companion.'
+              }
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '5px 12px',
+                background: lumiMode === 'active' 
+                  ? 'rgba(76, 125, 255, 0.15)' 
+                  : lumiMode === 'mini'
+                  ? 'rgba(56, 189, 248, 0.22)'
+                  : 'rgba(255, 255, 255, 0.05)',
+                border: lumiMode === 'active'
+                  ? '1px solid rgba(76, 125, 255, 0.45)'
+                  : lumiMode === 'mini'
+                  ? '1px solid rgba(56, 189, 248, 0.6)'
+                  : '1px solid rgba(255, 255, 255, 0.15)',
+                borderRadius: 'var(--ob-radius-full)',
+                color: lumiMode === 'active' ? '#38bdf8' : lumiMode === 'mini' ? '#7dd3fc' : '#94a3b8',
+                cursor: 'pointer',
+                fontSize: '0.76rem',
+                fontWeight: 700,
+                transition: 'all 0.2s ease',
+                boxShadow: lumiMode === 'mini' ? '0 0 12px rgba(56, 189, 248, 0.35)' : 'none'
+              }}
+            >
+              <span>{companionChar === 'dragon' || !companionChar ? '🐲' : '🤖'}</span>
+              <span>
+                Lumi: {lumiMode === 'active' ? 'Active' : lumiMode === 'mini' ? 'Mini (Click to Restore)' : 'Off'}
+              </span>
+            </button>
+
+            {/* Accessible mode dropdown menu */}
+            {showLumiMenu && (
+              <div
+                style={{
+                  position: 'absolute',
+                  top: '100%',
+                  right: 0,
+                  marginTop: '6px',
+                  background: 'rgba(15, 23, 42, 0.95)',
+                  backdropFilter: 'blur(16px)',
+                  border: '1px solid rgba(56, 189, 248, 0.3)',
+                  borderRadius: '12px',
+                  padding: '6px',
+                  minWidth: '180px',
+                  zIndex: 250,
+                  boxShadow: '0 8px 30px rgba(0,0,0,0.6)'
+                }}
+              >
+                <button
+                  onClick={() => changeLumiMode('active')}
+                  style={{
+                    width: '100%',
+                    textAlign: 'left',
+                    padding: '7px 10px',
+                    borderRadius: '8px',
+                    background: lumiMode === 'active' ? 'rgba(76, 125, 255, 0.25)' : 'transparent',
+                    border: 'none',
+                    color: '#fff',
+                    fontSize: '0.75rem',
+                    fontWeight: lumiMode === 'active' ? 700 : 500,
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '6px'
+                  }}
+                >
+                  <span>✨</span> Full Active Mode
+                </button>
+                <button
+                  onClick={() => changeLumiMode('mini')}
+                  style={{
+                    width: '100%',
+                    textAlign: 'left',
+                    padding: '7px 10px',
+                    borderRadius: '8px',
+                    background: lumiMode === 'mini' ? 'rgba(56, 189, 248, 0.25)' : 'transparent',
+                    border: 'none',
+                    color: '#fff',
+                    fontSize: '0.75rem',
+                    fontWeight: lumiMode === 'mini' ? 700 : 500,
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '6px'
+                  }}
+                >
+                  <span>🐲</span> Mini Roaming Dragon
+                </button>
+                <button
+                  onClick={() => changeLumiMode('off')}
+                  style={{
+                    width: '100%',
+                    textAlign: 'left',
+                    padding: '7px 10px',
+                    borderRadius: '8px',
+                    background: lumiMode === 'off' ? 'rgba(239, 68, 68, 0.25)' : 'transparent',
+                    border: 'none',
+                    color: '#94a3b8',
+                    fontSize: '0.75rem',
+                    fontWeight: lumiMode === 'off' ? 700 : 500,
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '6px'
+                  }}
+                >
+                  <span>😴</span> Snooze Companion
+                </button>
+              </div>
+            )}
+          </div>
 
           {/* Dark / Light Theme Toggle */}
           <button

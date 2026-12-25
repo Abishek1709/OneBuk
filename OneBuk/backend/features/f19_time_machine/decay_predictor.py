@@ -12,7 +12,10 @@ class DecayPredictor:
         if not time_str:
             return datetime.now(timezone.utc)
         try:
-            return datetime.fromisoformat(time_str.replace('Z', '+00:00'))
+            dt = datetime.fromisoformat(time_str.replace('Z', '+00:00'))
+            if dt.tzinfo is None:
+                dt = dt.replace(tzinfo=timezone.utc)
+            return dt
         except ValueError:
             return datetime.now(timezone.utc)
 

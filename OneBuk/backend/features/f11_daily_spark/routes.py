@@ -14,7 +14,8 @@ spark_generator = SparkGenerator()
 async def get_today_spark(db = Depends(get_db), student = Depends(get_current_student)):
     """Retrieves today's personalized daily spark."""
     try:
-        spark = await spark_generator.get_daily_spark(db, student["id"])
+        student_id = student["id"] if isinstance(student, dict) else int(student)
+        spark = await spark_generator.get_daily_spark(db, student_id)
         return {"status": "success", "spark": spark}
     except Exception as e:
         logger.error(f"Error fetching daily spark: {e}")

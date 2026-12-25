@@ -28,6 +28,7 @@ from datetime import datetime, timezone
 
 from backend.core.intent_classifier import IntentType
 from backend.core.dialogue_manager import AffectiveState
+from backend.core.turn_contract import IntentCategory, OutputPattern
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -154,6 +155,8 @@ class TurnInterpretation:
     response_mode_v2: ResponseMode = ResponseMode.SIMPLE_EXPLANATION
     cross_system_action: Optional[Dict[str, Any]] = None
     confidence: float = 1.0
+    intent_category: Optional[IntentCategory] = None
+    output_pattern: Optional[OutputPattern] = None
 
 
 @dataclass
@@ -205,6 +208,18 @@ class ConversationContext:
     # Layer 6: Action Context
     pending_action: Optional[Dict[str, Any]] = None
 
+    # Layer 7: Authoritative State Lifecycle & Progression
+    lifecycle_stage: str = "READY"
+    pending_check_question: Optional[str] = None
+    pending_check_concept: Optional[str] = None
+    pending_check_objective: Optional[str] = None
+    check_answered: bool = False
+    last_teaching_strategy: Optional[str] = None
+    last_concept_explained: Optional[str] = None
+    recently_used_analogies: List[str] = field(default_factory=list)
+    ordered_lesson_objectives: List[Dict[str, Any]] = field(default_factory=list)
+    next_planned_action: Optional[str] = None
+
     def to_dict(self) -> Dict[str, Any]:
         return asdict(self)
 
@@ -240,7 +255,17 @@ class ConversationContext:
             concept_mastery_map=data.get("concept_mastery_map", {}),
             active_misconceptions=data.get("active_misconceptions", []),
             previous_session_topics=data.get("previous_session_topics", []),
-            pending_action=data.get("pending_action")
+            pending_action=data.get("pending_action"),
+            lifecycle_stage=data.get("lifecycle_stage", "READY"),
+            pending_check_question=data.get("pending_check_question"),
+            pending_check_concept=data.get("pending_check_concept"),
+            pending_check_objective=data.get("pending_check_objective"),
+            check_answered=data.get("check_answered", False),
+            last_teaching_strategy=data.get("last_teaching_strategy"),
+            last_concept_explained=data.get("last_concept_explained"),
+            recently_used_analogies=data.get("recently_used_analogies", []),
+            ordered_lesson_objectives=data.get("ordered_lesson_objectives", []),
+            next_planned_action=data.get("next_planned_action")
         )
 
 
@@ -759,7 +784,7 @@ class ConversationalInterpreter:
                 "label": "Open Cognitive Brain Map"
             }
 
-        elif re.search(r"\b(what to learn|what (do )?i need to learn|what should i (learn|study|know)|where (do|should) i start|what is this (chapter|topic|page|subject) about|what topics|topics in this|syllabus|curriculum|overview of (this|the)|learning (path|goals?|roadmap)|what can i learn|tell me what to learn|how do i start|what am i learning|what is here|guide me|which to start|where to start|start first|start with|which one first|begin with)\b", lower):
+        elif re.search(r"\b(what(\s+(do|we))?\s+(i\s+)?need\s+to\s+learn|what\s+to\s+learn|what\s+should\s+(i|we)?\s*(learn|study|know)|where\s+(do|should)\s+(i\s+)?start|what\s+is\s+this\s+(chapter|topic|page|subject|book)\s+about|what\s+topics|topics\s+in\s+this|syllabus|curriculum|overview\s+of\s+(this|the|chapter|topic)|learning\s+(path|goals?|roadmap|plan)|what\s+can\s+i\s+learn|tell\s+me\s+what\s+to\s+learn|how\s+do\s+i\s+start|what\s+am\s+i\s+learning|what\s+is\s+here|guide\s+me|which\s+to\s+start|where\s+to\s+start|start\s+first|start\s+with|which\s+one\s+first|begin\s+with|chapter\s+overview|course\s+overview|learning\s+roadmap|show\s+roadmap)\b", lower):
             goal = ConversationalGoal.CURRICULUM_OVERVIEW
             intent = IntentType.QUESTION_INQUIRY
             question_type = "start_first" if re.search(r"\b(which|start|first|begin|guide me)\b", lower) else "overview"
@@ -875,19 +900,19 @@ class ConversationalInterpreter:
             response_mode = RepresentationMode.TECHNICAL_DEFINITION
             response_mode_v2 = ResponseMode.DIRECT_ANSWER
 
-        elif re.search(r"^(next|continue|move on|go forward|advance|what'?s next|proceed|next concept|next topic|next page)$", lower.strip()) or re.search(r"\b(go to next|next step|next part)\b", lower):
+        elif re.search(r"^(next|continue|move on|go forward|advance|what'?s next|proceed|next concept|next topic|next page|keep going|carry on)$", lower.strip()) or re.search(r"\b(go on|go to next|next step|next part|continue lesson|what next|move on|let's continue)\b", lower):
             goal = ConversationalGoal.NEXT
             intent = IntentType.QUESTION_INQUIRY
             question_type = "next"
             response_mode = RepresentationMode.TECHNICAL_DEFINITION
             response_mode_v2 = ResponseMode.SIMPLE_EXPLANATION
 
-        elif re.search(r"^(ok|okay|k|got it|understood|i see|alright|fine|yes|yep|yeah|makes sense|cool)$", lower.strip()):
+        elif re.search(r"\b(do understand|i understand|i do understand|i got it|i get it|makes sense|understood|now i understand|now i get it|crystal clear|got it now|that makes sense|i see now|yes i understand|i think i understand)\b", lower) or re.search(r"^(ok|okay|k|got it|understood|i see|alright|fine|yes|yep|yeah|makes sense|cool|clear)$", lower.strip()):
             goal = ConversationalGoal.AFFIRMATION_OKAY
-            intent = IntentType.CONFUSION_SIGNAL
+            intent = IntentType.SELF_ASSESSMENT_CLAIM
             question_type = "affirmation"
             requires_retrieval = False
-            response_mode = RepresentationMode.TECHNICAL_DEFINITION
+            response_mode = RepresentationMode.SOCRATIC_GUIDED_QUESTION
             response_mode_v2 = ResponseMode.GUIDED_EXPLANATION
 
         elif re.search(r"\b(explain again|repeat|say that again|once more|one more time|tell me again|repeat that|teach again)\b", lower):
@@ -938,13 +963,27 @@ class ConversationalInterpreter:
             response_mode = RepresentationMode.TECHNICAL_DEFINITION
             response_mode_v2 = ResponseMode.SIMPLE_EXPLANATION
 
+        # Check if student is answering a pending check question
+        if getattr(ctx, "pending_check_question", None) and not goal in [
+            ConversationalGoal.CURRICULUM_OVERVIEW,
+            ConversationalGoal.SIMULATION_REQUEST,
+            ConversationalGoal.TOPIC_TRANSITION,
+            ConversationalGoal.CLOSURE_OR_THANKS,
+            ConversationalGoal.AFFIRMATION_OKAY,
+            ConversationalGoal.STUDENT_UNCERTAIN
+        ]:
+            if len(clean.split()) >= 1 and not re.search(r"\b(switch|change|quit|exit|help)\b", lower):
+                goal = ConversationalGoal.ANSWER_QUESTION
+                intent = IntentType.CONCEPTUAL_EXPLANATION
+
         # 6. Concept & Topic Determination
         concept_id = ref_concept or ctx.active_concept_id
-        if not concept_id or concept_id == "EC_01":
+        is_circuit_utterance = any(k in lower for k in ["electric", "circuit", "current", "voltage", "charge", "resistor", "ohm", "ampere"])
+        if not concept_id or (concept_id == "EC_01" and not is_circuit_utterance):
             try:
                 from backend.core.active_context import active_context_store
                 actx = active_context_store.get_context(getattr(ctx, "student_id", 1))
-                if actx and actx.concept_id and "circuit" not in actx.topic_id.lower() and actx.concept_id != "EC_01":
+                if actx and actx.concept_id and "circuit" not in actx.topic_id.lower() and actx.concept_id != "EC_01" and not is_circuit_utterance:
                     concept_id = actx.concept_id
                 elif not concept_id:
                     concept_id = actx.concept_id or "CONCEPT_01"
@@ -976,6 +1015,59 @@ class ConversationalInterpreter:
 
         expanded_query = " ".join(expanded_query_parts)
 
+        # 8. Authoritative 14 Intent Categories and Output Patterns
+        if goal == ConversationalGoal.CLOSURE_OR_THANKS or any(k in lower for k in ["goodbye", "bye", "see you", "thank you", "thanks"]):
+            intent_cat = IntentCategory.GREETING_CLOSURE
+            out_pat = OutputPattern.DIRECT_ANSWER
+        elif any(k in lower for k in ["mastered", "mastery", "my progress", "how am i doing", "brain map"]):
+            intent_cat = IntentCategory.MASTERY_REVIEW
+            out_pat = OutputPattern.MASTERY_REVIEW
+        elif goal in [ConversationalGoal.CURRICULUM_OVERVIEW, ConversationalGoal.SYLLABUS_ALIGNMENT] or any(k in lower for k in ["roadmap", "overview", "what to learn", "what is this chapter", "topics in this", "syllabus"]):
+            intent_cat = IntentCategory.CHAPTER_ROADMAP
+            out_pat = OutputPattern.LEARNING_ROADMAP
+        elif goal == ConversationalGoal.SIMULATION_REQUEST or any(k in lower for k in ["simulate", "simulation", "lab", "experiment"]):
+            intent_cat = IntentCategory.ACTIVITY_REQUEST
+            out_pat = OutputPattern.ACTIVITY_LAUNCH
+        elif goal in [ConversationalGoal.QUIZ_REQUEST, ConversationalGoal.PRACTICE_REQUEST]:
+            intent_cat = IntentCategory.PRACTICE_ASSESSMENT
+            out_pat = OutputPattern.RETRIEVAL_PRACTICE
+        elif goal == ConversationalGoal.AFFIRMATION_OKAY or intent == IntentType.SELF_ASSESSMENT_CLAIM:
+            intent_cat = IntentCategory.CONTEXTUAL_FOLLOWUP
+            out_pat = OutputPattern.DIRECT_ANSWER
+        elif goal == ConversationalGoal.NEXT:
+            intent_cat = IntentCategory.DIRECT_TEACHING
+            out_pat = OutputPattern.STEPWISE_BUILD
+        elif goal == ConversationalGoal.SKIP or any(k in lower for k in ["switch to", "next topic", "change book"]):
+            intent_cat = IntentCategory.TOPIC_SWITCH
+            out_pat = OutputPattern.LEARNING_ROADMAP if ("switch" in lower or "book" in lower) else OutputPattern.DIRECT_ANSWER
+        elif goal == ConversationalGoal.DIRECT_TEACHING or any(k in lower for k in ["teach me", "explain how it works", "just teach"]):
+            intent_cat = IntentCategory.DIRECT_TEACHING
+            out_pat = OutputPattern.CONCEPT_REVEAL
+        elif goal in [ConversationalGoal.DEFINITION, ConversationalGoal.FORMULA_INQUIRY] or re.search(r"^(what is|define|definition of|formula for|equation for)\b", lower):
+            intent_cat = IntentCategory.FACTUAL_INQUIRY
+            out_pat = OutputPattern.DIRECT_ANSWER
+        elif goal in [ConversationalGoal.SIMPLER_EXPLANATION, ConversationalGoal.DERIVATION_REQUEST] or any(k in lower for k in ["simpler", "deeper", "make it easier", "too complex", "proof", "derive"]):
+            intent_cat = IntentCategory.EXPLANATION_DEPTH
+            out_pat = OutputPattern.STEPWISE_BUILD if ("deep" in lower or "proof" in lower or "derive" in lower) else OutputPattern.CONCEPT_REVEAL
+        elif goal in [ConversationalGoal.CONCRETE_EXAMPLE, ConversationalGoal.GIVE_EXAMPLE, ConversationalGoal.ANALOGY_REQUEST]:
+            intent_cat = IntentCategory.EXAMPLE_ANALOGY
+            out_pat = OutputPattern.WORKED_EXAMPLE if ("math" in str(topic_id).lower() or re.search(r"\d", clean)) else OutputPattern.CONCEPT_REVEAL
+        elif goal == ConversationalGoal.STUDENT_UNCERTAIN or affect == AffectiveState.CONFUSED or is_repair:
+            intent_cat = IntentCategory.UNCERTAINTY_CONFUSION
+            out_pat = OutputPattern.MISCONCEPTION_REPAIR if (is_discrepancy or is_repair) else OutputPattern.CONCEPT_REVEAL
+        elif goal in [ConversationalGoal.VERIFICATION, ConversationalGoal.CALCULATION_STEP_VERIFICATION, ConversationalGoal.ANSWER_QUESTION] or re.search(r"\b(my answer is|is it|i got|calculated|because|i think|it will|due to)\b", lower):
+            intent_cat = IntentCategory.ANSWER_SUBMISSION
+            out_pat = OutputPattern.DIRECT_ANSWER if goal == ConversationalGoal.ANSWER_QUESTION else (OutputPattern.WORKED_EXAMPLE if ("math" in str(topic_id).lower() or re.search(r"\d", clean)) else OutputPattern.CONCEPT_REVEAL)
+        elif goal in [ConversationalGoal.UNSUPPORTED_CAPABILITY_REQUEST, ConversationalGoal.ACTIVITY_DECLINED]:
+            intent_cat = IntentCategory.UNSUPPORTED_AMBIGUOUS
+            out_pat = OutputPattern.DIRECT_ANSWER
+        elif re.search(r"\b(why|how|show me|explain again|tell me more|what happens next)\b", lower):
+            intent_cat = IntentCategory.CONTEXTUAL_FOLLOWUP
+            out_pat = OutputPattern.VISUAL_MODEL if "show" in lower else OutputPattern.STEPWISE_BUILD
+        else:
+            intent_cat = IntentCategory.DIRECT_TEACHING
+            out_pat = OutputPattern.DIRECT_ANSWER
+
         return TurnInterpretation(
             raw_utterance=clean,
             intent=intent,
@@ -993,7 +1085,9 @@ class ConversationalInterpreter:
             expanded_retrieval_query=expanded_query,
             response_mode=response_mode,
             response_mode_v2=response_mode_v2,
-            cross_system_action=cross_action
+            cross_system_action=cross_action,
+            intent_category=intent_cat,
+            output_pattern=out_pat
         )
 
 
